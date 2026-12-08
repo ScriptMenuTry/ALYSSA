@@ -12,8 +12,8 @@ local NightZSettings = {
     Topo = "rbxassetid://112912821686427",
     DevicePath = "YinZ/Device.json",
     Size = Vector2.new(960, 660),
-    Accent = Color3.fromRGB(235, 40, 40),
-    AccentDeep = Color3.fromRGB(95, 9, 11),
+    Accent = Color3.fromRGB(255, 255, 255),
+    AccentDeep = Color3.fromRGB(200, 200, 200),
     Surface = Color3.fromRGB(17, 17, 20),
     Black = Color3.fromRGB(6, 6, 7),
     White = Color3.fromRGB(250, 250, 250),
@@ -83,9 +83,9 @@ local NightZSettings = {
     SlideTime = 1.05,
     SlideDrop = 34,
     Looks = {
-        { Prefix = "TailGlow", Color = Color3.fromRGB(255, 30, 24), Transparency = 0.8 },
+        { Prefix = "TailGlow", Color = Color3.fromRGB(255, 255, 255), Transparency = 0.8 },
         { Prefix = "Glow", Color = Color3.fromRGB(255, 255, 255), Transparency = 0.82 },
-        { Prefix = "Tail", Color = Color3.fromRGB(255, 46, 38), Transparency = 0 },
+        { Prefix = "Tail", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
         { Prefix = "Light", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
         { Prefix = "Dash", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
         { Prefix = "Text", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
@@ -207,7 +207,7 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(255, 52, 46)),
+        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.15),
             NumberSequenceKeypoint.new(0.82, 1),
@@ -235,7 +235,7 @@ CardUtility.Tile = function(Card: Instance, Icon: string, Position: UDim2)
     }, Card)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Tile)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 70, 62), Transparency = 0.55 }, Tile)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.55 }, Tile)
     InstanceUtility.Icon(Tile, Icon, 26, UDim2.fromOffset(12, 12), NightZSettings.White)
 
     return Tile
@@ -484,7 +484,7 @@ PageUtility.BuildHome = function(Window: { [string]: any })
         BorderSizePixel = 0,
     }, Page)
 
-    InstanceUtility.Text(Page, '<font color="#EB2828">BEST</font>  ROBLOX SCRIPT IN  <font color="#EB2828">2026</font>', 15, Fonts.Bold, Color3.fromRGB(205, 205, 210), UDim2.fromOffset(110, 230))
+    InstanceUtility.Text(Page, '<font color="#FFFFFF">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFFFFF">2026</font>', 15, Fonts.Bold, Color3.fromRGB(205, 205, 210), UDim2.fromOffset(110, 230))
     InstanceUtility.Text(Page, "Q U I C K   T A B S", 11, Fonts.Bold, NightZSettings.Muted, UDim2.fromOffset(44, 494))
 
     Window.Quick = InstanceUtility.Create("ScrollingFrame", {
@@ -736,7 +736,7 @@ PageUtility.AddInfo = function(Parent: Instance, y: number, Icon: string, Label:
     local Card = CardUtility.Create(Parent, UDim2.fromOffset(362, 90), UDim2.fromOffset(558, y))
 
     CardUtility.Tile(Card, Icon, UDim2.fromOffset(18, 20))
-    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.fromRGB(235, 70, 66), UDim2.fromOffset(86, 22))
+    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(86, 22))
     InstanceUtility.Text(Card, Value, 18, NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(86, 42))
 
     return Card
@@ -802,7 +802,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     local Card = CardUtility.Create(Page, UDim2.fromOffset(362, 128), UDim2.fromOffset(558, 270))
 
     CardUtility.Tile(Card, "crown", UDim2.fromOffset(18, 20))
-    InstanceUtility.Text(Card, "S U B S C R I P T I O N", 11, Fonts.Bold, Color3.fromRGB(235, 70, 66), UDim2.fromOffset(86, 20))
+    InstanceUtility.Text(Card, "S U B S C R I P T I O N", 11, Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(86, 20))
     InstanceUtility.Text(Card, Subscription.Plan or "Free", 21, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(86, 40))
     InstanceUtility.Text(Card, "Expires in " .. left .. " days", 13, Fonts.Medium, Color3.fromRGB(175, 175, 182), UDim2.fromOffset(20, 84))
 
@@ -894,7 +894,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
     }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(255, 52, 46)),
+        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
         Rotation = 35,
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.3),
@@ -1823,7 +1823,7 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
     local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(255, 52, 46)),
+        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
         Rotation = 35,
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.15),
@@ -1910,7 +1910,7 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
     local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(255, 52, 46)),
+        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.15),
             NumberSequenceKeypoint.new(0.8, 1),
@@ -2207,7 +2207,7 @@ WindowUtility.BuildStage = function(Window: { [string]: any })
         Position = UDim2.fromOffset(480, 380),
         Size = UDim2.fromOffset(1100, 620),
         Image = NightZSettings.Glow,
-        ImageColor3 = Color3.fromRGB(200, 16, 18),
+        ImageColor3 = Color3.fromRGB(255, 255, 255),
         ImageTransparency = 0.35,
         ZIndex = 1,
     }, Main)
@@ -2219,7 +2219,7 @@ WindowUtility.BuildStage = function(Window: { [string]: any })
         FontFace = NightZSettings.Fonts.Heavy,
         Text = "NIGHTZ",
         TextSize = 96,
-        TextColor3 = Color3.fromRGB(255, 52, 46),
+        TextColor3 = Color3.fromRGB(255, 255, 255),
         TextTransparency = 0.74,
         ZIndex = 2,
     }, Main)
@@ -2509,7 +2509,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     }, Window.Gui)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 56) }, Window.Main)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 70, 70), Transparency = 0.72, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.72, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
 
     Window.Scale = InstanceUtility.Create("UIScale", { Scale = NightZSettings.Scale }, Window.Main)
     WindowUtility.Fit(Window)
@@ -2521,7 +2521,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Image = NightZSettings.Topo,
-        ImageColor3 = Color3.fromRGB(255, 120, 120),
+        ImageColor3 = Color3.fromRGB(255, 255, 255),
         ImageTransparency = 1,
         ScaleType = Enum.ScaleType.Crop,
     }, Window.Main)
