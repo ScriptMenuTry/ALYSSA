@@ -1,0 +1,4481 @@
+local Players: Players = game:GetService("Players")
+local TweenService: TweenService = game:GetService("TweenService")
+local UserInputService: UserInputService = game:GetService("UserInputService")
+local AssetService: AssetService = game:GetService("AssetService")
+local RunService: RunService = game:GetService("RunService")
+local CoreGui: CoreGui = game:GetService("CoreGui")
+local Lighting: Lighting = game:GetService("Lighting")
+local HttpService: HttpService = game:GetService("HttpService")
+
+local DockSettings = {
+    Base = Color3.fromRGB(32, 32, 32),
+    Flyout = Color3.fromRGB(52, 52, 52),
+    Thumb = Color3.fromRGB(69, 69, 69),
+    White = Color3.new(1, 1, 1),
+    Danger = Color3.fromRGB(196, 43, 28),
+    BaseTransparency = 0.08,
+    FlyoutTransparency = 0.04,
+    ElementTransparency = 0.95,
+    HoverTransparency = 0.93,
+    StrokeTransparency = 0.92,
+    Secondary = 0.22,
+    Title = "Night Hub",
+    Subtitle = "Steal An Egg",
+    Font = "rbxasset://fonts/families/GothamSSm.json",
+    Size = Vector2.new(640, 400),
+    Radius = 16,
+    CardRadius = 10,
+    FieldRadius = 8,
+    Topbar = 40,
+    Margin = 10,
+    Gap = 8,
+    Strip = 44,
+    Rail = 168,
+    DockHeight = 44,
+    DockGap = 10,
+    NavWidth = 120,
+    NavHeight = 36,
+    NavPad = 4,
+    NavSpacing = 2,
+    RowHeight = 48,
+    ItemHeight = 28,
+    Shadow = 28,
+    ShadowScale = 4,
+    ShadowStrength = 0.45,
+    TabPosition = "Left",
+    Key = Enum.KeyCode.RightShift,
+    Motion = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+    Quick = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    OpenTime = 0.28,
+    CloseTime = 0.16,
+    DripTime = 0.75,
+    DripStart = 0.08,
+    DripBall = 30,
+    DripMove = {2.2, 0.75},
+    DripGrow = {2.4, 0.7},
+    CloseSpeed = 1.4,
+    ResizeTime = 0.3,
+    DropOpen = 0.8,
+    DropShut = 0.6,
+    DropWobble = {0.12, 6, 9, 0.16},
+    DropSide = {4.2, 0.8},
+    DropBottom = {3, 0.55},
+    DropMove = {2.4, 0.8},
+    DropReturn = {3.2, 0.95},
+    DropShrink = {3.6, 0.95},
+    DropDelay = 0.07,
+    DropSpeed = 600,
+    CloseLight = Color3.fromRGB(255, 95, 87),
+    MinimizeLight = Color3.fromRGB(254, 188, 46),
+    ZoomLight = Color3.fromRGB(40, 200, 64),
+    Pop = TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+    Hover = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+    Slide = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+    TileTransparency = 0.78,
+    IslandSize = Vector2.new(146, 38),
+    IslandTop = 10,
+    IslandSpring = {0.42, 0.72},
+    IslandHover = Vector2.new(196, 38),
+    IslandCompact = Vector2.new(204, 38),
+    IslandToast = Vector2.new(268, 38),
+    IslandAlert = Vector2.new(340, 64),
+    IslandWide = 380,
+    IslandGap = 10,
+    IslandHold = 0.45,
+    IslandToastTime = 1.4,
+    ToastWidth = 300,
+    ToastEdge = 16,
+    ToastGap = 8,
+    ToastMax = 4,
+    ToastTime = 5,
+    ToastTransparency = 0.08,
+    IslandAlertTime = 2.6,
+    SiriUrl = "https://103.69.96.168/siri",
+    SiriKey = Enum.KeyCode.RightControl,
+    SiriColors = {Color3.fromRGB(255, 70, 160), Color3.fromRGB(150, 80, 255), Color3.fromRGB(40, 140, 255), Color3.fromRGB(60, 230, 230)},
+    Bubble = 40,
+    BubbleOrbit = 34,
+    BubbleStagger = 0.32,
+    BubbleSettle = 0.75,
+    BubbleLift = {3.2, 0.62},
+    BubbleGrow = {2.6, 0.68},
+    Snake = {Radius = 6, Tail = 1.2, Orbit = 38, Travel = 0.6, Spin = 0.85, Gather = 0.28, Segments = 11, Spacing = 0.02, Length = 130, Wiggle = 3},
+    Intro = true,
+    IntroFile = "NightHub/intro_seen.txt",
+    IntroWidth = 140,
+    IntroRes = 2,
+    IntroPad = 6,
+    IntroRadius = 2,
+    IntroThin = 1.5,
+    IntroTransparency = 0.35,
+    IntroWrite = 4,
+    IntroShrink = 0.6,
+    IntroHold = 3,
+    IntroDim = 0.8,
+    IntroBlur = 18,
+    IntroLight = {-0.45, -0.65, 0.62},
+    IntroCurves = {
+        {40, 170, 80, 140, 130, 60, 115, 25},
+        {115, 25, 105, 5, 80, 20, 85, 60},
+        {85, 60, 88, 100, 80, 150, 75, 175},
+        {75, 175, 85, 130, 120, 110, 135, 125},
+        {135, 125, 148, 138, 140, 165, 150, 172},
+        {150, 172, 165, 180, 185, 160, 195, 145},
+        {195, 145, 215, 140, 225, 115, 205, 112},
+        {205, 112, 185, 110, 175, 150, 195, 168},
+        {195, 168, 215, 182, 240, 160, 255, 135},
+        {255, 135, 280, 90, 290, 20, 270, 22},
+        {270, 22, 250, 25, 255, 120, 265, 165},
+        {265, 165, 272, 182, 295, 170, 305, 140},
+        {305, 140, 330, 90, 340, 20, 320, 22},
+        {320, 22, 300, 25, 305, 120, 315, 165},
+        {315, 165, 322, 182, 345, 172, 355, 150},
+        {355, 150, 360, 125, 395, 115, 400, 140},
+        {400, 140, 405, 170, 370, 180, 362, 158},
+        {362, 158, 356, 140, 385, 118, 400, 128},
+        {400, 128, 415, 135, 430, 125, 445, 118},
+    },
+    Theme = "Dark",
+    Themes = {
+        Dark = {Base = Color3.fromRGB(32, 32, 32), Flyout = Color3.fromRGB(52, 52, 52), White = Color3.new(1, 1, 1), Thumb = Color3.fromRGB(69, 69, 69)},
+        Light = {Base = Color3.fromRGB(244, 244, 247), Flyout = Color3.fromRGB(255, 255, 255), White = Color3.fromRGB(18, 18, 22), Thumb = Color3.fromRGB(210, 210, 214)},
+        Midnight = {Base = Color3.fromRGB(14, 18, 32), Flyout = Color3.fromRGB(30, 37, 58), White = Color3.fromRGB(232, 238, 255), Thumb = Color3.fromRGB(56, 66, 96)},
+        Graphite = {Base = Color3.fromRGB(42, 44, 48), Flyout = Color3.fromRGB(62, 64, 70), White = Color3.fromRGB(244, 245, 247), Thumb = Color3.fromRGB(84, 86, 92)},
+        OLED = {Base = Color3.fromRGB(0, 0, 0), Flyout = Color3.fromRGB(24, 24, 26), White = Color3.new(1, 1, 1), Thumb = Color3.fromRGB(50, 50, 52)},
+        Halloween = {Base = Color3.fromRGB(24, 15, 28), Flyout = Color3.fromRGB(46, 30, 50), White = Color3.fromRGB(255, 236, 218), Thumb = Color3.fromRGB(80, 56, 84)},
+    },
+    ToggleOn = Color3.fromRGB(48, 209, 88),
+    Glide = {Lead = {7, 0.78}, Trail = {4.2, 0.82}},
+    Palette = {
+        Blue = Color3.fromRGB(10, 132, 255),
+        Green = Color3.fromRGB(48, 209, 88),
+        Red = Color3.fromRGB(255, 69, 58),
+        Orange = Color3.fromRGB(255, 159, 10),
+        Yellow = Color3.fromRGB(255, 196, 0),
+        Teal = Color3.fromRGB(48, 176, 199),
+        Indigo = Color3.fromRGB(94, 92, 230),
+        Purple = Color3.fromRGB(191, 90, 242),
+        Pink = Color3.fromRGB(255, 55, 95),
+        Brown = Color3.fromRGB(172, 142, 104),
+        Gray = Color3.fromRGB(142, 142, 147),
+    },
+    Logo = "rbxassetid://129989036592075",
+    Lucide = {
+        ["download"] = "rbxassetid://116823564327397",
+        ["flag"] = "rbxassetid://81192356201842",
+        ["map-pin"] = "rbxassetid://124630906156121",
+        ["zap"] = "rbxassetid://78669404396831",
+        ["moon"] = "rbxassetid://108967024094652",
+        ["navigation"] = "rbxassetid://78582598014487",
+        ["sparkle"] = "rbxassetid://74109446355826",
+        ["flower"] = "rbxassetid://127133728087300",
+        ["hourglass"] = "rbxassetid://86168151333012",
+        ["coins"] = "rbxassetid://80641801376968",
+        ["gem"] = "rbxassetid://118265412936824",
+        ["package"] = "rbxassetid://126796403306808",
+        ["radar"] = "rbxassetid://85503506486717",
+        ["users"] = "rbxassetid://103444147183778",
+        ["sparkles"] = "rbxassetid://113293948619627",
+        ["crosshair"] = "rbxassetid://93965287973795",
+        ["anchor"] = "rbxassetid://119688392478212",
+        ["moon-star"] = "rbxassetid://88890615384248",
+        ["paw-print"] = "rbxassetid://100959753459453",
+        ["swords"] = "rbxassetid://125008378607270",
+        ["shield"] = "rbxassetid://123675403317947",
+        ["layout-dashboard"] = "rbxassetid://82617437467543",
+        ["pause-circle"] = "rbxassetid://120921672873337",
+        ["save"] = "rbxassetid://126936660579426",
+        ["trees"] = "rbxassetid://92644910110625",
+        ["eye"] = "rbxassetid://133850195331254",
+        ["settings"] = "rbxassetid://101257119684270",
+        ["activity"] = "rbxassetid://95150139115663",
+        ["alert-triangle"] = "rbxassetid://99482135793486",
+        ["apple"] = "rbxassetid://87590404071765",
+        ["armchair"] = "rbxassetid://103095456884049",
+        ["arrow-down"] = "rbxassetid://124694509498914",
+        ["badge-dollar-sign"] = "rbxassetid://127685669263583",
+        ["bug"] = "rbxassetid://130003472434213",
+        ["calendar"] = "rbxassetid://104882925295498",
+        ["check"] = "rbxassetid://109642489131372",
+        ["check-circle"] = "rbxassetid://73250141573787",
+        ["chevron-down"] = "rbxassetid://87446236943417",
+        ["chevron-right"] = "rbxassetid://122935920580153",
+        ["chevron-up"] = "rbxassetid://115388758875120",
+        ["chevrons-up-down"] = "rbxassetid://89991186042424",
+        ["compass"] = "rbxassetid://72802107475839",
+        ["copy"] = "rbxassetid://95561693940559",
+        ["crown"] = "rbxassetid://115037727318634",
+        ["filter"] = "rbxassetid://132968518406099",
+        ["flame"] = "rbxassetid://139737083052402",
+        ["flask-conical"] = "rbxassetid://88825547295753",
+        ["folder-open"] = "rbxassetid://80282182882107",
+        ["footprints"] = "rbxassetid://82715626349757",
+        ["gauge"] = "rbxassetid://82876500798108",
+        ["gift"] = "rbxassetid://131875786350270",
+        ["heart"] = "rbxassetid://91324216110455",
+        ["heart-pulse"] = "rbxassetid://134956212646177",
+        ["life-buoy"] = "rbxassetid://114985936544409",
+        ["list"] = "rbxassetid://138780066573031",
+        ["loader-2"] = "rbxassetid://82967305039628",
+        ["map"] = "rbxassetid://101064207163220",
+        ["megaphone"] = "rbxassetid://109476050287582",
+        ["minus"] = "rbxassetid://118860629990864",
+        ["play"] = "rbxassetid://75620219468508",
+        ["plus"] = "rbxassetid://133061930059712",
+        ["power"] = "rbxassetid://135138733102039",
+        ["refresh-cw"] = "rbxassetid://109462858053457",
+        ["rotate-ccw"] = "rbxassetid://123859186707866",
+        ["sailboat"] = "rbxassetid://76974471166703",
+        ["scroll"] = "rbxassetid://119255415566108",
+        ["search"] = "rbxassetid://75901018376252",
+        ["shield-alert"] = "rbxassetid://127769637058651",
+        ["shopping-cart"] = "rbxassetid://71387705603675",
+        ["shuffle"] = "rbxassetid://133806359442001",
+        ["snowflake"] = "rbxassetid://139550538078124",
+        ["square"] = "rbxassetid://114840274735575",
+        ["sword"] = "rbxassetid://81076939297377",
+        ["target"] = "rbxassetid://140178515453013",
+        ["tornado"] = "rbxassetid://127878810366499",
+        ["trash-2"] = "rbxassetid://102169367325778",
+        ["trophy"] = "rbxassetid://120862059637321",
+        ["user"] = "rbxassetid://111882894665866",
+        ["waves"] = "rbxassetid://108707305044839",
+        ["wind"] = "rbxassetid://85307809754001",
+        ["wrench"] = "rbxassetid://127167314159503",
+        ["x"] = "rbxassetid://93548024008147",
+        ["x-circle"] = "rbxassetid://139970267669279",
+    },
+    Glyphs = {
+        Chevron = {{0.1, 0.32, 0.5, 0.72}, {0.5, 0.72, 0.9, 0.32}},
+    },
+    Tabs = {},
+    TabIcons = {},
+    Pages = {},
+    ListRows = 9,
+    Reserve = {Toggle = 70, Slider = 210, Dropdown = 170, Button = 96, Input = 170, Keybind = 120, Paragraph = 12},
+}
+
+local UiUtility = {}
+local IconUtility = {}
+local ShadowUtility = {}
+local MorphUtility = {}
+local WindowUtility = {}
+local TabUtility = {}
+local PageUtility = {}
+local DropdownUtility = {}
+local ThemeUtility = {}
+local IntroUtility = {}
+local IslandUtility = {}
+local ToastUtility = {}
+local LibraryUtility = {}
+local Library = {Flags = {}, Items = {}, Themes = {}}
+
+UiUtility.Make = function(class: string, props)
+    local Object = Instance.new(class)
+
+    for key, value in pairs(props) do
+        if key ~= "Parent" then
+            Object[key] = value
+        end
+    end
+
+    Object.Parent = props.Parent
+    return Object
+end
+
+UiUtility.Corner = function(Object: GuiObject, radius: number)
+    return UiUtility.Make("UICorner", {CornerRadius = UDim.new(0, radius), Parent = Object})
+end
+
+UiUtility.Stroke = function(Object: GuiObject, transparency: number?)
+    return UiUtility.Make("UIStroke", {
+        Color = DockSettings.White,
+        Transparency = transparency or DockSettings.StrokeTransparency,
+        Thickness = 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = Object,
+    })
+end
+
+UiUtility.Label = function(Parent: Instance, text: string, size: number, transparency: number?, weight: Enum.FontWeight?)
+    return UiUtility.Make("TextLabel", {
+        BackgroundTransparency = 1,
+        Text = text,
+        TextSize = size,
+        TextColor3 = DockSettings.White,
+        TextTransparency = transparency or 0,
+        FontFace = Font.new(DockSettings.Font, weight or Enum.FontWeight.Regular),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = Parent,
+    })
+end
+
+UiUtility.Button = function(Parent: Instance, props)
+    local Button = UiUtility.Make("TextButton", {Text = "", AutoButtonColor = false, BorderSizePixel = 0, Parent = Parent})
+
+    for key, value in pairs(props) do
+        Button[key] = value
+    end
+
+    return Button
+end
+
+UiUtility.Tween = function(Object: Instance, props, info: TweenInfo?)
+    local Tween = TweenService:Create(Object, info or DockSettings.Motion, props)
+    Tween:Play()
+    return Tween
+end
+
+UiUtility.Pointer = function(input: InputObject)
+    return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+end
+
+UiUtility.Erase = function(pixels: buffer, width: number, rect)
+    if rect[3] < rect[1] then return end
+
+    for y = rect[2], rect[4] do
+        buffer.fill(pixels, (y * width + rect[1]) * 4, 0, (rect[3] - rect[1] + 1) * 4)
+    end
+end
+
+UiUtility.Flush = function(Image: EditableImage, pixels: buffer, width: number, height: number, rect)
+    local x0 = math.max(rect[1], 0)
+    local y0 = math.max(rect[2], 0)
+    local x1 = math.min(rect[3], width - 1)
+    local y1 = math.min(rect[4], height - 1)
+    if x1 < x0 or y1 < y0 then return end
+
+    local w = x1 - x0 + 1
+    local h = y1 - y0 + 1
+
+    if w * h * 2 > width * height then
+        Image:WritePixelsBuffer(Vector2.zero, Vector2.new(width, height), pixels)
+        return
+    end
+
+    local part = buffer.create(w * h * 4)
+
+    for y = 0, h - 1 do
+        buffer.copy(part, y * w * 4, pixels, ((y0 + y) * width + x0) * 4, w * 4)
+    end
+
+    Image:WritePixelsBuffer(Vector2.new(x0, y0), Vector2.new(w, h), part)
+end
+
+UiUtility.Fix = function(Object: Instance)
+    Object:SetAttribute("Fixed", true)
+    return Object
+end
+
+UiUtility.Fading = {}
+UiUtility.Original = setmetatable({}, {__mode = "k"})
+UiUtility.Active = setmetatable({}, {__mode = "k"})
+
+UiUtility.Capture = function(Root: Instance)
+    local entries = {}
+
+    local add = function(Object: Instance, prop: string)
+        local saved = UiUtility.Active[Object] and UiUtility.Original[Object] and UiUtility.Original[Object][prop]
+        local value = saved or Object[prop]
+        if value >= 1 then return end
+
+        UiUtility.Original[Object] = UiUtility.Original[Object] or {}
+        UiUtility.Original[Object][prop] = value
+        table.insert(entries, {Object, prop, value})
+    end
+
+    for _, Object in ipairs(Root:GetDescendants()) do
+        if Object:IsA("GuiObject") then
+            add(Object, "BackgroundTransparency")
+        end
+
+        if Object:IsA("TextLabel") or Object:IsA("TextButton") or Object:IsA("TextBox") then
+            add(Object, "TextTransparency")
+        elseif Object:IsA("ImageLabel") or Object:IsA("ImageButton") then
+            add(Object, "ImageTransparency")
+        elseif Object:IsA("ScrollingFrame") then
+            add(Object, "ScrollBarImageTransparency")
+        elseif Object:IsA("UIStroke") then
+            add(Object, "Transparency")
+        end
+    end
+
+    return entries
+end
+
+UiUtility.Fade = function(Root: Instance, duration: number, to: number, onDone)
+    local Running = UiUtility.Fading[Root]
+    local entries = Running and Running.Entries or UiUtility.Capture(Root)
+    local from = Running and Running.Alpha or 1 - to
+    local started = os.clock()
+
+    if Running then
+        Running.Connection:Disconnect()
+    else
+        UiUtility.Mark(entries, 1)
+    end
+
+    local State = {Entries = entries, Alpha = from}
+    UiUtility.Fading[Root] = State
+
+    local apply = function(alpha: number)
+        State.Alpha = alpha
+
+        for _, entry in ipairs(entries) do
+            entry[1][entry[2]] = 1 + (entry[3] - 1) * alpha
+        end
+    end
+
+    apply(from)
+
+    State.Connection = RunService.Heartbeat:Connect(function()
+        local t = math.clamp((os.clock() - started) / duration, 0, 1)
+        apply(from + (to - from) * (1 - (1 - t) ^ 3))
+
+        if t < 1 then return end
+
+        State.Connection:Disconnect()
+        UiUtility.Fading[Root] = nil
+        apply(1)
+        UiUtility.Mark(entries, -1)
+
+        if not onDone then return end
+        onDone()
+    end)
+end
+
+UiUtility.Reveal = function(Root: Instance, duration: number)
+    UiUtility.Fade(Root, duration, 1)
+end
+
+UiUtility.Mark = function(entries, delta: number)
+    for _, entry in ipairs(entries) do
+        local count = (UiUtility.Active[entry[1]] or 0) + delta
+        UiUtility.Active[entry[1]] = count > 0 and count or nil
+    end
+end
+
+UiUtility.Press = function(Target: GuiObject, Hit: GuiObject?, depth: number?)
+    local Scale = Target:FindFirstChildOfClass("UIScale") or UiUtility.Make("UIScale", {Parent = Target})
+    local Source = Hit or Target
+
+    Source.InputBegan:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+        UiUtility.Tween(Scale, {Scale = depth or 0.96}, DockSettings.Quick)
+    end)
+
+    Source.InputEnded:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+        UiUtility.Tween(Scale, {Scale = 1}, DockSettings.Pop)
+    end)
+
+    return Scale
+end
+
+UiUtility.Pack = function(color: Color3, alpha: number)
+    local r = math.floor(color.R * 255 + 0.5)
+    local g = math.floor(color.G * 255 + 0.5)
+    local b = math.floor(color.B * 255 + 0.5)
+    local a = math.floor(math.clamp(alpha, 0, 1) * 255 + 0.5)
+
+    return r + g * 256 + b * 65536 + a * 16777216
+end
+
+UiUtility.Editable = function(width: number, height: number)
+    local ok, Image = pcall(function()
+        return AssetService:CreateEditableImage({Size = Vector2.new(width, height)})
+    end)
+
+    if not ok then return end
+    return Image
+end
+
+IconUtility.Cache = {}
+
+IconUtility.Canvas = function(Parent: Instance, size: number, paint, key: string?, scale: number?)
+    local Label = UiUtility.Make("ImageLabel", {BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size), Parent = Parent})
+    local cached = key and IconUtility.Cache[key]
+
+    if cached then
+        Label.ImageContent = Content.fromObject(cached)
+        return Label
+    end
+
+    local res = size * (scale or 1)
+    local Image = UiUtility.Editable(res, res)
+    if not Image then return Label end
+
+    local pixels = buffer.create(res * res * 4)
+    local step = size / res
+
+    for y = 0, res - 1 do
+        for x = 0, res - 1 do
+            buffer.writeu32(pixels, (y * res + x) * 4, UiUtility.Pack(DockSettings.White, paint((x + 0.5) * step, (y + 0.5) * step, step)))
+        end
+    end
+
+    Image:WritePixelsBuffer(Vector2.zero, Vector2.new(res, res), pixels)
+    Label.ImageContent = Content.fromObject(Image)
+
+    if key then
+        IconUtility.Cache[key] = Image
+    end
+
+    return Label
+end
+
+IconUtility.Segment = function(px: number, py: number, segment, inner: number)
+    if #segment == 4 then
+        return IconUtility.Distance(px, py, 1 + segment[1] * inner, 1 + segment[2] * inner, 1 + segment[3] * inner, 1 + segment[4] * inner)
+    end
+
+    local cx = 1 + segment[1] * inner
+    local cy = 1 + segment[2] * inner
+    local r = segment[3] * inner
+    local d = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+
+    if #segment == 3 then return math.abs(d - r) end
+
+    local a0 = segment[4]
+    local a1 = segment[5]
+    local angle = (math.atan2(py - cy, px - cx) - a0) % (2 * math.pi)
+
+    if angle <= a1 - a0 then return math.abs(d - r) end
+
+    local ex0 = cx + math.cos(a0) * r
+    local ey0 = cy + math.sin(a0) * r
+    local ex1 = cx + math.cos(a1) * r
+    local ey1 = cy + math.sin(a1) * r
+
+    return math.min(math.sqrt((px - ex0) ^ 2 + (py - ey0) ^ 2), math.sqrt((px - ex1) ^ 2 + (py - ey1) ^ 2))
+end
+
+IconUtility.Tile = function(Parent: Instance, size: number, icon: string, tint: string)
+    local color = DockSettings.Palette[tint] or DockSettings.Palette.Gray
+    local Tile = UiUtility.Make("Frame", {Name = "Tile", Size = UDim2.fromOffset(size, size), BackgroundColor3 = color, BackgroundTransparency = DockSettings.TileTransparency, Parent = Parent})
+    local glyph = math.floor(size * 0.62)
+
+    UiUtility.Corner(Tile, math.floor(size * 0.3))
+    UiUtility.Make("UIScale", {Parent = Tile})
+    UiUtility.Make("UIStroke", {Color = color, Transparency = 0.8, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = Tile})
+
+    UiUtility.Make("ImageLabel", {
+        Name = "Glyph",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(glyph, glyph),
+        BackgroundTransparency = 1,
+        Image = DockSettings.Lucide[icon] or DockSettings.Lucide.settings,
+        ImageColor3 = color:Lerp(DockSettings.White, 0.55),
+        Parent = Tile,
+    })
+
+    return Tile
+end
+
+IconUtility.Pop = function(Tile: Frame, delay: number?)
+    local Scale = Tile:FindFirstChildOfClass("UIScale")
+    if not Scale then return end
+
+    Scale.Scale = 0.55
+    UiUtility.Tween(Scale, {Scale = 1}, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, delay or 0))
+end
+
+IconUtility.Tilt = function(Tile: Frame, on: boolean)
+    UiUtility.Tween(Tile, {Rotation = on and -8 or 0, BackgroundTransparency = on and DockSettings.TileTransparency - 0.1 or DockSettings.TileTransparency}, DockSettings.Hover)
+    UiUtility.Tween(Tile:FindFirstChildOfClass("UIScale"), {Scale = on and 1.1 or 1}, DockSettings.Hover)
+end
+
+IconUtility.Distance = function(px: number, py: number, ax: number, ay: number, bx: number, by: number)
+    local dx = bx - ax
+    local dy = by - ay
+    local t = math.clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+
+    return math.sqrt((px - ax - dx * t) ^ 2 + (py - ay - dy * t) ^ 2)
+end
+
+IconUtility.Lines = function(Parent: Instance, size: number, segments, thickness: number, key: string?)
+    local inner = size - 2
+
+    local Label = IconUtility.Canvas(Parent, size, function(x: number, y: number, step: number)
+        local best = math.huge
+
+        for _, segment in ipairs(segments) do
+            best = math.min(best, IconUtility.Segment(x, y, segment, inner))
+        end
+
+        return math.clamp((thickness / 2 - best) / step + 0.5, 0, 1)
+    end, key, 3)
+
+    Label.AnchorPoint = Vector2.new(0.5, 0.5)
+    Label.Position = UDim2.fromScale(0.5, 0.5)
+    return Label
+end
+
+IconUtility.Logo = function(Parent: Instance, size: number)
+    return UiUtility.Make("ImageLabel", {
+        BackgroundTransparency = 1,
+        Size = UDim2.fromOffset(size, size),
+        Image = DockSettings.Logo,
+        ImageColor3 = DockSettings.White,
+        ScaleType = Enum.ScaleType.Fit,
+        Parent = Parent,
+    })
+end
+
+ShadowUtility.Images = {}
+
+ShadowUtility.Paint = function(Shadow: ImageLabel, size: Vector2, radius: number)
+    if size.X < 1 or size.Y < 1 then return end
+
+    local scale = DockSettings.ShadowScale
+    local spread = DockSettings.Shadow / scale
+    local width = math.ceil(size.X / scale + spread * 2)
+    local height = math.ceil(size.Y / scale + spread * 2)
+    local Image = UiUtility.Editable(width, height)
+    if not Image then return end
+
+    local pixels = buffer.create(width * height * 4)
+    local bx = size.X / scale / 2
+    local by = size.Y / scale / 2
+    local r = math.min(radius / scale, bx, by)
+
+    for y = 0, height - 1 do
+        local qy = math.abs(y + 0.5 - height / 2) - by + r
+
+        for x = 0, width - 1 do
+            local qx = math.abs(x + 0.5 - width / 2) - bx + r
+            local ox = math.max(qx, 0)
+            local oy = math.max(qy, 0)
+            local d = math.sqrt(ox * ox + oy * oy) + math.min(math.max(qx, qy), 0) - r
+            local t = math.clamp((d + spread * 0.3) / (spread * 1.3), 0, 1)
+
+            buffer.writeu32(pixels, (y * width + x) * 4, math.floor((1 - t * t * (3 - 2 * t)) * DockSettings.ShadowStrength * 255) * 16777216)
+        end
+    end
+
+    Image:WritePixelsBuffer(Vector2.zero, Vector2.new(width, height), pixels)
+    ShadowUtility.Drop(Shadow)
+    ShadowUtility.Images[Shadow] = Image
+    Shadow.ImageContent = Content.fromObject(Image)
+end
+
+ShadowUtility.Drop = function(Shadow: ImageLabel)
+    local Old = ShadowUtility.Images[Shadow]
+    if not Old then return end
+
+    ShadowUtility.Images[Shadow] = nil
+    Old:Destroy()
+end
+
+ShadowUtility.Make = function(Parent: Instance, zindex: number)
+    local Shadow = UiUtility.Make("ImageLabel", {BackgroundTransparency = 1, ZIndex = zindex, Parent = Parent})
+    Shadow:SetAttribute("Fixed", true)
+
+    Shadow.Destroying:Connect(function()
+        ShadowUtility.Drop(Shadow)
+    end)
+
+    return Shadow
+end
+
+ShadowUtility.Attach = function(Holder: Frame, radius: number)
+    local spread = DockSettings.Shadow
+    local Shadow = ShadowUtility.Make(Holder, 0)
+    local token = 0
+
+    Shadow.Position = UDim2.fromOffset(-spread, -spread + 6)
+    Shadow.Size = UDim2.new(1, spread * 2, 1, spread * 2)
+
+    Holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+        token += 1
+        local mine = token
+
+        task.delay(0.08, function()
+            if token ~= mine then return end
+            ShadowUtility.Paint(Shadow, Holder.AbsoluteSize, radius)
+        end)
+    end)
+
+    ShadowUtility.Paint(Shadow, Holder.AbsoluteSize, radius)
+    return Shadow
+end
+
+MorphUtility.Out = function(t: number)
+    return 1 - (1 - t) ^ 4
+end
+
+MorphUtility.In = function(t: number)
+    return t * t * t
+end
+
+MorphUtility.New = function(color: Color3, transparency: number, zindex: number)
+    return {
+        Shadow = ShadowUtility.Make(WindowUtility.Gui, zindex - 1),
+        Image = UiUtility.Fix(UiUtility.Make("ImageLabel", {BackgroundTransparency = 1, Visible = false, ZIndex = zindex, Parent = WindowUtility.Gui})),
+        Color = color,
+        Edge = color:Lerp(DockSettings.White, 0.12),
+        Opacity = 1 - transparency,
+    }
+end
+
+MorphUtility.Box = function(position: Vector2, size: Vector2, alpha: number, radius: number)
+    return {Position = position, Size = size, Alpha = alpha, Radius = radius}
+end
+
+MorphUtility.Scaled = function(rect, factor: number, alpha: number)
+    local size = rect.Size * factor
+    return MorphUtility.Box(rect.Position + (rect.Size - size) / 2, size, alpha, rect.Radius * factor)
+end
+
+MorphUtility.Lerp = function(from, to, t: number)
+    return MorphUtility.Box(from.Position:Lerp(to.Position, t), from.Size:Lerp(to.Size, t), from.Alpha + (to.Alpha - from.Alpha) * t, from.Radius + (to.Radius - from.Radius) * t)
+end
+
+MorphUtility.Row = function(Channel, y: number, x0: number, y0: number, x1: number, y1: number, r: number, opacity: number)
+    local cy = y + 0.5
+    local cover = math.clamp(math.min(cy - y0, y1 - cy) + 0.5, 0, 1)
+    if cover <= 0 then return end
+
+    local dy = math.max(y0 + r - cy, cy - (y1 - r), 0)
+    local inset = r - math.sqrt(math.max(r * r - dy * dy, 0))
+    local left = x0 + inset
+    local right = x1 - inset
+    if right <= left then return end
+
+    local width = Channel.Width
+    local pixels = Channel.Pixels
+    local base = y * width * 4
+    local first = math.max(math.ceil(left), 0)
+    local last = math.min(math.floor(right) - 1, width - 1)
+    local rim = cy - y0 < 1.5 or y1 - cy < 1.5
+    local edge = UiUtility.Pack(Channel.Edge, opacity * cover)
+
+    if last >= first and cover >= 1 and not rim then
+        buffer.copy(pixels, base + first * 4, Channel.Row, first * 4, (last - first + 1) * 4)
+    elseif last >= first then
+        local value = rim and edge or UiUtility.Pack(Channel.Color, opacity * cover)
+
+        for x = first, last do
+            buffer.writeu32(pixels, base + x * 4, value)
+        end
+    end
+
+    if last >= first then
+        buffer.writeu32(pixels, base + first * 4, edge)
+        buffer.writeu32(pixels, base + last * 4, edge)
+    end
+
+    if first - 1 >= 0 and first - left > 0 then
+        buffer.writeu32(pixels, base + (first - 1) * 4, UiUtility.Pack(Channel.Edge, opacity * cover * (first - left)))
+    end
+
+    if last + 1 < width and right - (last + 1) > 0 then
+        buffer.writeu32(pixels, base + (last + 1) * 4, UiUtility.Pack(Channel.Edge, opacity * cover * (right - last - 1)))
+    end
+end
+
+MorphUtility.Paint = function(Channel, rect)
+    local width = Channel.Width
+    local scale = Channel.Scale
+    local opacity = Channel.Opacity * rect.Alpha
+    local fill = UiUtility.Pack(Channel.Color, opacity)
+    local x0 = (rect.Position.X - Channel.Origin.X) / scale
+    local y0 = (rect.Position.Y - Channel.Origin.Y) / scale
+    local x1 = x0 + rect.Size.X / scale
+    local y1 = y0 + rect.Size.Y / scale
+    local r = math.min(rect.Radius / scale, (x1 - x0) / 2, (y1 - y0) / 2)
+    local spread = DockSettings.Shadow
+
+    buffer.fill(Channel.Pixels, 0, 0)
+
+    for x = 0, width - 1 do
+        buffer.writeu32(Channel.Row, x * 4, fill)
+    end
+
+    for y = math.max(math.floor(y0), 0), math.min(math.ceil(y1) - 1, Channel.Height - 1) do
+        MorphUtility.Row(Channel, y, x0, y0, x1, y1, r, opacity)
+    end
+
+    Channel.Editable:WritePixelsBuffer(Vector2.zero, Vector2.new(width, Channel.Height), Channel.Pixels)
+    Channel.Shadow.Position = UDim2.fromOffset(rect.Position.X - spread, rect.Position.Y - spread + 6)
+    Channel.Shadow.Size = UDim2.fromOffset(rect.Size.X + spread * 2, rect.Size.Y + spread * 2)
+    Channel.Shadow.ImageTransparency = 1 - rect.Alpha
+end
+
+MorphUtility.Stop = function(Channel, silent: boolean?)
+    if Channel.Connection then
+        Channel.Connection:Disconnect()
+        Channel.Connection = nil
+    end
+
+    Channel.Image.Visible = false
+    Channel.Shadow.Visible = false
+
+    if Channel.Editable then
+        Channel.Editable:Destroy()
+        Channel.Editable = nil
+    end
+
+    local Done = Channel.Done
+    Channel.Done = nil
+
+    if silent then return end
+    if not Done then return end
+    Done()
+end
+
+MorphUtility.Play = function(Channel, from, to, duration: number, ease, onDone)
+    MorphUtility.Stop(Channel, true)
+
+    local low = Vector2.new(math.min(from.Position.X, to.Position.X), math.min(from.Position.Y, to.Position.Y)) - Vector2.new(2, 2)
+    local high = Vector2.new(math.max(from.Position.X + from.Size.X, to.Position.X + to.Size.X), math.max(from.Position.Y + from.Size.Y, to.Position.Y + to.Size.Y)) + Vector2.new(2, 2)
+    local span = high - low
+    local scale = math.max(1, math.ceil(math.max(span.X, span.Y) / 1024))
+    local width = math.ceil(span.X / scale)
+    local height = math.ceil(span.Y / scale)
+    local Image = UiUtility.Editable(width, height)
+
+    if not Image then
+        onDone()
+        return
+    end
+
+    local big = from.Size.X * from.Size.Y > to.Size.X * to.Size.Y and from or to
+    local started = os.clock()
+
+    Channel.Editable = Image
+    Channel.Width = width
+    Channel.Height = height
+    Channel.Scale = scale
+    Channel.Origin = low
+    Channel.Pixels = buffer.create(width * height * 4)
+    Channel.Dirty = nil
+    Channel.Row = buffer.create(width * 4)
+    Channel.Done = onDone
+    Channel.Image.ImageContent = Content.fromObject(Image)
+    Channel.Image.Position = UDim2.fromOffset(low.X, low.Y)
+    Channel.Image.Size = UDim2.fromOffset(width * scale, height * scale)
+    Channel.Image.Visible = true
+    Channel.Shadow.Visible = true
+
+    ShadowUtility.Paint(Channel.Shadow, big.Size, big.Radius)
+
+    local step = function()
+        local t = math.clamp((os.clock() - started) / duration, 0, 1)
+        MorphUtility.Paint(Channel, MorphUtility.Lerp(from, to, ease(t)))
+        return t
+    end
+
+    step()
+
+    Channel.Connection = RunService.Heartbeat:Connect(function()
+        if step() < 1 then return end
+        MorphUtility.Stop(Channel)
+    end)
+end
+
+WindowUtility.Shown = false
+WindowUtility.Minimized = false
+WindowUtility.Maximized = false
+
+WindowUtility.View = function()
+    local Gui = WindowUtility.Gui
+
+    while Gui.AbsoluteSize.X < 2 or Gui.AbsoluteSize.Y < 2 do
+        Gui:GetPropertyChangedSignal("AbsoluteSize"):Wait()
+    end
+
+    return Gui.AbsoluteSize
+end
+
+WindowUtility.Radius = function()
+    return WindowUtility.Maximized and 0 or DockSettings.Radius
+end
+
+WindowUtility.Rect = function(alpha: number)
+    local Holder = WindowUtility.Holder
+    local view = WindowUtility.View()
+    local pos = Vector2.new(Holder.Position.X.Scale * view.X + Holder.Position.X.Offset, Holder.Position.Y.Scale * view.Y + Holder.Position.Y.Offset)
+
+    return MorphUtility.Box(pos, Vector2.new(Holder.Size.X.Offset, Holder.Size.Y.Offset), alpha, WindowUtility.Radius())
+end
+
+WindowUtility.Present = function(visible: boolean)
+    WindowUtility.Window.Visible = visible
+    WindowUtility.Shadow.Visible = visible and not WindowUtility.Maximized
+    TabUtility.Holder.Visible = visible and not WindowUtility.Minimized
+
+    if not visible then return end
+
+    UiUtility.Reveal(WindowUtility.Topbar, 0.2)
+    UiUtility.Reveal(TabUtility.Group, 0.2)
+
+    local Page = PageUtility.Pages[TabUtility.Active]
+    if not Page then return end
+
+    UiUtility.Reveal(Page, 0.25)
+end
+
+WindowUtility.Light = function(Lights: Frame, index: number, color: Color3, action)
+    local Light = UiUtility.Button(Lights, {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, (index - 1) * 20, 0.5, 0),
+        Size = UDim2.fromOffset(12, 12),
+        BackgroundColor3 = DockSettings.White,
+        BackgroundTransparency = 0.82,
+    })
+
+    UiUtility.Corner(Light, 6)
+    UiUtility.Press(Light, nil, 0.8)
+
+    Light.MouseButton1Click:Connect(action)
+    WindowUtility.Lights[index] = {Light = Light, Color = color}
+end
+
+WindowUtility.Glow = function(on: boolean)
+    for _, entry in ipairs(WindowUtility.Lights) do
+        UiUtility.Tween(entry.Light, {BackgroundColor3 = on and entry.Color or DockSettings.White, BackgroundTransparency = on and 0 or 0.82}, DockSettings.Quick)
+    end
+end
+
+WindowUtility.Header = function()
+    local Topbar = UiUtility.Make("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, DockSettings.Topbar), Parent = WindowUtility.Body})
+    local Lights = UiUtility.Make("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.fromOffset(52, 20), BackgroundTransparency = 1, Parent = Topbar})
+
+    WindowUtility.Topbar = Topbar
+    WindowUtility.Lights = {}
+    WindowUtility.Light(Lights, 1, DockSettings.CloseLight, WindowUtility.Toggle)
+    WindowUtility.Light(Lights, 2, DockSettings.MinimizeLight, WindowUtility.Minimize)
+    WindowUtility.Light(Lights, 3, DockSettings.ZoomLight, WindowUtility.Maximize)
+
+    Lights.MouseEnter:Connect(function()
+        WindowUtility.Glow(true)
+    end)
+
+    Lights.MouseLeave:Connect(function()
+        WindowUtility.Glow(false)
+    end)
+
+    local Logo = IconUtility.Logo(Topbar, 18)
+    Logo.AnchorPoint = Vector2.new(0, 0.5)
+    Logo.Position = UDim2.new(0, 83, 0.5, 0)
+
+    Logo.MouseEnter:Connect(function()
+        UiUtility.Tween(Logo, {Rotation = -25}, DockSettings.Hover)
+    end)
+
+    Logo.MouseLeave:Connect(function()
+        UiUtility.Tween(Logo, {Rotation = 0}, DockSettings.Hover)
+    end)
+
+    local Title = UiUtility.Label(Topbar, DockSettings.Title, 13, 0, Enum.FontWeight.SemiBold)
+    Title.Position = UDim2.fromOffset(108, 6)
+    Title.Size = UDim2.new(1, -150, 0, 15)
+
+    local Subtitle = UiUtility.Label(Topbar, DockSettings.Subtitle, 11, DockSettings.Secondary)
+    Subtitle.Position = UDim2.fromOffset(108, 21)
+    Subtitle.Size = UDim2.new(1, -150, 0, 13)
+end
+
+WindowUtility.Halo = function(Body: Frame)
+    local width = 128
+    local height = 80
+    local Halo = UiUtility.Make("ImageLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ImageColor3 = DockSettings.Palette.Blue,
+        ImageTransparency = 0.25,
+        ZIndex = 0,
+        Parent = Body,
+    })
+
+    local Image = UiUtility.Editable(width, height)
+    if not Image then return Halo end
+
+    local pixels = buffer.create(width * height * 4)
+
+    for y = 0, height - 1 do
+        for x = 0, width - 1 do
+            local d = math.sqrt((((x + 0.5) / width - 0.12) / 0.55) ^ 2 + (((y + 0.5) / height - 0.02) / 0.65) ^ 2)
+            local a = math.max(1 - d, 0) ^ 2 * 0.22
+
+            buffer.writeu32(pixels, (y * width + x) * 4, UiUtility.Pack(DockSettings.White, a))
+        end
+    end
+
+    Image:WritePixelsBuffer(Vector2.zero, Vector2.new(width, height), pixels)
+    Halo.ImageContent = Content.fromObject(Image)
+    return Halo
+end
+
+WindowUtility.Center = function()
+    if WindowUtility.Moved then return end
+    if WindowUtility.Maximized then return end
+
+    local view = WindowUtility.View()
+    local Holder = WindowUtility.Holder
+
+    Holder.Position = UDim2.fromOffset(math.floor((view.X - Holder.Size.X.Offset) / 2), math.floor((view.Y - Holder.Size.Y.Offset) / 2))
+end
+
+WindowUtility.Isle = function()
+    local size = DockSettings.IslandSize
+
+    local Island = UiUtility.Button(WindowUtility.Gui, {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, DockSettings.IslandTop),
+        Size = UDim2.fromOffset(size.X, size.Y),
+        BackgroundColor3 = DockSettings.Base,
+        BackgroundTransparency = 0,
+        Visible = false,
+        ZIndex = 50,
+    })
+
+    IslandUtility.Corner = UiUtility.Corner(Island, math.floor(size.Y / 2))
+    UiUtility.Stroke(Island)
+    UiUtility.Press(Island, nil, 0.92)
+
+    WindowUtility.Island = Island
+    IslandUtility.Build(Island)
+end
+
+WindowUtility.Launch = function()
+    IslandUtility.Reveal()
+    WindowUtility.Toggle()
+end
+
+IslandUtility.Activities = {}
+IslandUtility.Mode = "idle"
+IslandUtility.Token = 0
+IslandUtility.Ready = false
+IslandUtility.ConsumeClick = function()
+    IslandUtility.ClickConsumedAt = os.clock()
+end
+
+IslandUtility.ClickConsumed = function()
+    return os.clock() - (IslandUtility.ClickConsumedAt or -math.huge) < 0.2
+end
+
+IslandUtility.Group = function(Parent: Instance)
+    return UiUtility.Make("CanvasGroup", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), GroupTransparency = 1, Visible = false, ZIndex = 51, Parent = Parent})
+end
+
+IslandUtility.Place = function(Object: GuiObject, anchor: Vector2, position: UDim2)
+    Object.AnchorPoint = anchor
+    Object.Position = position
+    Object.ZIndex = 52
+    return Object
+end
+
+IslandUtility.Text = function(Parent: Instance, text: string, size: number, weight: Enum.FontWeight?, transparency: number?)
+    local Label = UiUtility.Label(Parent, text, size, transparency, weight)
+    Label.Size = UDim2.fromOffset(200, size + 4)
+    Label.ZIndex = 52
+    return Label
+end
+
+IslandUtility.Build = function(Island: GuiObject)
+    local size = DockSettings.IslandSize
+    local Clip = UiUtility.Make("Frame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 51, Parent = Island})
+
+    local Bubble = UiUtility.Button(Island, {AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = DockSettings.Base, BackgroundTransparency = 0, Visible = false, ZIndex = 50})
+    UiUtility.Make("UICorner", {CornerRadius = UDim.new(0.5, 0), Parent = Bubble})
+    UiUtility.Stroke(Bubble)
+    UiUtility.Press(Bubble, nil, 0.88)
+
+    Bubble.MouseButton1Click:Connect(IslandUtility.Swap)
+
+    local Neck = UiUtility.Make("Frame", {AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = DockSettings.Base, BackgroundTransparency = 0, BorderSizePixel = 0, Visible = false, ZIndex = 49, Parent = Island})
+    UiUtility.Make("UICorner", {CornerRadius = UDim.new(0.5, 0), Parent = Neck})
+
+    local Hover = IslandUtility.Group(Clip)
+    IslandUtility.Place(IconUtility.Logo(Hover, 18), Vector2.new(0, 0.5), UDim2.new(0, 14, 0.5, 0))
+    IslandUtility.Place(IslandUtility.Text(Hover, DockSettings.Title, 12, Enum.FontWeight.SemiBold), Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0))
+
+    local Compact = IslandUtility.Group(Clip)
+    local Trail = IslandUtility.Place(IslandUtility.Text(Compact, "", 13, Enum.FontWeight.Medium), Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0))
+    Trail.TextXAlignment = Enum.TextXAlignment.Right
+
+    local Toast = IslandUtility.Group(Clip)
+    local ToastName = IslandUtility.Place(IslandUtility.Text(Toast, "", 12, Enum.FontWeight.SemiBold), Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0))
+    local ToastState = IslandUtility.Place(IslandUtility.Text(Toast, "", 12, Enum.FontWeight.SemiBold), Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0))
+    ToastState.TextXAlignment = Enum.TextXAlignment.Right
+
+    local Alert = IslandUtility.Group(Clip)
+    local AlertTitle = IslandUtility.Place(IslandUtility.Text(Alert, "", 13, Enum.FontWeight.SemiBold), Vector2.new(0, 0), UDim2.fromOffset(64, 14))
+    local AlertDesc = IslandUtility.Place(IslandUtility.Text(Alert, "", 12, nil, DockSettings.Secondary), Vector2.new(0, 0), UDim2.fromOffset(64, 33))
+    AlertDesc.Size = UDim2.new(1, -78, 0, 16)
+    AlertDesc.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local Expanded = IslandUtility.Group(Clip)
+    IslandUtility.Place(IconUtility.Logo(Expanded, 22), Vector2.new(0, 0), UDim2.fromOffset(18, 17))
+    IslandUtility.Place(IslandUtility.Text(Expanded, DockSettings.Title, 14, Enum.FontWeight.SemiBold), Vector2.new(0, 0), UDim2.fromOffset(48, 13))
+    local Count = IslandUtility.Place(IslandUtility.Text(Expanded, "", 11, nil, DockSettings.Secondary), Vector2.new(0, 0), UDim2.fromOffset(48, 31))
+    local Rows = UiUtility.Make("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -110), ZIndex = 52, Parent = Expanded})
+
+    local Open = UiUtility.Button(Expanded, {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -24, 0, 38), BackgroundColor3 = DockSettings.White, BackgroundTransparency = DockSettings.ElementTransparency, ZIndex = 52})
+    UiUtility.Corner(Open, 19)
+    local OpenText = IslandUtility.Place(IslandUtility.Text(Open, "Open hub", 13, Enum.FontWeight.Medium), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5))
+    OpenText.TextXAlignment = Enum.TextXAlignment.Center
+    UiUtility.Press(Open, nil, 0.96)
+
+    local openHub = function()
+        IslandUtility.ConsumeClick()
+        IslandUtility.Show(IslandUtility.Rest())
+        if WindowUtility.Shown and WindowUtility.Holder.Visible and WindowUtility.Window.Visible then return end
+
+        WindowUtility.Shown = false
+        WindowUtility.Toggle()
+    end
+
+    Open.Activated:Connect(openHub)
+
+    UserInputService.TouchTap:Connect(function(positions)
+        if IslandUtility.Mode ~= "expanded" then return end
+
+        local point = positions and positions[1]
+        if not point then return end
+
+        local low = Open.AbsolutePosition
+        local high = low + Open.AbsoluteSize
+        if point.X < low.X or point.Y < low.Y or point.X > high.X or point.Y > high.Y then return end
+
+        openHub()
+    end)
+
+    local Ask = UiUtility.Button(Expanded, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14), Size = UDim2.fromOffset(32, 32), BackgroundColor3 = DockSettings.White, BackgroundTransparency = DockSettings.ElementTransparency, ZIndex = 52})
+    UiUtility.Corner(Ask, 16)
+    UiUtility.Press(Ask, nil, 0.9)
+    UiUtility.Make("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1, Image = DockSettings.Lucide.sparkles, ImageColor3 = DockSettings.White, ZIndex = 53, Parent = Ask})
+
+    Ask.MouseButton1Click:Connect(function()
+        IslandUtility.ConsumeClick()
+        IslandUtility.Siri()
+    end)
+
+    local Siri = IslandUtility.Group(Clip)
+    local Orb = UiUtility.Make("Frame", {Position = UDim2.fromOffset(16, 15), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 52, Parent = Siri})
+    UiUtility.Make("UICorner", {CornerRadius = UDim.new(0.5, 0), Parent = Orb})
+    UiUtility.Make("UIScale", {Parent = Orb})
+
+    local keys = {}
+    for index, color in ipairs(DockSettings.SiriColors) do
+        table.insert(keys, ColorSequenceKeypoint.new((index - 1) / #DockSettings.SiriColors, color))
+    end
+    table.insert(keys, ColorSequenceKeypoint.new(1, DockSettings.SiriColors[1]))
+
+    local Gradient = UiUtility.Make("UIGradient", {Color = ColorSequence.new(keys), Parent = Orb})
+    local Core = UiUtility.Make("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, ZIndex = 53, Parent = Orb})
+    UiUtility.Make("UICorner", {CornerRadius = UDim.new(0.5, 0), Parent = Core})
+
+    local Input = UiUtility.Make("TextBox", {
+        Position = UDim2.fromOffset(62, 15),
+        Size = UDim2.new(1, -78, 0, 34),
+        BackgroundTransparency = 1,
+        Text = "",
+        PlaceholderText = "Ask NightAI...",
+        PlaceholderColor3 = DockSettings.White,
+        TextColor3 = DockSettings.White,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ClearTextOnFocus = false,
+        FontFace = Font.new(DockSettings.Font, Enum.FontWeight.Medium),
+        ZIndex = 52,
+        Parent = Siri,
+    })
+
+    local Reply = IslandUtility.Place(IslandUtility.Text(Siri, "", 13), Vector2.new(0, 0), UDim2.fromOffset(62, 56))
+    Reply.Size = UDim2.new(1, -78, 0, 200)
+    Reply.TextWrapped = true
+    Reply.TextYAlignment = Enum.TextYAlignment.Top
+    Reply.TextTransparency = 0.08
+
+    Input.FocusLost:Connect(function(enter: boolean)
+        if not enter then return end
+        if Input.Text:gsub("%s", "") == "" then return end
+        IslandUtility.Ask(Input.Text)
+    end)
+
+
+    IslandUtility.Parts = {
+        Bubble = Bubble, Neck = Neck, Trail = Trail, Rows = Rows, Count = Count,
+        ToastName = ToastName, ToastState = ToastState, AlertTitle = AlertTitle, AlertDesc = AlertDesc,
+        Orb = Orb, Gradient = Gradient, Input = Input, Reply = Reply,
+        Groups = {idle = IslandUtility.Group(Clip), hover = Hover, compact = Compact, toast = Toast, alert = Alert, expanded = Expanded, siri = Siri},
+    }
+
+    IslandUtility.Springs = {
+        W = {X = size.X, V = 0, T = size.X},
+        H = {X = size.Y, V = 0, T = size.Y},
+        R = {X = size.Y / 2, V = 0, T = size.Y / 2},
+        S = {X = 0, V = 0, T = 0},
+        G = {X = -size.Y / 2, V = 0, T = -size.Y / 2},
+    }
+
+    IslandUtility.Input(Island)
+    IslandUtility.Wake()
+
+    task.spawn(function()
+        while Island.Parent do
+            IslandUtility.Tick()
+            task.wait(0.25)
+        end
+    end)
+end
+
+IslandUtility.Wake = function()
+    if IslandUtility.Stepping then return end
+    IslandUtility.Stepping = RunService.Heartbeat:Connect(IslandUtility.Step)
+end
+
+IslandUtility.Settled = function()
+    if IslandUtility.Mode == "siri" then return false end
+
+    for _, spring in pairs(IslandUtility.Springs) do
+        if math.abs(spring.X - spring.T) > 0.05 or math.abs(spring.V) > 0.05 then return false end
+    end
+
+    return true
+end
+
+IslandUtility.Input = function(Island: GuiObject)
+    local pressed = 0
+    local long = false
+
+    Island.MouseEnter:Connect(function()
+        if IslandUtility.Mode ~= "idle" then return end
+        IslandUtility.Show("hover")
+    end)
+
+    Island.MouseLeave:Connect(function()
+        if IslandUtility.Mode ~= "hover" then return end
+        IslandUtility.Show("idle")
+    end)
+
+    Island.InputBegan:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+
+        pressed += 1
+        local id = pressed
+
+        task.delay(DockSettings.IslandHold, function()
+            if pressed ~= id then return end
+            long = true
+            IslandUtility.Show("expanded")
+        end)
+    end)
+
+    Island.InputEnded:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+        pressed += 1
+    end)
+
+    Island.MouseButton1Click:Connect(function()
+        if IslandUtility.ClickConsumed() then return end
+
+        if long then
+            long = false
+            return
+        end
+
+        if IslandUtility.Mode == "expanded" or IslandUtility.Mode == "siri" then
+            IslandUtility.Show(IslandUtility.Rest())
+            return
+        end
+
+        WindowUtility.Toggle()
+    end)
+
+    Island.MouseButton2Click:Connect(function()
+        IslandUtility.Show(IslandUtility.Mode == "expanded" and IslandUtility.Rest() or "expanded")
+    end)
+
+    UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+        if processed or input.KeyCode ~= DockSettings.SiriKey then return end
+        if not IslandUtility.Ready then return end
+        IslandUtility.Siri()
+    end)
+end
+
+IslandUtility.Items = {}
+IslandUtility.History = {}
+IslandUtility.Thinking = false
+
+IslandUtility.Siri = function()
+    if IslandUtility.Mode == "siri" then
+        IslandUtility.Show(IslandUtility.Rest())
+        return
+    end
+
+    IslandUtility.Show("siri")
+    IslandUtility.Fit()
+
+    task.delay(0.12, function()
+        if IslandUtility.Mode ~= "siri" then return end
+        IslandUtility.Parts.Input:CaptureFocus()
+    end)
+end
+
+IslandUtility.Fit = function()
+    local Reply = IslandUtility.Parts.Reply
+    local tall = Reply.Text == "" and 0 or math.min(Reply.TextBounds.Y, 120) + 14
+
+    IslandUtility.SiriHeight = 64 + tall
+
+    if IslandUtility.Mode ~= "siri" then return end
+    IslandUtility.Springs.H.T = IslandUtility.SiriHeight
+end
+
+IslandUtility.Request = function(text: string)
+    local send = request or http_request or (syn and syn.request)
+    if not send then return {reply = "NightAI needs an executor to reach the cloud."} end
+
+    local features = {}
+    for _, item in ipairs(IslandUtility.Items) do
+        table.insert(features, {name = item.Name, on = item.Value == true})
+    end
+
+    local ok, response = pcall(send, {
+        Url = DockSettings.SiriUrl,
+        Method = "POST",
+        Headers = {["Content-Type"] = "application/json"},
+        Body = HttpService:JSONEncode({prompt = text, game = DockSettings.Subtitle, features = features, history = IslandUtility.History}),
+    })
+    if not ok or not response then return {reply = "NightAI could not connect."} end
+
+    local decoded, data = pcall(HttpService.JSONDecode, HttpService, response.Body)
+    if not decoded or type(data) ~= "table" then return {reply = "NightAI got a strange answer."} end
+
+    return data
+end
+
+IslandUtility.Apply = function(actions)
+    for _, action in ipairs(actions or {}) do
+        for _, item in ipairs(IslandUtility.Items) do
+            if item.Name == action.name and item.Switch and (item.Value == true) ~= action.on then
+                item.Switch(action.on)
+            end
+        end
+    end
+end
+
+IslandUtility.Ask = function(text: string)
+    local Parts = IslandUtility.Parts
+
+    IslandUtility.Thinking = true
+    Parts.Input.Text = ""
+    Parts.Input.PlaceholderText = text
+    Parts.Reply.Text = ""
+    IslandUtility.Fit()
+
+    task.spawn(function()
+        local result = IslandUtility.Request(text)
+        local reply = tostring(result.reply or "...")
+
+        IslandUtility.Thinking = false
+        Parts.Input.PlaceholderText = "Ask NightAI..."
+        Parts.Reply.MaxVisibleGraphemes = 0
+        Parts.Reply.Text = reply
+        IslandUtility.Apply(result.actions)
+
+        table.insert(IslandUtility.History, {role = "user", text = text})
+        table.insert(IslandUtility.History, {role = "assistant", text = reply})
+
+        while #IslandUtility.History > 6 do
+            table.remove(IslandUtility.History, 1)
+        end
+
+        local length = utf8.len(reply) or #reply
+
+        for count = 1, length, 2 do
+            if Parts.Reply.Text ~= reply then return end
+            Parts.Reply.MaxVisibleGraphemes = count
+            task.wait(0.012)
+        end
+
+        Parts.Reply.MaxVisibleGraphemes = -1
+    end)
+end
+
+IslandUtility.Reveal = function()
+    WindowUtility.Island.Visible = true
+    IslandUtility.Ready = true
+    IslandUtility.Show(IslandUtility.Rest())
+end
+
+IslandUtility.Rest = function()
+    return #IslandUtility.Activities > 0 and "compact" or "idle"
+end
+
+IslandUtility.Target = function(mode: string)
+    if mode == "hover" then return DockSettings.IslandHover, 19 end
+    if mode == "compact" then return DockSettings.IslandCompact, 19 end
+    if mode == "toast" then return DockSettings.IslandToast, 19 end
+    if mode == "alert" then return DockSettings.IslandAlert, 32 end
+    if mode == "expanded" then return Vector2.new(DockSettings.IslandWide, 122 + math.min(#IslandUtility.Activities, 3) * 44), 36 end
+    if mode == "siri" then return Vector2.new(DockSettings.IslandWide, IslandUtility.SiriHeight or 64), 32 end
+
+    return DockSettings.IslandSize, 19
+end
+
+IslandUtility.Show = function(mode: string)
+    IslandUtility.Mode = mode
+
+    if mode == "expanded" then
+        IslandUtility.Fill()
+    end
+
+    local size, radius = IslandUtility.Target(mode)
+    local Springs = IslandUtility.Springs
+    local split = mode == "compact" and #IslandUtility.Activities > 1
+
+    Springs.W.T = size.X
+    Springs.H.T = size.Y
+    Springs.R.T = radius
+    Springs.S.T = split and DockSettings.IslandSize.Y or 0
+    Springs.G.T = split and DockSettings.IslandGap or -DockSettings.IslandSize.Y / 2
+
+    for name, Group in pairs(IslandUtility.Parts.Groups) do
+        local on = name == mode
+
+        if on then
+            Group.Visible = true
+        else
+            task.delay(0.12, function()
+                if IslandUtility.Mode == name then return end
+                Group.Visible = false
+            end)
+        end
+
+        UiUtility.Tween(Group, {GroupTransparency = on and 0 or 1}, TweenInfo.new(on and 0.24 or 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, on and 0.07 or 0))
+    end
+
+    if mode ~= "siri" then
+        IslandUtility.Parts.Input:ReleaseFocus()
+    end
+
+    IslandUtility.Wake()
+end
+
+IslandUtility.Advance = function(spring, dt: number)
+    local response = DockSettings.IslandSpring[1]
+    local k = (2 * math.pi / response) ^ 2
+    local c = 4 * math.pi * DockSettings.IslandSpring[2] / response
+    local steps = math.ceil(dt * 240)
+    local h = dt / steps
+
+    for _ = 1, steps do
+        spring.V += (-k * (spring.X - spring.T) - c * spring.V) * h
+        spring.X += spring.V * h
+    end
+end
+
+IslandUtility.Step = function(dt: number)
+    local Springs = IslandUtility.Springs
+    local Parts = IslandUtility.Parts
+
+    for _, spring in pairs(Springs) do
+        IslandUtility.Advance(spring, math.min(dt, 0.1))
+    end
+
+    local h = math.max(Springs.H.X, 1)
+    local s = math.max(Springs.S.X, 0)
+    local gap = Springs.G.X
+    local neck = math.clamp(1 - (gap + 4) / DockSettings.IslandGap, 0, 1) * math.min(s, h) * 0.62
+
+    WindowUtility.Island.Size = UDim2.fromOffset(math.max(Springs.W.X, 1), h)
+    IslandUtility.Corner.CornerRadius = UDim.new(0, math.clamp(Springs.R.X, 0, h / 2))
+
+    Parts.Bubble.Visible = s > 1
+    Parts.Bubble.Size = UDim2.fromOffset(s, s)
+    Parts.Bubble.Position = UDim2.new(1, gap, 0.5, 0)
+    Parts.Neck.Visible = s > 1 and neck > 1
+    Parts.Neck.Size = UDim2.fromOffset(math.max(gap, 0) + 14, neck)
+    Parts.Neck.Position = UDim2.new(1, -7, 0.5, 0)
+
+    if IslandUtility.Mode == "siri" then
+        Parts.Gradient.Rotation = (Parts.Gradient.Rotation + dt * (IslandUtility.Thinking and 520 or 90)) % 360
+        Parts.Orb.UIScale.Scale = IslandUtility.Thinking and 1 + math.sin(os.clock() * 9) * 0.08 or 1
+        IslandUtility.Fit()
+    end
+
+    if not IslandUtility.Settled() then return end
+
+    IslandUtility.Stepping:Disconnect()
+    IslandUtility.Stepping = nil
+end
+
+IslandUtility.Clock = function(since: number)
+    local t = math.floor(os.clock() - since)
+    return string.format("%d:%02d", t // 60, t % 60)
+end
+
+IslandUtility.Tick = function()
+    local now = math.floor(os.clock() * 4)
+    if now == IslandUtility.Ticked then return end
+
+    IslandUtility.Ticked = now
+
+    local first = IslandUtility.Activities[1]
+    if first then
+        IslandUtility.Parts.Trail.Text = first.Text or IslandUtility.Clock(first.Since)
+    end
+
+    for _, entry in ipairs(IslandUtility.Activities) do
+        if entry.Timer then
+            entry.Timer.Text = entry.Text or IslandUtility.Clock(entry.Since)
+        end
+    end
+end
+
+IslandUtility.Icon = function(Parent: Instance, item, size: number, x: number?)
+    local Old = Parent:FindFirstChild("Tile")
+    if Old then Old:Destroy() end
+
+    local Tile = IconUtility.Tile(Parent, size, item.Icon, item.Tint)
+    Tile:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+    IslandUtility.Place(Tile, Vector2.new(x and 0 or 0.5, 0.5), x and UDim2.new(0, x, 0.5, 0) or UDim2.fromScale(0.5, 0.5))
+    return Tile
+end
+
+IslandUtility.Refresh = function()
+    local Parts = IslandUtility.Parts
+    local first = IslandUtility.Activities[1]
+    local second = IslandUtility.Activities[2]
+
+    if first then
+        IslandUtility.Icon(Parts.Groups.compact, first.Item, 24, 7)
+    end
+
+    if second then
+        IslandUtility.Icon(Parts.Bubble, second.Item, 26)
+    end
+
+    if not IslandUtility.Ready then return end
+
+    local mode = IslandUtility.Mode
+
+    if mode == "expanded" or mode == "idle" or mode == "hover" or mode == "compact" then
+        IslandUtility.Show(mode == "expanded" and mode or IslandUtility.Rest())
+    end
+end
+
+IslandUtility.Row = function(entry, index: number)
+    local Row = UiUtility.Make("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(0, (index - 1) * 44), Size = UDim2.new(1, 0, 0, 44), ZIndex = 52, Parent = IslandUtility.Parts.Rows})
+
+    IslandUtility.Icon(Row, entry.Item, 30, 18)
+    IslandUtility.Place(IslandUtility.Text(Row, entry.Item.Name, 13, Enum.FontWeight.Medium), Vector2.new(0, 0.5), UDim2.new(0, 60, 0.5, 0))
+
+    entry.Timer = IslandUtility.Place(IslandUtility.Text(Row, "", 12, nil, DockSettings.Secondary), Vector2.new(1, 0.5), UDim2.new(1, -58, 0.5, 0))
+    entry.Timer.TextXAlignment = Enum.TextXAlignment.Right
+
+    local Stop = UiUtility.Button(Row, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = DockSettings.White, BackgroundTransparency = DockSettings.ElementTransparency, ZIndex = 52})
+    UiUtility.Corner(Stop, 15)
+    UiUtility.Press(Stop, nil, 0.9)
+
+    UiUtility.Make("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, Image = DockSettings.Lucide["pause-circle"], ImageColor3 = DockSettings.White, ZIndex = 53, Parent = Stop})
+
+    Stop.MouseButton1Click:Connect(function()
+        IslandUtility.ConsumeClick()
+        if not entry.Item.Switch then return end
+        entry.Item.Switch(false)
+    end)
+end
+
+IslandUtility.Fill = function()
+    local Parts = IslandUtility.Parts
+    local count = #IslandUtility.Activities
+
+    Parts.Rows:ClearAllChildren()
+    Parts.Count.Text = count == 0 and "Nothing running" or string.format("%d running", count)
+
+    for index = 1, math.min(count, 3) do
+        IslandUtility.Row(IslandUtility.Activities[index], index)
+    end
+
+    IslandUtility.Ticked = nil
+end
+
+IslandUtility.Find = function(item)
+    for index, entry in ipairs(IslandUtility.Activities) do
+        if entry.Item == item then
+            return index
+        end
+    end
+
+    return nil
+end
+
+IslandUtility.Start = function(item, quiet: boolean?)
+    if IslandUtility.Find(item) then return end
+
+    table.insert(IslandUtility.Activities, {Item = item, Since = os.clock()})
+    IslandUtility.Refresh()
+
+    if quiet then return end
+    IslandUtility.Toast(item, true)
+end
+
+IslandUtility.Stop = function(item)
+    local index = IslandUtility.Find(item)
+    if not index then return end
+
+    table.remove(IslandUtility.Activities, index)
+    IslandUtility.Refresh()
+    IslandUtility.Toast(item, false)
+end
+
+IslandUtility.Set = function(item, text: string?)
+    local index = IslandUtility.Find(item)
+    if not index then return end
+
+    IslandUtility.Activities[index].Text = text
+    IslandUtility.Ticked = nil
+end
+
+IslandUtility.Flash = function(mode: string, duration: number)
+    if not IslandUtility.Ready or IslandUtility.Mode == "expanded" or IslandUtility.Mode == "siri" then return end
+
+    IslandUtility.Token += 1
+    local token = IslandUtility.Token
+
+    IslandUtility.Show(mode)
+
+    task.delay(duration, function()
+        if IslandUtility.Token ~= token or IslandUtility.Mode ~= mode then return end
+        IslandUtility.Show(IslandUtility.Rest())
+    end)
+end
+
+IslandUtility.Toast = function(item, on: boolean)
+    local Parts = IslandUtility.Parts
+
+    IslandUtility.Icon(Parts.Groups.toast, item, 24, 7)
+    Parts.ToastName.Text = item.Name
+    Parts.ToastState.Text = on and "On" or "Off"
+    Parts.ToastState.TextColor3 = on and DockSettings.ToggleOn or DockSettings.White
+    Parts.ToastState.TextTransparency = on and 0 or DockSettings.Secondary
+    IslandUtility.Flash("toast", DockSettings.IslandToastTime)
+end
+
+IslandUtility.Alert = function(title: string, desc: string, icon: string?, tint: string?)
+    local Parts = IslandUtility.Parts
+
+    IslandUtility.Icon(Parts.Groups.alert, {Icon = icon or "sparkles", Tint = tint or "Gray"}, 40, 12)
+    Parts.AlertTitle.Text = title
+    Parts.AlertDesc.Text = desc
+    IslandUtility.Flash("alert", DockSettings.IslandAlertTime)
+end
+
+IslandUtility.Swap = function()
+    local list = IslandUtility.Activities
+    if #list < 2 or IslandUtility.Mode ~= "compact" or IslandUtility.Swapping then return end
+
+    local Springs = IslandUtility.Springs
+
+    IslandUtility.Swapping = true
+    Springs.S.T = 0
+    Springs.G.T = -DockSettings.IslandSize.Y / 2
+    Springs.W.T = DockSettings.IslandSize.X
+    IslandUtility.Wake()
+    UiUtility.Tween(IslandUtility.Parts.Groups.compact, {GroupTransparency = 1}, DockSettings.Quick)
+
+    task.delay(0.18, function()
+        IslandUtility.Swapping = false
+        list[1], list[2] = list[2], list[1]
+        IslandUtility.Ticked = nil
+        IslandUtility.Refresh()
+    end)
+end
+
+IslandUtility.Kick = function()
+    IslandUtility.Springs.W.V += 320
+    IslandUtility.Springs.H.V += 110
+    IslandUtility.Wake()
+end
+
+WindowUtility.Build = function()
+    local LocalPlayer = Players.LocalPlayer
+    local size = DockSettings.Size
+
+    local Gui = UiUtility.Make("ScreenGui", {
+        Name = "NightDock",
+        ResetOnSpawn = false,
+        IgnoreGuiInset = true,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+        Parent = LocalPlayer and LocalPlayer:WaitForChild("PlayerGui") or CoreGui,
+    })
+
+    WindowUtility.Gui = Gui
+
+    local Holder = UiUtility.Make("Frame", {
+        Size = UDim2.fromOffset(size.X, size.Y),
+        BackgroundTransparency = 1,
+        Visible = false,
+        Parent = Gui,
+    })
+
+    local Window = UiUtility.Make("Frame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = DockSettings.Base,
+        BackgroundTransparency = DockSettings.BaseTransparency,
+        ZIndex = 1,
+        Parent = Holder,
+    })
+
+    local Body = UiUtility.Make("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = Window})
+
+    WindowUtility.Aura = WindowUtility.Halo(Body)
+
+    WindowUtility.Holder = Holder
+    WindowUtility.Center()
+    Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(WindowUtility.Center)
+    WindowUtility.Window = Window
+    WindowUtility.Body = Body
+    WindowUtility.Height = size.Y
+    WindowUtility.Corners = {UiUtility.Corner(Window, DockSettings.Radius), UiUtility.Corner(WindowUtility.Aura, DockSettings.Radius)}
+    WindowUtility.Content = UiUtility.Make("Frame", {BackgroundTransparency = 1, ClipsDescendants = true, Parent = Body})
+    WindowUtility.Shadow = ShadowUtility.Attach(Holder, DockSettings.Radius)
+    WindowUtility.Channel = MorphUtility.New(DockSettings.Base, DockSettings.BaseTransparency, 30)
+    WindowUtility.FlyoutChannel = MorphUtility.New(DockSettings.Flyout, DockSettings.FlyoutTransparency, 44)
+
+    UiUtility.Stroke(Window)
+    WindowUtility.Header()
+    WindowUtility.Isle()
+end
+
+WindowUtility.Toggle = function()
+    WindowUtility.Shown = not WindowUtility.Shown
+    DropdownUtility.Close(true)
+
+    if UserInputService.TouchEnabled then
+        MorphUtility.Stop(WindowUtility.Channel, true)
+        MorphUtility.Stop(WindowUtility.FlyoutChannel, true)
+        WindowUtility.Holder.Visible = WindowUtility.Shown
+        WindowUtility.Present(WindowUtility.Shown)
+
+        if not WindowUtility.Shown then
+            IslandUtility.Kick()
+        end
+
+        return
+    end
+
+    local rect = WindowUtility.Rect(1)
+    WindowUtility.Present(false)
+
+    if not WindowUtility.Maximized and WindowUtility.Drip(WindowUtility.Shown) then return end
+
+    if WindowUtility.Shown then
+        WindowUtility.Holder.Visible = true
+
+        MorphUtility.Play(WindowUtility.Channel, MorphUtility.Scaled(rect, 0.94, 0), rect, DockSettings.OpenTime, MorphUtility.Out, function()
+            WindowUtility.Present(true)
+        end)
+
+        return
+    end
+
+    MorphUtility.Play(WindowUtility.Channel, rect, MorphUtility.Scaled(rect, 0.96, 0), DockSettings.CloseTime, MorphUtility.In, function()
+        WindowUtility.Holder.Visible = false
+    end)
+end
+
+WindowUtility.Resize = function(position: UDim2, size: UDim2)
+    local from = WindowUtility.Rect(1)
+
+    WindowUtility.Holder.Position = position
+    WindowUtility.Holder.Size = size
+
+    for _, Corner in ipairs(WindowUtility.Corners) do
+        Corner.CornerRadius = UDim.new(0, WindowUtility.Radius())
+    end
+
+    TabUtility.Place(TabUtility.Position, true)
+    WindowUtility.Present(false)
+
+    MorphUtility.Play(WindowUtility.Channel, from, WindowUtility.Rect(1), DockSettings.ResizeTime, MorphUtility.Out, function()
+        WindowUtility.Present(true)
+    end)
+end
+
+WindowUtility.Minimize = function()
+    DropdownUtility.Close(true)
+    WindowUtility.Minimized = not WindowUtility.Minimized
+    WindowUtility.Content.Visible = not WindowUtility.Minimized
+
+    local Holder = WindowUtility.Holder
+    local height = WindowUtility.Minimized and DockSettings.Topbar or WindowUtility.Height
+
+    WindowUtility.Resize(Holder.Position, UDim2.fromOffset(Holder.Size.X.Offset, height))
+end
+
+WindowUtility.Maximize = function()
+    DropdownUtility.Close(true)
+
+    if WindowUtility.Minimized then
+        WindowUtility.Minimized = false
+        WindowUtility.Content.Visible = true
+        WindowUtility.Holder.Size = UDim2.fromOffset(WindowUtility.Holder.Size.X.Offset, WindowUtility.Height)
+    end
+
+    WindowUtility.Maximized = not WindowUtility.Maximized
+
+    if WindowUtility.Maximized then
+        local view = WindowUtility.View()
+        WindowUtility.Normal = {Position = WindowUtility.Holder.Position, Size = WindowUtility.Holder.Size}
+        WindowUtility.Height = view.Y
+        WindowUtility.Resize(UDim2.fromOffset(0, 0), UDim2.fromOffset(view.X, view.Y))
+        return
+    end
+
+    WindowUtility.Height = WindowUtility.Normal.Size.Y.Offset
+    WindowUtility.Resize(WindowUtility.Normal.Position, WindowUtility.Normal.Size)
+end
+
+WindowUtility.Input = function()
+    WindowUtility.Topbar.InputBegan:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+        if WindowUtility.Maximized then return end
+        if input.Position.X < WindowUtility.Topbar.AbsolutePosition.X + 76 then return end
+
+        WindowUtility.Moved = true
+        WindowUtility.Dragging = {Start = Vector2.new(input.Position.X, input.Position.Y), Origin = WindowUtility.Holder.Position}
+    end)
+
+    UserInputService.InputChanged:Connect(function(input: InputObject)
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+        local pos = Vector2.new(input.Position.X, input.Position.Y)
+
+        if PageUtility.Sliding then
+            PageUtility.Sliding(pos.X)
+        end
+
+        local Dragging = WindowUtility.Dragging
+        if not Dragging then return end
+
+        local delta = pos - Dragging.Start
+        WindowUtility.Holder.Position = Dragging.Origin + UDim2.fromOffset(math.floor(delta.X), math.floor(delta.Y))
+    end)
+
+    UserInputService.InputEnded:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+
+        WindowUtility.Dragging = nil
+        PageUtility.Sliding = nil
+
+        if not PageUtility.Unhold then return end
+
+        PageUtility.Unhold()
+        PageUtility.Unhold = nil
+    end)
+
+    UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+        if processed then return end
+        if input.KeyCode ~= DockSettings.Key then return end
+
+        WindowUtility.Toggle()
+    end)
+end
+
+TabUtility.Active = 0
+TabUtility.Buttons = {}
+
+TabUtility.Slot = function(index: number, vertical: boolean)
+    local pad = DockSettings.NavPad
+
+    if vertical then
+        return UDim2.fromOffset(pad, pad + (index - 1) * (DockSettings.NavHeight + DockSettings.NavSpacing)), UDim2.new(1, -pad * 2, 0, DockSettings.NavHeight)
+    end
+
+    return UDim2.fromOffset(pad + (index - 1) * (DockSettings.NavWidth + DockSettings.NavSpacing), pad), UDim2.new(0, DockSettings.NavWidth, 1, -pad * 2)
+end
+
+TabUtility.Spring = function(x: number, v: number, target: number, spring, dt: number)
+    local w = 2 * math.pi * spring[1]
+    local steps = math.max(math.ceil(dt * 240), 1)
+    local h = dt / steps
+
+    for _ = 1, steps do
+        v += (-w * w * (x - target) - 2 * spring[2] * w * v) * h
+        x += v * h
+    end
+
+    return x, v
+end
+
+TabUtility.Paint = function()
+    local Edge = TabUtility.Edge
+    local pad = DockSettings.NavPad
+
+    if Edge.Vertical then
+        TabUtility.Indicator.Position = UDim2.fromOffset(pad, Edge.A)
+        TabUtility.Indicator.Size = UDim2.new(1, -pad * 2, 0, Edge.B - Edge.A)
+        return
+    end
+
+    TabUtility.Indicator.Position = UDim2.fromOffset(Edge.A, pad)
+    TabUtility.Indicator.Size = UDim2.new(0, Edge.B - Edge.A, 1, -pad * 2)
+end
+
+TabUtility.Step = function(dt: number)
+    local Edge = TabUtility.Edge
+    local glide = DockSettings.Glide
+
+    Edge.A, Edge.VA = TabUtility.Spring(Edge.A, Edge.VA, Edge.TA, Edge.Forward and glide.Trail or glide.Lead, dt)
+    Edge.B, Edge.VB = TabUtility.Spring(Edge.B, Edge.VB, Edge.TB, Edge.Forward and glide.Lead or glide.Trail, dt)
+
+    local resting = math.abs(Edge.A - Edge.TA) < 0.3 and math.abs(Edge.B - Edge.TB) < 0.3 and math.abs(Edge.VA) + math.abs(Edge.VB) < 4
+
+    if resting then
+        Edge.A = Edge.TA
+        Edge.B = Edge.TB
+        TabUtility.Gliding:Disconnect()
+        TabUtility.Gliding = nil
+    end
+
+    TabUtility.Paint()
+end
+
+TabUtility.Glide = function(index: number, instant: boolean?)
+    local vertical = TabUtility.Position == "Left" or TabUtility.Position == "Right"
+    local pos, size = TabUtility.Slot(index, vertical)
+    local a = vertical and pos.Y.Offset or pos.X.Offset
+    local b = a + (vertical and size.Y.Offset or size.X.Offset)
+    local Edge = TabUtility.Edge
+
+    if instant or not Edge or Edge.Vertical ~= vertical then
+        if TabUtility.Gliding then
+            TabUtility.Gliding:Disconnect()
+            TabUtility.Gliding = nil
+        end
+
+        TabUtility.Edge = {A = a, B = b, VA = 0, VB = 0, TA = a, TB = b, Vertical = vertical}
+        TabUtility.Paint()
+        return
+    end
+
+    Edge.Forward = a > Edge.TA
+    Edge.TA = a
+    Edge.TB = b
+
+    if TabUtility.Gliding then return end
+    TabUtility.Gliding = RunService.Heartbeat:Connect(TabUtility.Step)
+end
+
+TabUtility.Frame = function(position: string)
+    local m = DockSettings.Margin
+    local top = DockSettings.Topbar
+    local gap = DockSettings.Gap
+    local strip = DockSettings.Strip
+    local rail = DockSettings.Rail
+    local stacked = top + strip + gap + m
+    local side = rail + gap + m * 2
+
+    if position == "Top" then
+        return UDim2.new(0, m, 0, top), UDim2.new(1, -m * 2, 0, strip), UDim2.new(0, m, 0, top + strip + gap), UDim2.new(1, -m * 2, 1, -stacked)
+    end
+
+    if position == "Bottom" then
+        return UDim2.new(0, m, 1, -(m + strip)), UDim2.new(1, -m * 2, 0, strip), UDim2.new(0, m, 0, top), UDim2.new(1, -m * 2, 1, -stacked)
+    end
+
+    if position == "Left" then
+        return UDim2.new(0, m, 0, top), UDim2.new(0, rail, 1, -(top + m)), UDim2.new(0, m + rail + gap, 0, top), UDim2.new(1, -side, 1, -(top + m))
+    end
+
+    if position == "Right" then
+        return UDim2.new(1, -(m + rail), 0, top), UDim2.new(0, rail, 1, -(top + m)), UDim2.new(0, m, 0, top), UDim2.new(1, -side, 1, -(top + m))
+    end
+
+    local count = #DockSettings.Tabs
+    local width = DockSettings.NavPad * 2 + count * DockSettings.NavWidth + (count - 1) * DockSettings.NavSpacing
+    local inside = DockSettings.DockHeight + DockSettings.DockGap
+
+    if WindowUtility.Maximized then
+        return UDim2.new(0.5, -width / 2, 1, -inside), UDim2.fromOffset(width, DockSettings.DockHeight), UDim2.new(0, m, 0, top), UDim2.new(1, -m * 2, 1, -(top + m + inside))
+    end
+
+    return UDim2.new(0.5, -width / 2, 1, DockSettings.DockGap), UDim2.fromOffset(width, DockSettings.DockHeight), UDim2.new(0, m, 0, top), UDim2.new(1, -m * 2, 1, -(top + m))
+end
+
+TabUtility.Build = function()
+    local Holder = UiUtility.Make("Frame", {BackgroundTransparency = 1, ZIndex = 2, Parent = WindowUtility.Holder})
+    local Back = UiUtility.Make("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = DockSettings.Base, BackgroundTransparency = 1, ZIndex = 1, Parent = Holder})
+    local Group = UiUtility.Make("ScrollingFrame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 0,
+        CanvasSize = UDim2.new(),
+        ZIndex = 2,
+        Parent = Holder,
+    })
+
+    TabUtility.Holder = Holder
+    TabUtility.Back = Back
+    TabUtility.Group = Group
+    TabUtility.Stroke = UiUtility.Stroke(Back, 1)
+    TabUtility.Shadow = ShadowUtility.Attach(Holder, DockSettings.Radius)
+    TabUtility.Shadow.ImageTransparency = 1
+    TabUtility.Indicator = UiUtility.Make("Frame", {BackgroundColor3 = DockSettings.White, BackgroundTransparency = 0.9, ZIndex = 1, Parent = Group})
+
+    UiUtility.Corner(Back, DockSettings.Radius)
+    UiUtility.Corner(TabUtility.Indicator, DockSettings.FieldRadius)
+
+    for index, name in ipairs(DockSettings.Tabs) do
+        local Button = UiUtility.Button(Group, {
+            BackgroundColor3 = DockSettings.White,
+            BackgroundTransparency = 1,
+            Text = name,
+            TextSize = 13,
+            TextColor3 = DockSettings.White,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            FontFace = Font.new(DockSettings.Font, Enum.FontWeight.Medium),
+            ZIndex = 2,
+        })
+
+        local icon = DockSettings.TabIcons[name] or {"settings", "Gray"}
+        local Tile = IconUtility.Tile(Button, 24, icon[1], icon[2])
+        Tile.AnchorPoint = Vector2.new(0, 0.5)
+        Tile.ZIndex = 3
+
+        UiUtility.Corner(Button, DockSettings.FieldRadius)
+        UiUtility.Make("UIPadding", {Parent = Button})
+        UiUtility.Press(Button, nil, 0.95)
+
+        Button.MouseEnter:Connect(function()
+            IconUtility.Tilt(Tile, true)
+            UiUtility.Tween(Button.UIPadding, {PaddingLeft = UDim.new(0, 49)}, DockSettings.Hover)
+
+            if TabUtility.Active == index then return end
+            UiUtility.Tween(Button, {BackgroundTransparency = 0.96}, DockSettings.Quick)
+        end)
+
+        Button.MouseLeave:Connect(function()
+            IconUtility.Tilt(Tile, false)
+            UiUtility.Tween(Button.UIPadding, {PaddingLeft = UDim.new(0, 46)}, DockSettings.Hover)
+
+            if TabUtility.Active == index then return end
+            UiUtility.Tween(Button, {BackgroundTransparency = 1}, DockSettings.Quick)
+        end)
+
+        Button.MouseButton1Click:Connect(function()
+            TabUtility.Select(index)
+        end)
+
+        TabUtility.Buttons[index] = Button
+    end
+end
+
+TabUtility.Place = function(position: string, instant: boolean?)
+    TabUtility.Position = position
+
+    local vertical = position == "Left" or position == "Right"
+    local dock = position == "Dock"
+    local info = instant and TweenInfo.new(0) or DockSettings.Motion
+    local barPos, barSize, contentPos, contentSize = TabUtility.Frame(position)
+
+    UiUtility.Tween(TabUtility.Holder, {Position = barPos, Size = barSize}, info)
+    UiUtility.Tween(WindowUtility.Content, {Position = contentPos, Size = contentSize}, info)
+    UiUtility.Tween(TabUtility.Back, {BackgroundTransparency = dock and DockSettings.BaseTransparency or 1}, info)
+    UiUtility.Tween(TabUtility.Stroke, {Transparency = dock and DockSettings.StrokeTransparency or 1}, info)
+    UiUtility.Tween(TabUtility.Shadow, {ImageTransparency = dock and 0 or 1}, info)
+
+    local count = #TabUtility.Buttons
+    local pad = DockSettings.NavPad
+
+    TabUtility.Group.ScrollingDirection = vertical and Enum.ScrollingDirection.Y or Enum.ScrollingDirection.X
+    TabUtility.Group.CanvasSize = vertical and UDim2.fromOffset(0, pad * 2 + count * (DockSettings.NavHeight + DockSettings.NavSpacing)) or UDim2.fromOffset(pad * 2 + count * (DockSettings.NavWidth + DockSettings.NavSpacing), 0)
+
+    for index, Button in ipairs(TabUtility.Buttons) do
+        local pos, size = TabUtility.Slot(index, vertical)
+
+        Button.UIPadding.PaddingLeft = UDim.new(0, 46)
+        Button.Tile.Position = UDim2.new(0, -36, 0.5, 0)
+        UiUtility.Tween(Button, {Position = pos, Size = size}, info)
+    end
+
+    if TabUtility.Active < 1 then return end
+    TabUtility.Glide(TabUtility.Active, true)
+end
+
+TabUtility.Select = function(index: number)
+    if TabUtility.Active == index then return end
+
+    local first = TabUtility.Active < 1
+    local icon = DockSettings.TabIcons[DockSettings.Tabs[index]] or {"settings", "Gray"}
+    TabUtility.Active = index
+
+    for _, Button in ipairs(TabUtility.Buttons) do
+        UiUtility.Tween(Button, {BackgroundTransparency = 1}, DockSettings.Quick)
+    end
+
+    IconUtility.Pop(TabUtility.Buttons[index].Tile)
+    UiUtility.Tween(WindowUtility.Aura, {ImageColor3 = DockSettings.Palette[icon[2]]}, DockSettings.Motion)
+    TabUtility.Glide(index, first)
+    PageUtility.Show(index)
+end
+
+PageUtility.Pages = {}
+PageUtility.Tiles = {}
+
+PageUtility.Actions = {
+    Theme = function(option: string)
+        ThemeUtility.Apply(option)
+    end,
+
+    TabPosition = function(option: string)
+        TabUtility.Place(option)
+    end,
+}
+
+PageUtility.Shift = function(amount: number)
+    return UDim2.fromOffset(math.floor(amount * WindowUtility.Content.AbsoluteSize.X), 0)
+end
+
+PageUtility.Show = function(index: number)
+    DropdownUtility.Close(true)
+
+    local previous = PageUtility.Current
+    local Page = PageUtility.Pages[index]
+    local Old = previous and PageUtility.Pages[previous]
+    PageUtility.Current = index
+
+    for other, Other in ipairs(PageUtility.Pages) do
+        Other.Visible = other == index or other == previous
+    end
+
+    if not Old then
+        Page.Position = UDim2.new()
+        UiUtility.Reveal(Page, 0.3)
+        return
+    end
+
+    local dir = index > previous and 1 or -1
+
+    Page.Position = PageUtility.Shift(dir * 0.6)
+    UiUtility.Tween(Page, {Position = UDim2.new()}, DockSettings.Slide)
+    UiUtility.Reveal(Page, 0.35)
+
+    UiUtility.Tween(Old, {Position = PageUtility.Shift(-dir * 0.6)}, DockSettings.Slide)
+    UiUtility.Fade(Old, 0.28, 0, function()
+        if PageUtility.Current == previous then return end
+        Old.Visible = false
+    end)
+
+    for order, Tile in ipairs(PageUtility.Tiles[index]) do
+        IconUtility.Pop(Tile, 0.04 + order * 0.035)
+    end
+end
+
+PageUtility.Card = function(Parent: Instance, item)
+    local Card = UiUtility.Make("Frame", {
+        Size = UDim2.new(1, 0, 0, DockSettings.RowHeight),
+        BackgroundColor3 = DockSettings.White,
+        BackgroundTransparency = DockSettings.ElementTransparency,
+        Parent = Parent,
+    })
+
+    UiUtility.Corner(Card, DockSettings.CardRadius)
+    UiUtility.Stroke(Card, 0.95)
+
+    local Tile = IconUtility.Tile(Card, 28, item.Icon or "settings", item.Tint or "Gray")
+    Tile.AnchorPoint = Vector2.new(0, 0.5)
+    Tile.Position = UDim2.new(0, 10, 0.5, 0)
+    table.insert(PageUtility.Tiles[PageUtility.Building], Tile)
+
+    local reserve = DockSettings.Reserve[item.Kind] or 260
+    local desc = item.Desc or ""
+
+    local Title = UiUtility.Label(Card, item.Name, 12, 0, Enum.FontWeight.SemiBold)
+    Title.Name = "Title"
+    Title.Position = UDim2.fromOffset(48, desc == "" and 16 or 9)
+    Title.Size = UDim2.new(1, -(48 + reserve), 0, 16)
+    Title.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local Desc = UiUtility.Label(Card, desc, 11, DockSettings.Secondary, Enum.FontWeight.Medium)
+    Desc.Name = "Desc"
+    Desc.Position = UDim2.fromOffset(48, 26)
+    Desc.Size = UDim2.new(1, -(48 + reserve), 0, 14)
+    Desc.TextTruncate = Enum.TextTruncate.AtEnd
+
+    item.SetTitle = function(text: string)
+        Title.Text = tostring(text)
+    end
+
+    item.SetDesc = function(text: string)
+        Desc.Text = tostring(text or "")
+        Title.Position = UDim2.fromOffset(48, Desc.Text == "" and 16 or 9)
+    end
+
+    Card.MouseEnter:Connect(function()
+        UiUtility.Tween(Card, {BackgroundTransparency = DockSettings.HoverTransparency}, DockSettings.Quick)
+        IconUtility.Tilt(Tile, true)
+    end)
+
+    Card.MouseLeave:Connect(function()
+        UiUtility.Tween(Card, {BackgroundTransparency = DockSettings.ElementTransparency}, DockSettings.Quick)
+        IconUtility.Tilt(Tile, false)
+    end)
+
+    return Card
+end
+
+PageUtility.Field = function(Card: Frame, width: number, text: string?)
+    local Field = UiUtility.Button(Card, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -12, 0.5, 0),
+        Size = UDim2.fromOffset(width, 26),
+        BackgroundColor3 = DockSettings.White,
+        BackgroundTransparency = 0.94,
+        Text = text or "",
+        TextSize = 12,
+        TextColor3 = DockSettings.White,
+        FontFace = Font.new(DockSettings.Font, Enum.FontWeight.Regular),
+    })
+
+    UiUtility.Corner(Field, DockSettings.FieldRadius)
+    UiUtility.Stroke(Field, 0.93)
+
+    Field.MouseEnter:Connect(function()
+        if DropdownUtility.State or DropdownUtility.Fading then return end
+        UiUtility.Tween(Field, {BackgroundTransparency = 0.92}, DockSettings.Quick)
+    end)
+
+    Field.MouseLeave:Connect(function()
+        if DropdownUtility.State or DropdownUtility.Fading then return end
+        UiUtility.Tween(Field, {BackgroundTransparency = 0.94}, DockSettings.Quick)
+    end)
+
+    return Field
+end
+
+PageUtility.Toggle = function(Parent: Instance, item)
+    local Card = PageUtility.Card(Parent, item)
+    local value = item.Value
+    local held = false
+
+    local Hit = UiUtility.Button(Card, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1})
+
+    local Switch = UiUtility.Make("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -12, 0.5, 0),
+        Size = UDim2.fromOffset(44, 22),
+        BackgroundColor3 = value and DockSettings.ToggleOn or DockSettings.White,
+        BackgroundTransparency = value and 0 or 0.84,
+        Parent = Hit,
+    })
+
+    UiUtility.Corner(Switch, 11)
+
+    local Knob = UiUtility.Make("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, value and 29 or 15, 0.5, 0),
+        Size = UDim2.fromOffset(26, 18),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        ZIndex = 2,
+        Parent = Switch,
+    })
+    UiUtility.Fix(Knob)
+
+    UiUtility.Corner(Knob, 14)
+
+    local Rim = UiUtility.Make("UIStroke", {Color = Color3.new(0, 0, 0), Transparency = 0.85, Thickness = 1, Parent = Knob})
+
+    local place = function(width: number, height: number, glass: boolean)
+        UiUtility.Tween(Knob, {Size = UDim2.fromOffset(width, height), Position = UDim2.new(0, value and 29 or 15, 0.5, 0), BackgroundTransparency = glass and 0.55 or 0}, DockSettings.Hover)
+        UiUtility.Tween(Rim, {Color = glass and DockSettings.White or Color3.new(0, 0, 0), Transparency = glass and 0.25 or 0.85}, DockSettings.Quick)
+    end
+
+    Hit.InputBegan:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+
+        held = true
+        place(36, 28, true)
+    end)
+
+    Hit.InputEnded:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+        held = false
+    end)
+
+    Hit.MouseEnter:Connect(function()
+        if held then return end
+        UiUtility.Tween(Knob, {Size = UDim2.fromOffset(28, 19)}, DockSettings.Hover)
+    end)
+
+    Hit.MouseLeave:Connect(function()
+        held = false
+        place(26, 18, false)
+    end)
+
+    table.insert(IslandUtility.Items, item)
+
+    item.Switch = function(on: boolean, quiet: boolean?)
+        if value == on then return end
+
+        value = on
+        item.Value = on
+
+        if value and item.Island ~= false then
+            IconUtility.Pop(Card.Tile)
+            IslandUtility.Start(item, quiet)
+        elseif item.Island ~= false then
+            IslandUtility.Stop(item)
+        end
+
+        UiUtility.Tween(Switch, {BackgroundColor3 = value and DockSettings.ToggleOn or DockSettings.White, BackgroundTransparency = value and 0 or 0.84}, DockSettings.Motion)
+        UiUtility.Tween(Knob, {Position = UDim2.new(0, value and 29 or 15, 0.5, 0)}, DockSettings.Hover)
+        LibraryUtility.Fire(item, on)
+    end
+
+    item.Set = function(on: boolean)
+        item.Switch(on == true, true)
+    end
+
+    if value and item.Island ~= false then
+        IslandUtility.Start(item, true)
+    end
+
+    Hit.MouseButton1Click:Connect(function()
+        item.Switch(not value)
+        place(36, 28, true)
+
+        task.delay(0.2, function()
+            if held then return end
+            place(26, 18, false)
+        end)
+    end)
+
+    UiUtility.Press(Card, Hit, 0.985)
+    return Card
+end
+
+PageUtility.Slider = function(Parent: Instance, item)
+    local Card = PageUtility.Card(Parent, item)
+    local alpha = (item.Value - item.Min) / (item.Max - item.Min)
+
+    local Value = UiUtility.Label(Card, LibraryUtility.Format(item.Value, item.Step), 12, DockSettings.Secondary, Enum.FontWeight.Medium)
+    Value.AnchorPoint = Vector2.new(1, 0.5)
+    Value.Position = UDim2.new(1, -152, 0.5, 0)
+    Value.Size = UDim2.fromOffset(46, 16)
+    Value.TextXAlignment = Enum.TextXAlignment.Right
+
+    local Pulse = UiUtility.Make("UIScale", {Parent = Value})
+
+    local Track = UiUtility.Make("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -20, 0.5, 0),
+        Size = UDim2.fromOffset(120, 6),
+        BackgroundColor3 = DockSettings.White,
+        BackgroundTransparency = 0.86,
+        Parent = Card,
+    })
+
+    UiUtility.Corner(Track, 3)
+
+    local Fill = UiUtility.Make("Frame", {Size = UDim2.fromScale(alpha, 1), BackgroundColor3 = DockSettings.White, BackgroundTransparency = 0.3, Parent = Track})
+    UiUtility.Corner(Fill, 3)
+
+    local Thumb = UiUtility.Make("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(alpha, 0.5),
+        Size = UDim2.fromOffset(16, 16),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        Parent = Track,
+    })
+    UiUtility.Fix(Thumb)
+
+    UiUtility.Corner(Thumb, 9)
+    UiUtility.Make("UIStroke", {Color = Color3.new(0, 0, 0), Transparency = 0.8, Thickness = 1, Parent = Thumb})
+
+    local Hit = UiUtility.Button(Card, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -12, 0.5, 0),
+        Size = UDim2.fromOffset(136, 28),
+        BackgroundTransparency = 1,
+    })
+
+    local show = function(value: number, quiet: boolean?)
+        local snapped = (value - item.Min) / (item.Max - item.Min)
+        local text = LibraryUtility.Format(value, item.Step)
+
+        if Value.Text ~= text and not quiet then
+            Pulse.Scale = 1.08
+            UiUtility.Tween(Pulse, {Scale = 1}, DockSettings.Quick)
+        end
+
+        Value.Text = text
+        UiUtility.Tween(Fill, {Size = UDim2.fromScale(snapped, 1)}, DockSettings.Quick)
+        UiUtility.Tween(Thumb, {Position = UDim2.fromScale(snapped, 0.5)}, DockSettings.Quick)
+
+        if item.Value == value then return end
+
+        item.Value = value
+        LibraryUtility.Fire(item, value)
+    end
+
+    local set = function(x: number)
+        local raw = math.clamp((x - Track.AbsolutePosition.X) / Track.AbsoluteSize.X, 0, 1)
+        show(LibraryUtility.Snap(item.Min + raw * (item.Max - item.Min), item))
+    end
+
+    item.Set = function(value: number)
+        local number = tonumber(value)
+        if not number then return end
+
+        show(LibraryUtility.Snap(number, item), true)
+    end
+
+    local light = function(on: boolean)
+        UiUtility.Tween(Track, {BackgroundTransparency = on and 0.8 or 0.86}, DockSettings.Quick)
+        UiUtility.Tween(Fill, {BackgroundTransparency = on and 0 or 0.3}, DockSettings.Quick)
+        UiUtility.Tween(Thumb, {Size = UDim2.fromOffset(on and 18 or 16, on and 18 or 16)}, DockSettings.Hover)
+        UiUtility.Tween(Value, {TextTransparency = on and 0 or DockSettings.Secondary}, DockSettings.Quick)
+    end
+
+    Hit.MouseEnter:Connect(function()
+        if PageUtility.Sliding == set then return end
+        UiUtility.Tween(Thumb, {Size = UDim2.fromOffset(17, 17)}, DockSettings.Hover)
+        UiUtility.Tween(Track, {BackgroundTransparency = 0.82}, DockSettings.Quick)
+    end)
+
+    Hit.MouseLeave:Connect(function()
+        if PageUtility.Sliding == set then return end
+        UiUtility.Tween(Thumb, {Size = UDim2.fromOffset(16, 16)}, DockSettings.Hover)
+        UiUtility.Tween(Track, {BackgroundTransparency = 0.86}, DockSettings.Quick)
+    end)
+
+    Hit.InputBegan:Connect(function(input: InputObject)
+        if not UiUtility.Pointer(input) then return end
+
+        PageUtility.Sliding = set
+        PageUtility.Unhold = function()
+            light(false)
+        end
+
+        light(true)
+        set(input.Position.X)
+    end)
+
+    return Card
+end
+
+PageUtility.Dropdown = function(Parent: Instance, item)
+    local Card = PageUtility.Card(Parent, item)
+    local Box = PageUtility.Field(Card, 140)
+
+    Box.AnchorPoint = Vector2.new(0.5, 0.5)
+    Box.Position = UDim2.new(1, -82, 0.5, 0)
+    Box.ClipsDescendants = true
+
+    local Current = UiUtility.Label(Box, LibraryUtility.Pick(item), 12)
+    Current.Position = UDim2.fromOffset(10, 0)
+    Current.Size = UDim2.new(1, -30, 1, 0)
+    Current.TextTruncate = Enum.TextTruncate.AtEnd
+
+    item.Set = function(value)
+        if item.Multi then
+            item.Value = LibraryUtility.Set(value)
+        else
+            item.Value = value
+        end
+
+        Current.Text = LibraryUtility.Pick(item)
+    end
+
+    item.Refresh = function(options)
+        item.Options = options
+        Current.Text = LibraryUtility.Pick(item)
+    end
+
+    local Chevron = IconUtility.Lines(Box, 10, DockSettings.Glyphs.Chevron, 1.2)
+    Chevron.AnchorPoint = Vector2.new(1, 0.5)
+    Chevron.Position = UDim2.new(1, -9, 0.5, 0)
+
+    Box.MouseEnter:Connect(function()
+        UiUtility.Tween(Chevron, {Position = UDim2.new(1, -9, 0.5, 2)}, DockSettings.Hover)
+    end)
+
+    Box.MouseLeave:Connect(function()
+        UiUtility.Tween(Chevron, {Position = UDim2.new(1, -9, 0.5, 0)}, DockSettings.Hover)
+    end)
+
+    Box.MouseButton1Click:Connect(function()
+        if #item.Options == 0 then return end
+
+        DropdownUtility.Open(Box, item.Options, item.Value, function(option: string)
+            if item.Multi then
+                item.Value[option] = not item.Value[option] or nil
+            else
+                item.Value = option
+            end
+
+            Current.Text = LibraryUtility.Pick(item)
+
+            if item.Action then
+                PageUtility.Actions[item.Action](option)
+            end
+
+            LibraryUtility.Fire(item, item.Multi and LibraryUtility.List(item.Value) or option)
+        end, item.Multi)
+    end)
+
+    return Card
+end
+
+PageUtility.Button = function(Parent: Instance, item)
+    local Card = PageUtility.Card(Parent, item)
+    local Button = PageUtility.Field(Card, 72, item.Label or "Run")
+    local Scale = UiUtility.Press(Button, nil, 0.92)
+
+    Button.MouseEnter:Connect(function()
+        UiUtility.Tween(Scale, {Scale = 1.05}, DockSettings.Hover)
+    end)
+
+    Button.MouseLeave:Connect(function()
+        UiUtility.Tween(Scale, {Scale = 1}, DockSettings.Hover)
+    end)
+
+    Button.MouseButton1Click:Connect(function()
+        Button.BackgroundTransparency = 0.85
+        UiUtility.Tween(Button, {BackgroundTransparency = 0.94}, DockSettings.Motion)
+        LibraryUtility.Fire(item)
+    end)
+
+    return Card
+end
+
+PageUtility.Paragraph = function(Parent: Instance, item)
+    local Card = PageUtility.Card(Parent, item)
+    local Title = Card:FindFirstChild("Title")
+    local Desc = Card:FindFirstChild("Desc")
+
+    Card.Size = UDim2.new(1, 0, 0, 0)
+    Card.AutomaticSize = Enum.AutomaticSize.Y
+    Title.Size = UDim2.new(1, -60, 0, 16)
+    Desc.Size = UDim2.new(1, -60, 0, 0)
+    Desc.AutomaticSize = Enum.AutomaticSize.Y
+    Desc.TextWrapped = true
+    Desc.TextTruncate = Enum.TextTruncate.None
+
+    UiUtility.Make("UIPadding", {PaddingBottom = UDim.new(0, 10), Parent = Card})
+
+    item.SetTitle = function(text: string)
+        Title.Text = tostring(text)
+    end
+
+    item.SetDesc = function(text: string)
+        Desc.Text = tostring(text)
+    end
+
+    return Card
+end
+
+PageUtility.Input = function(Parent: Instance, item)
+    local Card = PageUtility.Card(Parent, item)
+    local Field = PageUtility.Field(Card, 140)
+
+    Field.Text = ""
+    Field.AutoButtonColor = false
+
+    local Box = UiUtility.Make("TextBox", {
+        Size = UDim2.new(1, -16, 1, 0),
+        Position = UDim2.fromOffset(8, 0),
+        BackgroundTransparency = 1,
+        ClearTextOnFocus = false,
+        Text = tostring(item.Value or ""),
+        PlaceholderText = item.Placeholder or "",
+        PlaceholderColor3 = DockSettings.White,
+        TextColor3 = DockSettings.White,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        FontFace = Font.new(DockSettings.Font, Enum.FontWeight.Regular),
+        Parent = Field,
+    })
+
+    Field.MouseButton1Click:Connect(function()
+        Box:CaptureFocus()
+    end)
+
+    Box.FocusLost:Connect(function()
+        if item.Value == Box.Text then return end
+
+        item.Value = Box.Text
+        LibraryUtility.Fire(item, Box.Text)
+    end)
+
+    item.Set = function(text: string)
+        item.Value = tostring(text or "")
+        Box.Text = item.Value
+    end
+
+    return Card
+end
+
+PageUtility.Keybind = function(Parent: Instance, item)
+    local Card = PageUtility.Card(Parent, item)
+    local Field = PageUtility.Field(Card, 96, item.Value or "None")
+    local listening = false
+
+    Field.MouseButton1Click:Connect(function()
+        listening = true
+        Field.Text = "..."
+    end)
+
+    UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+        if not listening then return end
+        if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+
+        listening = false
+        item.Set(input.KeyCode.Name)
+        LibraryUtility.Fire(item, input.KeyCode.Name)
+    end)
+
+    item.Set = function(name: string)
+        item.Value = name
+        Field.Text = name
+    end
+
+    return Card
+end
+
+PageUtility.Divider = function(Parent: Instance, item)
+    local Holder = UiUtility.Make("Frame", {Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Parent = Parent})
+
+    UiUtility.Make("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+        Padding = UDim.new(0, 8),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Parent = Holder,
+    })
+
+    if item.Name and item.Name ~= "" then
+        local Label = UiUtility.Label(Holder, item.Name, 11, DockSettings.Secondary, Enum.FontWeight.Medium)
+        Label.Size = UDim2.new(0, 0, 1, 0)
+        Label.AutomaticSize = Enum.AutomaticSize.X
+        Label.LayoutOrder = 1
+    end
+
+    local Line = UiUtility.Make("Frame", {Size = UDim2.new(0, 0, 0, 1), BackgroundColor3 = DockSettings.White, BackgroundTransparency = 0.9, BorderSizePixel = 0, LayoutOrder = 2, Parent = Holder})
+    UiUtility.Make("UIFlexItem", {FlexMode = Enum.UIFlexMode.Fill, Parent = Line})
+
+    return Holder
+end
+
+PageUtility.Build = function()
+    for index, name in ipairs(DockSettings.Tabs) do
+        local Page = UiUtility.Make("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = WindowUtility.Content})
+
+        PageUtility.Building = index
+        PageUtility.Tiles[index] = {}
+
+        local Scroll = UiUtility.Make("ScrollingFrame", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            ScrollBarThickness = 2,
+            ScrollBarImageColor3 = DockSettings.White,
+            ScrollBarImageTransparency = 0.7,
+            CanvasSize = UDim2.new(),
+            AutomaticCanvasSize = Enum.AutomaticSize.Y,
+            Parent = Page,
+        })
+
+        UiUtility.Make("UIPadding", {PaddingTop = UDim.new(0, DockSettings.NavPad), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 2), Parent = Scroll})
+        UiUtility.Make("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = Scroll})
+
+        local Heading = UiUtility.Label(Scroll, name, 18, 0, Enum.FontWeight.SemiBold)
+        Heading.Size = UDim2.new(1, 0, 0, DockSettings.NavHeight)
+
+        local order = 0
+
+        for _, section in ipairs(DockSettings.Pages[name] or {}) do
+            order += 1
+
+            if section.Title ~= "" then
+                local Header = UiUtility.Label(Scroll, section.Title, 12, DockSettings.Secondary, Enum.FontWeight.SemiBold)
+                Header.Size = UDim2.new(1, 0, 0, 26)
+                Header.TextYAlignment = Enum.TextYAlignment.Bottom
+                Header.LayoutOrder = order
+            end
+
+            for _, item in ipairs(section.Items) do
+                order += 1
+                PageUtility[item.Kind](Scroll, item).LayoutOrder = order
+                LibraryUtility.Wrap(item)
+            end
+        end
+
+        PageUtility.Pages[index] = Page
+    end
+end
+
+DropdownUtility.Spring = function(e: number, spring)
+    if e <= 0 then return 0 end
+
+    local w = 2 * math.pi * spring[1]
+    local damping = spring[2]
+    local wd = w * math.sqrt(1 - damping * damping)
+
+    return 1 - math.exp(-damping * w * e) * (math.cos(wd * e) + damping * w / wd * math.sin(wd * e))
+end
+
+DropdownUtility.Ease = function(t: number)
+    local u = math.clamp(t, 0, 1)
+    return u * u * (3 - 2 * u)
+end
+
+DropdownUtility.Shape = function(center: Vector2, size: Vector2, radius: number)
+    local origin = WindowUtility.FlyoutChannel.Origin
+    local hx = math.max(size.X / 2, 0)
+    local hy = math.max(size.Y / 2, 0)
+
+    return {X = center.X - origin.X, Y = center.Y - origin.Y, HX = hx, HY = hy, R = math.max(math.min(radius, hx, hy), 0)}
+end
+
+DropdownUtility.Inside = function(row, width: number)
+    local c = math.max(row[3], 0)
+    local r = row[5] - 1
+    if c > r then return end
+
+    local half = row[2] + math.sqrt(r * r - c * c)
+    local first = math.max(math.ceil(row[1] - half - 0.5), 0)
+    local last = math.min(math.floor(row[1] + half - 0.5), width - 1)
+
+    if last < first then return end
+    return {first, last}
+end
+
+DropdownUtility.Solids = function(near, width: number)
+    local spans = {}
+    local merged = {}
+
+    for _, row in ipairs(near) do
+        local span = DropdownUtility.Inside(row, width)
+
+        if span then
+            table.insert(spans, span)
+        end
+    end
+
+    table.sort(spans, function(a, b)
+        return a[1] < b[1]
+    end)
+
+    for _, span in ipairs(spans) do
+        local top = merged[#merged]
+
+        if top and span[1] <= top[2] + 1 then
+            top[2] = math.max(top[2], span[2])
+        else
+            table.insert(merged, span)
+        end
+    end
+
+    return merged
+end
+
+DropdownUtility.Span = function(y: number, from: number, to: number, near, k: number)
+    local Channel = WindowUtility.FlyoutChannel
+    local pixels = Channel.Pixels
+    local base = y * Channel.Width * 4
+    local count = #near
+
+    for x = from, to do
+        local px = x + 0.5
+        local d = math.huge
+
+        for index = 1, count do
+            local row = near[index]
+            local qx = math.abs(px - row[1]) - row[2]
+            local ox = math.max(qx, 0)
+            local s = math.sqrt(ox * ox + row[4]) + math.min(math.max(qx, row[3]), 0) - row[5]
+
+            if d - s >= k then
+                d = s
+            elseif s - d < k then
+                local h = 0.5 + 0.5 * (s - d) / k
+                d = s + (d - s) * h - k * h * (1 - h)
+            end
+        end
+
+        local cover = math.clamp(0.5 - d, 0, 1)
+
+        if cover >= 1 then
+            buffer.writeu32(pixels, base + x * 4, Channel.FillValue)
+        elseif cover > 0 then
+            buffer.writeu32(pixels, base + x * 4, UiUtility.Pack(Channel.Color, Channel.Opacity * cover))
+        end
+    end
+end
+
+DropdownUtility.Near = function(shapes, py: number, reach: number)
+    local near = {}
+    local left = math.huge
+    local right = -math.huge
+
+    for _, Shape in ipairs(shapes) do
+        local qy = math.abs(py - Shape.Y) - Shape.HY + Shape.R
+
+        if qy - Shape.R <= reach then
+            table.insert(near, {Shape.X, Shape.HX - Shape.R, qy, math.max(qy, 0) ^ 2, Shape.R})
+            left = math.min(left, Shape.X - Shape.HX - reach)
+            right = math.max(right, Shape.X + Shape.HX + reach)
+        end
+    end
+
+    return near, left, right
+end
+
+DropdownUtility.Line = function(y: number, shapes, k: number, from: number, to: number)
+    local Channel = WindowUtility.FlyoutChannel
+    local width = Channel.Width
+    local near, left, right = DropdownUtility.Near(shapes, y + 0.5, k + 2)
+    if #near == 0 then return end
+
+    local x = math.max(math.floor(left), from)
+    local last = math.min(math.ceil(right), to)
+
+    for _, span in ipairs(DropdownUtility.Solids(near, width)) do
+        DropdownUtility.Span(y, x, span[1] - 1, near, k)
+        buffer.copy(Channel.Pixels, (y * width + span[1]) * 4, Channel.Row, 0, (span[2] - span[1] + 1) * 4)
+        x = span[2] + 1
+    end
+
+    DropdownUtility.Span(y, x, last, near, k)
+end
+
+DropdownUtility.Paint = function(shapes, k: number)
+    local Channel = WindowUtility.FlyoutChannel
+    local width = Channel.Width
+    local height = Channel.Height
+    local pixels = Channel.Pixels
+    local x0 = math.huge
+    local y0 = math.huge
+    local x1 = -math.huge
+    local y1 = -math.huge
+
+    for _, Shape in ipairs(shapes) do
+        x0 = math.min(x0, Shape.X - Shape.HX)
+        x1 = math.max(x1, Shape.X + Shape.HX)
+        y0 = math.min(y0, Shape.Y - Shape.HY)
+        y1 = math.max(y1, Shape.Y + Shape.HY)
+    end
+
+    local reach = k + 2
+    local from = math.max(math.floor(x0 - reach), 0)
+    local to = math.min(math.ceil(x1 + reach), width - 1)
+    local top = math.max(math.floor(y0 - reach), 0)
+    local bottom = math.min(math.ceil(y1 + reach), height - 1)
+    local Dirty = Channel.Dirty
+
+    if Dirty then
+        UiUtility.Erase(pixels, width, Dirty)
+    else
+        buffer.fill(pixels, 0, 0)
+    end
+
+    for y = top, bottom do
+        DropdownUtility.Line(y, shapes, k, from, to)
+    end
+
+    local rect = {from, top, to, bottom}
+    local union = Dirty and {math.min(from, Dirty[1]), math.min(top, Dirty[2]), math.max(to, Dirty[3]), math.max(bottom, Dirty[4])} or {0, 0, width - 1, height - 1}
+
+    Channel.Dirty = rect
+    UiUtility.Flush(Channel.Editable, pixels, width, height, union)
+end
+
+DropdownUtility.Ball = function(State, e: number, from: Vector2, to: Vector2)
+    local wobble = DockSettings.DropWobble
+    local shrink = from:Lerp(to, DropdownUtility.Ease(e / wobble[1]))
+    local w = math.exp(-wobble[3] * e) * math.sin(e * 2 * math.pi * wobble[2]) * wobble[4]
+    local size = Vector2.new(shrink.X * (1 + w), shrink.Y * (1 - w))
+    local Shape = DropdownUtility.Shape(State.From.Position + State.From.Size / 2, size, math.min(size.X, size.Y) / 2)
+
+    return {Shape}, 0, Shape
+end
+
+DropdownUtility.Flow = function(e: number, path, opening: boolean)
+    local spot = function(time: number)
+        return path.From:Lerp(path.To, DropdownUtility.Spring(time, path.Move))
+    end
+
+    local c = spot(e)
+    local velocity = (spot(e + 1 / 120) - c) * 120
+    local sx = DropdownUtility.Spring(e - path.Delay, path.GrowX)
+    local sy = DropdownUtility.Spring(e - path.Delay, path.GrowY)
+    local grow = math.clamp(math.min(sx, sy), 0, 1)
+    local size = Vector2.new(path.Start.X + (path.Finish.X - path.Start.X) * sx, path.Start.Y + (path.Finish.Y - path.Start.Y) * sy)
+    local half = math.min(size.X, size.Y) / 2
+    local Main = DropdownUtility.Shape(c, size, half + (path.Radius - half) * grow)
+    local small = opening and 1 - math.clamp(grow * 1.6, 0, 1) or math.clamp((grow - 0.4) * 1.6, 0, 1)
+    local stretch = math.clamp(velocity.Magnitude / DockSettings.DropSpeed, 0, 1) * small
+
+    if stretch < 0.02 then return {Main}, 0, Main end
+
+    local tail = half * (1 - 0.62 * stretch)
+    local Tail = DropdownUtility.Shape(c + velocity.Unit * half * 1.8 * stretch, Vector2.new(tail * 2, tail * 2), tail)
+
+    return {Main, Tail}, half * 1.5 * stretch, Main
+end
+
+DropdownUtility.Frame = function(State, t: number, opening: boolean)
+    local box = State.From
+    local list = State.To
+    local duration = opening and DockSettings.DropOpen or DockSettings.DropShut
+    local center = box.Position + box.Size / 2
+    local goal = list.Position + list.Size / 2
+    local ball = Vector2.new(box.Size.Y + 10, box.Size.Y + 10)
+
+    if opening then
+        if t < 0.1 then
+            local u = math.sin(t / 0.1 * math.pi / 2)
+            local Shape = DropdownUtility.Shape(center, Vector2.new(box.Size.X * (1 - 0.08 * u), box.Size.Y * (1 - 0.06 * u)), box.Radius)
+            return {Shape}, 0, Shape
+        end
+
+        if t < 0.34 then
+            return DropdownUtility.Ball(State, (t - 0.1) * duration, Vector2.new(box.Size.X * 0.92, box.Size.Y * 0.94), ball)
+        end
+
+        return DropdownUtility.Flow((t - 0.34) * duration, {
+            From = center,
+            To = goal,
+            Start = ball,
+            Finish = list.Size,
+            Radius = DockSettings.CardRadius,
+            Move = DockSettings.DropMove,
+            GrowX = DockSettings.DropSide,
+            GrowY = DockSettings.DropBottom,
+            Delay = DockSettings.DropDelay,
+        }, true)
+    end
+
+    if t < 0.6 then
+        return DropdownUtility.Flow(t * duration, {
+            From = goal,
+            To = center,
+            Start = list.Size,
+            Finish = ball,
+            Radius = ball.X / 2,
+            Move = DockSettings.DropReturn,
+            GrowX = DockSettings.DropShrink,
+            GrowY = DockSettings.DropShrink,
+            Delay = 0,
+        }, false)
+    end
+
+    local shapes, k, Main = DropdownUtility.Ball(State, (t - 0.6) * duration, ball, box.Size)
+    Main.R = math.min(Main.R, box.Radius + (Main.R - box.Radius) * (1 - math.clamp((t - 0.6) / 0.3, 0, 1)))
+
+    return shapes, k, Main
+end
+
+DropdownUtility.Clip = function(State, Main)
+    local origin = WindowUtility.FlyoutChannel.Origin
+    local x = Main.X - Main.HX + origin.X
+    local y = Main.Y - Main.HY + origin.Y
+
+    State.Holder.Position = UDim2.fromOffset(x, y)
+    State.Holder.Size = UDim2.fromOffset(Main.HX * 2, Main.HY * 2)
+    State.Content.Position = UDim2.fromOffset(State.To.Position.X - x, State.To.Position.Y - y)
+end
+
+DropdownUtility.Reveal = function(State)
+    for index, Option in ipairs(State.Options) do
+        UiUtility.Tween(Option, {TextTransparency = 0}, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.03 * math.min(index, 12)))
+    end
+end
+
+DropdownUtility.Mimic = function(State, Main, u: number)
+    local Box = State.Box
+
+    Box.Visible = true
+    Box.Size = UDim2.fromOffset(Main.HX * 2, Main.HY * 2)
+    Box.UICorner.CornerRadius = UDim.new(0, Main.R)
+    Box.BackgroundColor3 = u > 0 and DockSettings.Flyout or DockSettings.White
+    Box.BackgroundTransparency = u > 0 and DockSettings.FlyoutTransparency or 0.94
+    Box.UIStroke.Transparency = 0.93 + 0.07 * u
+
+    for _, Child in ipairs(Box:GetChildren()) do
+        if Child:IsA("TextLabel") then
+            Child.TextTransparency = math.min(u * 2.5, 1)
+        elseif Child:IsA("ImageLabel") then
+            Child.ImageTransparency = math.min(u * 2.5, 1)
+        end
+    end
+end
+
+DropdownUtility.Rest = function(State)
+    local box = State.From
+    DropdownUtility.Mimic(State, {HX = box.Size.X / 2, HY = box.Size.Y / 2, R = DockSettings.FieldRadius}, 0)
+end
+
+DropdownUtility.Blend = function(t: number, opening: boolean)
+    if opening and t < 0.1 then return 0 end
+    if opening and t < 0.34 then return DropdownUtility.Ease((t - 0.1) / 0.24) end
+    if not opening and t >= 0.6 then return 1 - DropdownUtility.Ease((t - 0.6) / 0.3) end
+
+    return nil
+end
+
+DropdownUtility.Settle = function(State, opening: boolean)
+    if opening then
+        State.Holder.Position = UDim2.fromOffset(State.To.Position.X, State.To.Position.Y)
+        State.Holder.Size = UDim2.fromOffset(State.To.Size.X, State.To.Size.Y)
+        State.Content.Position = UDim2.new()
+        State.Back.BackgroundTransparency = DockSettings.FlyoutTransparency
+
+        if not State.Shown then
+            State.Shown = true
+            DropdownUtility.Reveal(State)
+        end
+
+        return
+    end
+
+    State.Holder:Destroy()
+    DropdownUtility.Rest(State)
+
+    if DropdownUtility.Fading == State then
+        DropdownUtility.Fading = nil
+    end
+end
+
+DropdownUtility.Run = function(State, opening: boolean)
+    local Channel = WindowUtility.FlyoutChannel
+    local box = State.From
+    local list = State.To
+    local grow = list.Size * 0.15 + Vector2.new(24, 24)
+    local low = Vector2.new(math.min(box.Position.X, list.Position.X), math.min(box.Position.Y, list.Position.Y)) - grow
+    local high = Vector2.new(math.max(box.Position.X + box.Size.X, list.Position.X + list.Size.X), math.max(box.Position.Y + box.Size.Y, list.Position.Y + list.Size.Y)) + grow
+    local width = math.ceil(high.X - low.X)
+    local height = math.ceil(high.Y - low.Y)
+
+    MorphUtility.Stop(Channel, true)
+
+    local Image = UiUtility.Editable(width, height)
+
+    if not Image then
+        DropdownUtility.Settle(State, opening)
+        return
+    end
+
+    local duration = opening and DockSettings.DropOpen or DockSettings.DropShut
+    local started = os.clock()
+
+    Channel.Editable = Image
+    Channel.Width = width
+    Channel.Height = height
+    Channel.Origin = low
+    Channel.Pixels = buffer.create(width * height * 4)
+    Channel.Dirty = nil
+    Channel.Row = buffer.create(width * 4)
+    Channel.FillValue = UiUtility.Pack(Channel.Color, Channel.Opacity)
+    Channel.Image.ImageContent = Content.fromObject(Image)
+    Channel.Image.Position = UDim2.fromOffset(low.X, low.Y)
+    Channel.Image.Size = UDim2.fromOffset(width, height)
+    Channel.Image.Visible = true
+    Channel.Shadow.Visible = false
+
+    for x = 0, width - 1 do
+        buffer.writeu32(Channel.Row, x * 4, Channel.FillValue)
+    end
+
+    Channel.Done = function()
+        DropdownUtility.Settle(State, opening)
+    end
+
+    State.Back.BackgroundTransparency = 1
+
+    local step = function()
+        local t = math.clamp((os.clock() - started) / duration, 0, 1)
+        local shapes, k, Main = DropdownUtility.Frame(State, t, opening)
+        local u = DropdownUtility.Blend(t, opening)
+
+        Channel.Image.Visible = u == nil
+
+        if u then
+            DropdownUtility.Mimic(State, Main, u)
+        else
+            State.Box.Visible = false
+            DropdownUtility.Paint(shapes, k)
+        end
+
+        DropdownUtility.Clip(State, Main)
+
+        if opening and t > 0.72 and not State.Shown then
+            State.Shown = true
+            DropdownUtility.Reveal(State)
+        end
+
+        return t
+    end
+
+    step()
+
+    Channel.Connection = RunService.Heartbeat:Connect(function()
+        if step() < 1 then return end
+        MorphUtility.Stop(Channel)
+    end)
+end
+
+DropdownUtility.Close = function(instant: boolean?)
+    local State = DropdownUtility.State
+    if not State then return end
+
+    DropdownUtility.State = nil
+    State.Catcher:Destroy()
+
+    if instant then
+        MorphUtility.Stop(WindowUtility.FlyoutChannel, true)
+        State.Holder:Destroy()
+        DropdownUtility.Rest(State)
+        return
+    end
+
+    for _, Option in ipairs(State.Options) do
+        UiUtility.Tween(Option, {TextTransparency = 1, BackgroundTransparency = 1}, DockSettings.Quick)
+    end
+
+    DropdownUtility.Fading = State
+    DropdownUtility.Run(State, false)
+end
+
+DropdownUtility.Open = function(Box: GuiObject, options, current, onPick, multi: boolean?)
+    DropdownUtility.Close(true)
+
+    if DropdownUtility.Fading then
+        MorphUtility.Stop(WindowUtility.FlyoutChannel, true)
+        DropdownUtility.Settle(DropdownUtility.Fading, false)
+    end
+
+    local height = DockSettings.ItemHeight
+    local pad = 4
+    local gap = 6
+    local view = WindowUtility.View()
+    local picked = function(option: string)
+        if multi then return type(current) == "table" and current[option] == true end
+        return option == current
+    end
+    local selected = not multi and table.find(options, current) or 1
+    local width = math.max(Box.AbsoluteSize.X, 140)
+    local full = #options * height + pad * 2
+    local total = math.min(#options, DockSettings.ListRows) * height + pad * 2
+    local origin = Box.AbsolutePosition - WindowUtility.Gui.AbsolutePosition
+    local bottom = origin.Y + Box.AbsoluteSize.Y
+    local below = bottom + gap + total < view.Y - 8
+    local x = math.floor(origin.X + Box.AbsoluteSize.X - width + 0.5)
+    local y = math.floor((below and bottom + gap or origin.Y - gap - total) + 0.5)
+    local inset = 10 - pad
+
+    local Catcher = UiUtility.Button(WindowUtility.Gui, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 40})
+    local Holder = UiUtility.Make("Frame", {BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 45, Parent = WindowUtility.Gui})
+    local Back = UiUtility.Make("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = DockSettings.Flyout, BackgroundTransparency = 1, ZIndex = 1, Parent = Holder})
+    local Content = UiUtility.Make("ScrollingFrame", {
+        Size = UDim2.fromOffset(width, total),
+        CanvasSize = UDim2.fromOffset(0, full),
+        CanvasPosition = Vector2.new(0, math.clamp((selected - 1) * height - total / 2, 0, math.max(full - total, 0))),
+        ScrollBarThickness = full > total and 2 or 0,
+        ScrollBarImageColor3 = DockSettings.White,
+        ScrollBarImageTransparency = 0.7,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        BorderSizePixel = 0,
+        BackgroundTransparency = 1,
+        ZIndex = 2,
+        Parent = Holder,
+    })
+    local Options = {}
+
+    UiUtility.Corner(Back, DockSettings.CardRadius)
+
+    for index, option in ipairs(options) do
+        local on = picked(option)
+
+        local Option = UiUtility.Button(Content, {
+            Position = UDim2.fromOffset(pad, pad + (index - 1) * height),
+            Size = UDim2.new(1, -pad * 2 - (full > total and 4 or 0), 0, height - 2),
+            BackgroundColor3 = DockSettings.White,
+            BackgroundTransparency = on and 0.94 or 1,
+            Text = option,
+            TextSize = 12,
+            TextColor3 = DockSettings.White,
+            TextTransparency = 1,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            FontFace = Font.new(DockSettings.Font, Enum.FontWeight.Regular),
+            ZIndex = 2,
+        })
+
+        UiUtility.Corner(Option, DockSettings.FieldRadius)
+        UiUtility.Make("UIPadding", {PaddingLeft = UDim.new(0, inset), Parent = Option})
+
+        local Pill = UiUtility.Make("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -inset, 0.5, 0), Size = UDim2.fromOffset(3, 14), BackgroundColor3 = DockSettings.White, Visible = on, ZIndex = 3, Parent = Option})
+        UiUtility.Corner(Pill, 2)
+
+        Option.MouseEnter:Connect(function()
+            if picked(option) then return end
+            UiUtility.Tween(Option, {BackgroundTransparency = 0.96}, DockSettings.Quick)
+        end)
+
+        Option.MouseLeave:Connect(function()
+            if picked(option) then return end
+            UiUtility.Tween(Option, {BackgroundTransparency = 1}, DockSettings.Quick)
+        end)
+
+        Option.MouseButton1Click:Connect(function()
+            onPick(option)
+
+            if not multi then
+                DropdownUtility.Close()
+                return
+            end
+
+            Pill.Visible = picked(option)
+            UiUtility.Tween(Option, {BackgroundTransparency = Pill.Visible and 0.94 or 0.96}, DockSettings.Quick)
+        end)
+
+        Options[index] = Option
+    end
+
+    Catcher.MouseButton1Click:Connect(function()
+        DropdownUtility.Close()
+    end)
+
+    local State = {
+        Catcher = Catcher,
+        Holder = Holder,
+        Back = Back,
+        Content = Content,
+        Options = Options,
+        Box = Box,
+        Below = below,
+        From = MorphUtility.Box(origin, Box.AbsoluteSize, 1, DockSettings.FieldRadius),
+        To = MorphUtility.Box(Vector2.new(x, y), Vector2.new(width, total), 1, DockSettings.CardRadius),
+    }
+
+    DropdownUtility.State = State
+    DropdownUtility.Run(State, true)
+end
+
+IntroUtility.Path = function(scale: number, pad: number)
+    local points = {}
+
+    for _, c in ipairs(DockSettings.IntroCurves) do
+        for step = 0, 40 do
+            local t = step / 40
+            local u = 1 - t
+            local x = u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7]
+            local y = u * u * u * c[2] + 3 * u * u * t * c[4] + 3 * u * t * t * c[6] + t * t * t * c[8]
+            local last = points[#points]
+
+            local point = Vector2.new((x - 40) * scale + pad, (y - 5) * scale + pad)
+
+            if not last or (point - last).Magnitude >= 1 then
+                table.insert(points, point)
+            end
+        end
+    end
+
+    return points
+end
+
+IntroUtility.Shade = function(State, i: number)
+    local r = State.R
+    local d = buffer.readf32(State.Dist, i * 4)
+    local cover = math.clamp(r + 0.5 - d, 0, 1)
+
+    if cover <= 0 then
+        return 0, math.clamp(1 - (d - r) / (r * 0.8 + 1), 0, 1) ^ 2 * 0.25
+    end
+
+    local dx = buffer.readf32(State.NX, i * 4)
+    local dy = buffer.readf32(State.NY, i * 4)
+    local h = math.sqrt(math.max(r * r - d * d, 0))
+    local len = math.sqrt(dx * dx + dy * dy + h * h)
+    local light = DockSettings.IntroLight
+    local diffuse = math.max((dx * light[1] + dy * light[2] + h * light[3]) / len, 0)
+    local spec = math.max((dx * -0.3 + dy * -0.5 + h * 0.81) / len, 0) ^ 24
+
+    return math.clamp(0.62 + 0.38 * diffuse + spec * 0.9, 0, 1), cover
+end
+
+IntroUtility.Stamp = function(State, a: Vector2, b: Vector2)
+    local r = State.Reach
+    local width = State.Width
+    local sx = b.X - a.X
+    local sy = b.Y - a.Y
+    local ll = math.max(sx * sx + sy * sy, 1e-6)
+
+    for y = math.max(math.floor(math.min(a.Y, b.Y) - r), 0), math.min(math.ceil(math.max(a.Y, b.Y) + r), State.Height - 1) do
+        for x = math.max(math.floor(math.min(a.X, b.X) - r), 0), math.min(math.ceil(math.max(a.X, b.X) + r), width - 1) do
+            local px = x + 0.5
+            local py = y + 0.5
+            local t = math.clamp(((px - a.X) * sx + (py - a.Y) * sy) / ll, 0, 1)
+            local dx = px - (a.X + sx * t)
+            local dy = py - (a.Y + sy * t)
+            local d = math.sqrt(dx * dx + dy * dy)
+            local i = y * width + x
+
+            local old = buffer.readf32(State.Dist, i * 4)
+
+            if d < old then
+                if old > 1e8 then
+                    table.insert(State.Touched, i)
+                end
+
+                buffer.writef32(State.Dist, i * 4, d)
+                buffer.writef32(State.NX, i * 4, dx)
+                buffer.writef32(State.NY, i * 4, dy)
+
+                local v, alpha = IntroUtility.Shade(State, i)
+                local c = math.floor(v * 255)
+                buffer.writeu32(State.Pixels, i * 4, c + c * 256 + c * 65536 + math.floor(alpha * 255) * 16777216)
+            end
+        end
+    end
+end
+
+IntroUtility.Thin = function(State, radius: number)
+    State.R = radius
+
+    for _, i in ipairs(State.Touched) do
+        local v, alpha = IntroUtility.Shade(State, i)
+        local c = math.floor(v * 255)
+        buffer.writeu32(State.Pixels, i * 4, c + c * 256 + c * 65536 + math.floor(alpha * 255) * 16777216)
+    end
+end
+
+IntroUtility.Seen = function()
+    local ok, seen = pcall(function()
+        return isfile(DockSettings.IntroFile)
+    end)
+
+    return ok and seen
+end
+
+IntroUtility.Remember = function()
+    pcall(function()
+        makefolder("NightHub")
+        writefile(DockSettings.IntroFile, tostring(os.time()))
+    end)
+end
+
+IntroUtility.Head = function(index: number, e: number, Plan)
+    local snake = DockSettings.Snake
+    local center = Plan.Center
+    local side = index == 1 and -1 or 1
+    local entry = center + Vector2.new(side * snake.Orbit, 0)
+
+    if e < snake.Travel then
+        local t = math.max(e, 0) / snake.Travel
+        local u = 1 - t
+        local p0 = Vector2.new(center.X + side * 320, -80)
+        local p1 = Vector2.new(center.X + side * 300, index == 1 and center.Y - 200 or center.Y + 160)
+        local p2 = entry + Vector2.new(0, index == 1 and -80 or 80)
+
+        return p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + entry * (t * t * t)
+    end
+
+    local t = math.min((e - snake.Travel) / snake.Spin, 1)
+    local angle = (index == 1 and math.pi or 0) - 2 * math.pi * (1 - (1 - t) ^ 2)
+
+    return center + Vector2.new(math.cos(angle), math.sin(angle)) * snake.Orbit
+end
+
+IntroUtility.Snake = function(C, index: number, e: number, Plan, gather: number, rect)
+    local snake = DockSettings.Snake
+    local ball = DockSettings.Bubble / 2
+    local speed = (IntroUtility.Head(index, e, Plan) - IntroUtility.Head(index, e - 0.01, Plan)).Magnitude / 0.01
+    local spacing = math.min(snake.Spacing, snake.Length / (snake.Segments * math.max(speed, 1))) * (1 - gather)
+    local head = snake.Radius + (ball - snake.Radius) * gather ^ 1.5
+    local last
+    local lastR
+
+    for step = 0, snake.Segments do
+        local here = IntroUtility.Head(index, e - step * spacing, Plan)
+        local ahead = IntroUtility.Head(index, e - step * spacing + 0.004, Plan)
+        local dir = ahead - here
+        local normal = dir.Magnitude > 1e-4 and Vector2.new(-dir.Y, dir.X).Unit or Vector2.new(0, 0)
+        local wave = math.sin(step * 0.9 - e * 12) * snake.Wiggle * (step / snake.Segments) * (1 - gather)
+        local point = here + normal * wave - C.Origin
+        local r = step == 0 and head or head * (1 - step / (snake.Segments + 1)) + snake.Tail * (step / (snake.Segments + 1))
+
+        if last then
+            IntroUtility.Carve(C, C.Active, last, point, lastR, r, C.Touched, rect)
+        end
+
+        last = point
+        lastR = r
+    end
+
+    IntroUtility.Carve(C, C.Active, IntroUtility.Head(index, e, Plan) - C.Origin, IntroUtility.Head(index, e, Plan) - C.Origin, head, head, C.Touched, rect)
+end
+
+IntroUtility.Get = function(field: buffer, i: number)
+    local v = buffer.readf32(field, i * 16)
+    return v == 0 and 1e9 or v - 1000
+end
+
+IntroUtility.Carve = function(C, field: buffer, a: Vector2, b: Vector2, ra: number, rb: number, touched, rect, changed: boolean?, arcA: number?, arcB: number?)
+    local width = C.Width
+    local reach = math.max(ra, rb) + 1.5
+    local ax = a.X
+    local ay = a.Y
+    local sx = b.X - ax
+    local sy = b.Y - ay
+    local ll = math.max(sx * sx + sy * sy, 1e-6)
+    local dr = rb - ra
+    local x0 = math.max(math.floor(math.min(ax, b.X) - reach), 0)
+    local x1 = math.min(math.ceil(math.max(ax, b.X) + reach), width - 1)
+    local y0 = math.max(math.floor(math.min(ay, b.Y) - reach), 0)
+    local y1 = math.min(math.ceil(math.max(ay, b.Y) + reach), C.Height - 1)
+
+    if x1 < x0 or y1 < y0 then return end
+
+    rect[1] = math.min(rect[1], x0)
+    rect[2] = math.min(rect[2], y0)
+    rect[3] = math.max(rect[3], x1)
+    rect[4] = math.max(rect[4], y1)
+
+    for y = y0, y1 do
+        local py = y + 0.5 - ay
+        local row = y * width
+
+        for x = x0, x1 do
+            local px = x + 0.5 - ax
+            local t = (px * sx + py * sy) / ll
+
+            if t < 0 then
+                t = 0
+            elseif t > 1 then
+                t = 1
+            end
+
+            local dx = px - sx * t
+            local dy = py - sy * t
+            local d = math.sqrt(dx * dx + dy * dy) - (ra + dr * t)
+            local o = (row + x) * 16
+            local old = buffer.readf32(field, o)
+
+            if old == 0 or d < old - 1000 then
+                if old == 0 or changed then
+                    table.insert(touched, row + x)
+                end
+
+                buffer.writef32(field, o, d + 1000)
+
+                if arcA then
+                    buffer.writef32(field, o + 12, arcA + (arcB - arcA) * t)
+                end
+            end
+        end
+    end
+end
+
+IntroUtility.Ink = function(C, i: number)
+    local o = i * 16
+    local vb = buffer.readf32(C.Baked, o)
+    local va = buffer.readf32(C.Active, o)
+    local db = vb == 0 and 1e9 or vb - 1000
+    local da = va == 0 and 1e9 or va - 1000
+    local alpha = 0.5 - math.min(db, da)
+    if alpha <= 0 then return 0 end
+
+    return C.Value + math.floor(C.Opacity * math.min(alpha, 1) * 255 + 0.5) * 16777216
+end
+
+IntroUtility.Tint = function(C, color: Color3, opacity: number)
+    C.Value = UiUtility.Pack(color, 0)
+    C.Opacity = opacity
+end
+
+IntroUtility.Rect = function()
+    return {math.huge, math.huge, -math.huge, -math.huge}
+end
+
+IntroUtility.Merge = function(a, b)
+    return {math.min(a[1], b[1]), math.min(a[2], b[2]), math.max(a[3], b[3]), math.max(a[4], b[4])}
+end
+
+IntroUtility.Clear = function(C)
+    for _, i in ipairs(C.Touched) do
+        buffer.writef32(C.Active, i * 16, 0)
+    end
+
+    C.Old = C.Touched
+    C.Touched = {}
+end
+
+IntroUtility.Commit = function(C)
+    for _, i in ipairs(C.Touched) do
+        buffer.writeu8(C.Mark, i, 1)
+        buffer.writeu32(C.Pixels, i * 4, IntroUtility.Ink(C, i))
+    end
+
+    for _, i in ipairs(C.Old) do
+        if buffer.readu8(C.Mark, i) == 0 then
+            buffer.writeu32(C.Pixels, i * 4, buffer.readf32(C.Baked, i * 16) == 0 and 0 or IntroUtility.Ink(C, i))
+        end
+    end
+
+    for _, i in ipairs(C.Touched) do
+        buffer.writeu8(C.Mark, i, 0)
+    end
+
+    C.Old = {}
+end
+
+IntroUtility.Release = function(C)
+    IntroUtility.Clear(C)
+    IntroUtility.Commit(C)
+end
+
+IntroUtility.Prepare = function()
+    local Plan = WindowUtility.Stage()
+    if not Plan then return end
+
+    local width = Plan.Width
+    local height = Plan.Height
+
+    Plan.Canvas = {
+        Width = width,
+        Height = height,
+        Origin = Plan.Origin,
+        Pixels = WindowUtility.FlyoutChannel.Pixels,
+        Baked = buffer.create(width * height * 16),
+        Active = buffer.create(width * height * 16),
+        Touched = {},
+        Old = {},
+        Mark = buffer.create(width * height),
+        BakedTo = 0,
+    }
+
+    IntroUtility.Tint(Plan.Canvas, DockSettings.Base, 1 - DockSettings.BaseTransparency)
+
+    return Plan
+end
+
+WindowUtility.Stage = function()
+    local Channel = WindowUtility.FlyoutChannel
+    local view = WindowUtility.View()
+    local win = WindowUtility.Rect(1)
+    local center = win.Position + win.Size / 2
+    local isle = math.floor(view.X / 2)
+    local reach = DockSettings.IslandSize.X
+    local low = Vector2.new(math.max(math.floor(math.min(center.X - 440, win.Position.X - 40, isle - reach)), 0), 0)
+    local high = Vector2.new(math.min(math.ceil(math.max(center.X + 440, win.Position.X + win.Size.X + 40, isle + reach)), view.X), math.min(math.ceil(math.max(win.Position.Y + win.Size.Y, center.Y + 140) + 30), view.Y))
+    local width = high.X - low.X
+    local height = high.Y - low.Y
+
+    if width > 1024 or height > 1024 then return end
+
+    local Image = UiUtility.Editable(width, height)
+    if not Image then return end
+
+    MorphUtility.Stop(Channel, true)
+
+    Channel.Editable = Image
+    Channel.Width = width
+    Channel.Height = height
+    Channel.Origin = low
+    Channel.Pixels = buffer.create(width * height * 4)
+    Channel.Dirty = nil
+    Channel.Row = buffer.create(width * 4)
+    Channel.Image.ImageContent = Content.fromObject(Image)
+    Channel.Image.Position = UDim2.fromOffset(low.X, low.Y)
+    Channel.Image.Size = UDim2.fromOffset(width, height)
+
+    ThemeUtility.Channel(Channel, DockSettings.Base)
+    Channel.Opacity = 1 - DockSettings.BaseTransparency
+    Channel.FillValue = UiUtility.Pack(Channel.Color, Channel.Opacity)
+
+    for x = 0, width - 1 do
+        buffer.writeu32(Channel.Row, x * 4, Channel.FillValue)
+    end
+
+    return {
+        Center = center,
+        Window = win.Size,
+        Isle = Vector2.new(isle, DockSettings.IslandTop + DockSettings.IslandSize.Y / 2),
+        Width = width,
+        Height = height,
+        Origin = low,
+    }
+end
+
+WindowUtility.Drop = function(Plan, t: number)
+    local ball = Vector2.new(DockSettings.DripBall, DockSettings.DripBall)
+    local isle = DockSettings.IslandSize
+    local s = math.max(DropdownUtility.Spring(t - DockSettings.DripStart, DockSettings.DripGrow), 0)
+    local head = Plan.Isle:Lerp(Plan.Center, DropdownUtility.Spring(t, DockSettings.DripMove))
+    local ahead = Plan.Isle:Lerp(Plan.Center, DropdownUtility.Spring(t + 1 / 120, DockSettings.DripMove))
+    local stretch = math.clamp((ahead - head).Magnitude * 120 / 500, 0, 1) * math.clamp(1 - s * 4, 0, 1)
+    local size = ball + (Plan.Window - ball) * s
+    local corner = ball.X / 2 + (DockSettings.Radius - ball.X / 2) * math.min(s, 1)
+    local count = stretch > 0.05 and math.min(10, math.floor(t / (0.008 * stretch))) or 0
+    local shapes = {
+        DropdownUtility.Shape(Plan.Isle, isle - Vector2.new(24, 10), (isle.Y - 10) / 2),
+        DropdownUtility.Shape(head, size, corner),
+    }
+
+    for step = 1, count do
+        local spot = Plan.Isle:Lerp(Plan.Center, DropdownUtility.Spring(t - step * 0.008 * stretch, DockSettings.DripMove))
+        local r = math.min(size.X, size.Y) / 2 * (1 - step / 11.5)
+
+        table.insert(shapes, DropdownUtility.Shape(spot, Vector2.new(r * 2, r * 2), r))
+    end
+
+    return shapes, (12 + 12 * stretch) * math.clamp(1 - s, 0, 1)
+end
+
+WindowUtility.Drip = function(opening: boolean)
+    local total = DockSettings.DripTime
+    local from = WindowUtility.DripT or (opening and 0 or total)
+    local Plan = WindowUtility.Stage()
+    if not Plan then return false end
+
+    local Channel = WindowUtility.FlyoutChannel
+    local speed = opening and 1 or -DockSettings.CloseSpeed
+    local started = os.clock()
+
+    MorphUtility.Stop(WindowUtility.Channel, true)
+    WindowUtility.Holder.Visible = true
+    Channel.Image.Visible = true
+    Channel.Shadow.Visible = false
+
+    Channel.Done = function()
+        WindowUtility.DripT = nil
+        ThemeUtility.Channel(Channel, DockSettings.Flyout)
+        Channel.Opacity = 1 - DockSettings.FlyoutTransparency
+        WindowUtility.Holder.Visible = opening
+
+        if opening then
+            WindowUtility.Present(true)
+            return
+        end
+
+        IslandUtility.Kick()
+    end
+
+    local step = function()
+        local t = math.clamp(from + (os.clock() - started) * speed, 0, total)
+
+        WindowUtility.DripT = t
+        DropdownUtility.Paint(WindowUtility.Drop(Plan, t))
+        return t
+    end
+
+    step()
+
+    Channel.Connection = RunService.Heartbeat:Connect(function()
+        local t = step()
+        if t > 0 and t < total then return end
+        MorphUtility.Stop(Channel)
+    end)
+
+    return true
+end
+
+
+IntroUtility.Snakes = function(Plan, onFallback, release)
+    if not Plan then
+        release()
+        onFallback()
+        return
+    end
+
+    local Channel = WindowUtility.FlyoutChannel
+    local C = Plan.Canvas
+    local snake = DockSettings.Snake
+    local spun = snake.Travel + snake.Spin
+    local doneAt = spun + snake.Gather
+    local started = os.clock()
+    local lastRect = IntroUtility.Rect()
+    local lastRects = {IntroUtility.Rect(), IntroUtility.Rect()}
+
+    Channel.Image.Visible = true
+    Channel.Shadow.Visible = false
+
+    Plan.StartA = Plan.Center - Vector2.new(snake.Orbit, 0)
+    Plan.StartB = Plan.Center + Vector2.new(snake.Orbit, 0)
+
+    local frame = function(e: number)
+        local rects = {IntroUtility.Rect(), IntroUtility.Rect()}
+        local gather = DropdownUtility.Ease((e - spun) / snake.Gather)
+
+        IntroUtility.Clear(C)
+        IntroUtility.Snake(C, 1, math.min(e, spun), Plan, gather, rects[1])
+        IntroUtility.Snake(C, 2, math.min(e, spun), Plan, gather, rects[2])
+        IntroUtility.Commit(C)
+
+        lastRect = IntroUtility.Merge(rects[1], rects[2])
+
+        for index = 1, 2 do
+            local union = IntroUtility.Merge(rects[index], lastRects[index])
+            lastRects[index] = rects[index]
+
+            if union[3] >= union[1] then
+                UiUtility.Flush(Channel.Editable, C.Pixels, C.Width, C.Height, union)
+            end
+        end
+    end
+
+    local Connection
+    Connection = RunService.Heartbeat:Connect(function()
+        local e = os.clock() - started
+
+        if e < doneAt then
+            frame(e)
+            return
+        end
+
+        Connection:Disconnect()
+        frame(doneAt)
+        IntroUtility.Release(C)
+        Channel.Dirty = lastRect[3] >= lastRect[1] and lastRect or nil
+        IntroUtility.Split(Plan, release)
+    end)
+end
+
+IntroUtility.Spot = function(index: number, e: number, Plan)
+    if index == 1 then
+        return Plan.StartA:Lerp(Plan.Isle, DropdownUtility.Spring(e, DockSettings.BubbleLift))
+    end
+
+    return Plan.StartB:Lerp(Plan.Center, math.clamp(DropdownUtility.Spring(e - Plan.Grow, DockSettings.BubbleGrow), 0, 1))
+end
+
+IntroUtility.Size = function(index: number, e: number, Plan)
+    local ball = Vector2.new(DockSettings.Bubble, DockSettings.Bubble)
+
+    if index == 1 then
+        return ball + (DockSettings.IslandSize - ball) * DropdownUtility.Spring(e - 0.06, DockSettings.BubbleLift)
+    end
+
+    return ball + (Plan.Window - ball) * DropdownUtility.Spring(e - Plan.Grow, DockSettings.BubbleGrow)
+end
+
+IntroUtility.Trail = function(shapes, index: number, e: number, Plan, head: Vector2, radius: number)
+    local speed = (IntroUtility.Spot(index, e + 1 / 120, Plan) - head).Magnitude * 120
+    local stretch = math.clamp(speed / 500, 0, 1)
+
+    if stretch < 0.05 then return 0 end
+
+    for step = 1, math.min(16, math.floor(e / (0.007 * stretch))) do
+        local spot = IntroUtility.Spot(index, e - step * 0.007 * stretch, Plan)
+        local r = radius * (1 - step / 17.5)
+        table.insert(shapes, DropdownUtility.Shape(spot, Vector2.new(r * 2, r * 2), r))
+    end
+
+    return radius * 1.2 * stretch
+end
+
+IntroUtility.Split = function(Plan, release)
+    local Channel = WindowUtility.FlyoutChannel
+    local radius = DockSettings.Bubble / 2
+    local total = DockSettings.BubbleStagger + DockSettings.BubbleSettle
+    local started = os.clock()
+
+    Plan.Grow = DockSettings.BubbleStagger
+
+    Channel.Done = function()
+        ThemeUtility.Channel(Channel, DockSettings.Flyout)
+        Channel.Opacity = 1 - DockSettings.FlyoutTransparency
+        IslandUtility.Reveal()
+        WindowUtility.Shown = true
+        WindowUtility.Holder.Visible = true
+        WindowUtility.Present(true)
+        release()
+    end
+
+    local step = function()
+        local e = os.clock() - started
+        local shapes = {}
+        local k = 0
+
+        for index = 1, 2 do
+            local head = IntroUtility.Spot(index, e, Plan)
+            local size = IntroUtility.Size(index, e, Plan)
+            local grow = index == 2 and e >= Plan.Grow
+            local corner = grow and radius + (DockSettings.Radius - radius) * math.clamp(DropdownUtility.Spring(e - Plan.Grow, DockSettings.BubbleGrow), 0, 1) or math.min(size.X, size.Y) / 2
+            local Shape = DropdownUtility.Shape(head, size, corner)
+
+            table.insert(shapes, Shape)
+
+            if not grow then
+                k = math.max(k, IntroUtility.Trail(shapes, index, e, Plan, head, math.min(size.X, size.Y) / 2))
+            end
+        end
+
+        DropdownUtility.Paint(shapes, k)
+        return e
+    end
+
+    step()
+
+    Channel.Connection = RunService.Heartbeat:Connect(function()
+        if step() < total then return end
+        MorphUtility.Stop(Channel)
+    end)
+end
+
+IntroUtility.Play = function(onDone)
+    if not DockSettings.Intro or IntroUtility.Seen() then
+        onDone()
+        return
+    end
+
+    local res = DockSettings.IntroRes
+    local scale = DockSettings.IntroWidth / 405 * res
+    local pad = DockSettings.IntroPad * res
+    local size = Vector2.new(math.ceil(405 * scale + pad * 2), math.ceil(175 * scale + pad * 2))
+    local Image = UiUtility.Editable(size.X, size.Y)
+
+    if not Image then
+        onDone()
+        return
+    end
+
+    local path = IntroUtility.Path(scale, pad)
+    local count = size.X * size.Y
+    local State = {Width = size.X, Height = size.Y, Dist = buffer.create(count * 4), NX = buffer.create(count * 4), NY = buffer.create(count * 4), Pixels = buffer.create(count * 4), Touched = {}, R = DockSettings.IntroRadius * res, Reach = DockSettings.IntroRadius * res * 1.8 + 2}
+
+    for i = 0, count - 1 do
+        buffer.writef32(State.Dist, i * 4, 1e9)
+    end
+
+    local Overlay = UiUtility.Button(WindowUtility.Gui, {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, ZIndex = 60})
+    local Label = UiUtility.Fix(UiUtility.Make("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(size.X / res, size.Y / res),
+        BackgroundTransparency = 1,
+        ImageTransparency = DockSettings.IntroTransparency,
+        ImageContent = Content.fromObject(Image),
+        ZIndex = 61,
+        Parent = WindowUtility.Gui,
+    }))
+    local Scale = UiUtility.Make("UIScale", {Parent = Label})
+    local started = os.clock()
+    local done = 1
+    local finished = false
+    local Connection
+
+    local Blur = UiUtility.Make("BlurEffect", {Name = "NightHubIntro", Size = 0, Parent = Lighting})
+
+    UiUtility.Tween(Overlay, {BackgroundTransparency = DockSettings.IntroDim}, DockSettings.Motion)
+    UiUtility.Tween(Blur, {Size = DockSettings.IntroBlur}, DockSettings.Motion)
+
+    local finish = function()
+        if finished then return end
+
+        finished = true
+        Connection:Disconnect()
+        IntroUtility.Remember()
+        UiUtility.Tween(Label, {ImageTransparency = 1}, DockSettings.Motion)
+        UiUtility.Tween(Scale, {Scale = 1.06}, DockSettings.Motion)
+
+        local release = function()
+            UiUtility.Tween(Overlay, {BackgroundTransparency = 1}, DockSettings.Motion)
+            UiUtility.Tween(Blur, {Size = 0}, DockSettings.Motion)
+
+            task.delay(0.4, function()
+                Blur:Destroy()
+                Overlay:Destroy()
+            end)
+        end
+
+        task.delay(0.4, function()
+            Label:Destroy()
+            Image:Destroy()
+            IntroUtility.Snakes(IntroUtility.Prepare(), onDone, release)
+        end)
+    end
+
+    Connection = RunService.Heartbeat:Connect(function()
+        local e = os.clock() - started
+        local p = math.clamp(e / DockSettings.IntroWrite, 0, 1)
+        local eased = p < 0.5 and 2 * p * p or 1 - (-2 * p + 2) ^ 2 / 2
+        local target = math.max(math.floor(eased * #path), 1)
+        local drawn = done < target
+
+        while done < target do
+            done += 1
+            IntroUtility.Stamp(State, path[done - 1], path[done])
+        end
+
+        local thin = math.clamp((e - DockSettings.IntroWrite) / DockSettings.IntroShrink, 0, 1)
+
+        if thin > 0 and State.R > DockSettings.IntroThin * res then
+            IntroUtility.Thin(State, (DockSettings.IntroRadius + (DockSettings.IntroThin - DockSettings.IntroRadius) * (1 - (1 - thin) ^ 3)) * res)
+            drawn = true
+        end
+
+        if drawn then
+            Image:WritePixelsBuffer(Vector2.zero, size, State.Pixels)
+        end
+
+        if e < DockSettings.IntroWrite + DockSettings.IntroHold then return end
+        finish()
+    end)
+
+    Overlay.MouseButton1Click:Connect(finish)
+end
+
+ThemeUtility.Roles = {"Base", "Flyout", "White", "Thumb"}
+
+ThemeUtility.Same = function(a: Color3, b: Color3)
+    return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+end
+
+ThemeUtility.Swap = function(value: Color3, old, new)
+    for _, role in ipairs(ThemeUtility.Roles) do
+        if ThemeUtility.Same(value, old[role]) then
+            return new[role]
+        end
+    end
+
+    return nil
+end
+
+ThemeUtility.Props = function(Object: Instance)
+    if Object:IsA("UIStroke") then return {"Color"} end
+    if Object:IsA("ScrollingFrame") then return {"BackgroundColor3", "ScrollBarImageColor3"} end
+    if Object:IsA("TextLabel") or Object:IsA("TextButton") or Object:IsA("TextBox") then return {"BackgroundColor3", "TextColor3"} end
+    if Object:IsA("ImageLabel") or Object:IsA("ImageButton") then return {"BackgroundColor3", "ImageColor3"} end
+    if Object:IsA("GuiObject") then return {"BackgroundColor3"} end
+
+    return {}
+end
+
+ThemeUtility.Recolor = function(Object: Instance, old, new, info: TweenInfo)
+    if Object:GetAttribute("Fixed") then return end
+
+    for _, prop in ipairs(ThemeUtility.Props(Object)) do
+        local swapped = ThemeUtility.Swap(Object[prop], old, new)
+
+        if swapped and info.Time > 0 then
+            UiUtility.Tween(Object, {[prop] = swapped}, info)
+        elseif swapped then
+            Object[prop] = swapped
+        end
+    end
+end
+
+ThemeUtility.Channel = function(Channel, color: Color3)
+    Channel.Color = color
+    Channel.Edge = color:Lerp(DockSettings.White, 0.12)
+end
+
+ThemeUtility.Apply = function(name: string, instant: boolean?)
+    local new = DockSettings.Themes[name]
+    if not new then return end
+
+    local old = {Base = DockSettings.Base, Flyout = DockSettings.Flyout, White = DockSettings.White, Thumb = DockSettings.Thumb}
+    local info = instant and TweenInfo.new(0) or DockSettings.Motion
+
+    for _, Object in ipairs(WindowUtility.Gui:GetDescendants()) do
+        ThemeUtility.Recolor(Object, old, new, info)
+    end
+
+    for _, role in ipairs(ThemeUtility.Roles) do
+        DockSettings[role] = new[role]
+    end
+
+    DockSettings.Theme = name
+    ThemeUtility.Channel(WindowUtility.Channel, new.Base)
+    ThemeUtility.Channel(WindowUtility.FlyoutChannel, new.Flyout)
+end
+
+LibraryUtility.Fire = function(item, value)
+    if item.Flag then
+        Library.Flags[item.Flag] = value
+    end
+
+    if not item.Callback then return end
+
+    task.spawn(function()
+        local ok, problem = pcall(item.Callback, value)
+        if ok then return end
+
+        warn("[NightDock] " .. tostring(item.Name) .. ": " .. tostring(problem))
+    end)
+end
+
+LibraryUtility.Wrap = function(item)
+    for _, key in ipairs({"Set", "SetTitle", "SetDesc", "Status", "Refresh", "Switch"}) do
+        local original = item[key]
+
+        if type(original) == "function" then
+            item[key] = function(first, ...)
+                if first == item then
+                    return original(...)
+                end
+
+                return original(first, ...)
+            end
+        end
+    end
+end
+
+LibraryUtility.Format = function(value: number, step: number?)
+    if not step or step >= 1 then
+        return tostring(math.floor(value + 0.5))
+    end
+
+    local decimals = math.max(math.ceil(-math.log10(step) - 1e-9), 1)
+    return string.format("%." .. decimals .. "f", value)
+end
+
+LibraryUtility.Snap = function(value: number, item)
+    local step = item.Step or 1
+    local snapped = item.Min + math.floor((value - item.Min) / step + 0.5) * step
+
+    return math.clamp(snapped, item.Min, item.Max)
+end
+
+LibraryUtility.List = function(set)
+    local list = {}
+
+    for key, on in pairs(set or {}) do
+        if on then
+            table.insert(list, key)
+        end
+    end
+
+    table.sort(list)
+    return list
+end
+
+LibraryUtility.Set = function(value)
+    local set = {}
+    if type(value) ~= "table" then return set end
+
+    for key, entry in pairs(value) do
+        if type(key) == "number" then
+            set[entry] = true
+        elseif entry then
+            set[key] = true
+        end
+    end
+
+    return set
+end
+
+LibraryUtility.Pick = function(item)
+    if not item.Multi then
+        return tostring(item.Value or "")
+    end
+
+    local list = LibraryUtility.List(item.Value)
+    if #list == 0 then return item.Empty or "Tất cả" end
+
+    return table.concat(list, ", ")
+end
+
+LibraryUtility.Item = function(Tab, kind: string, config)
+    local Page = DockSettings.Pages[Tab.Name]
+
+    if #Page == 0 then
+        table.insert(Page, {Title = "", Items = {}})
+    end
+
+    local item = {
+        Kind = kind,
+        Name = config.Title or config.Name or "",
+        Desc = config.Desc,
+        Icon = config.Icon,
+        Tint = config.Tint,
+        Flag = config.Flag,
+        Callback = config.Callback,
+        Island = config.Island,
+        Value = config.Value,
+        Options = config.Values or config.Options or {},
+        Multi = config.Multi,
+        Empty = config.Empty,
+        Min = config.Min,
+        Max = config.Max,
+        Step = config.Step,
+        Label = config.Label,
+        Placeholder = config.Placeholder,
+    }
+
+    if kind == "Toggle" then
+        item.Value = config.Value == true
+    elseif kind == "Slider" then
+        item.Min = config.Min or 0
+        item.Max = config.Max or 100
+        item.Value = LibraryUtility.Snap(tonumber(config.Value) or item.Min, item)
+    elseif kind == "Dropdown" and item.Multi then
+        item.Value = LibraryUtility.Set(config.Value)
+    elseif kind == "Dropdown" then
+        item.Value = config.Value or item.Options[1] or ""
+    end
+
+    item.Set = function(value)
+        item.Value = value
+    end
+
+    item.SetTitle = function(text: string)
+        item.Name = text
+    end
+
+    item.SetDesc = function(text: string)
+        item.Desc = text
+    end
+
+    item.Status = function(text: string?)
+        IslandUtility.Set(item, text)
+    end
+
+    if item.Flag then
+        Library.Flags[item.Flag] = item.Multi and LibraryUtility.List(item.Value) or item.Value
+        Library.Items[item.Flag] = item
+    end
+
+    table.insert(Page[#Page].Items, item)
+    LibraryUtility.Wrap(item)
+    return item
+end
+
+LibraryUtility.Tab = function(name: string)
+    local Tab = {Name = name}
+
+    Tab.Section = function(self, title)
+        local text = type(title) == "table" and title.Title or title
+        table.insert(DockSettings.Pages[name], {Title = tostring(text or ""), Items = {}})
+    end
+
+    Tab.Divider = function(self, title)
+        local text = type(title) == "table" and title.Title or title
+        LibraryUtility.Item(Tab, "Divider", {Title = text})
+    end
+
+    for _, kind in ipairs({"Toggle", "Slider", "Dropdown", "Button", "Input", "Keybind", "Paragraph"}) do
+        Tab[kind] = function(self, config)
+            return LibraryUtility.Item(Tab, kind, config or {})
+        end
+    end
+
+    return Tab
+end
+
+LibraryUtility.Window = function()
+    local Window = {}
+
+    Window.Tab = function(self, config)
+        local name = config.Title
+        table.insert(DockSettings.Tabs, name)
+        DockSettings.TabIcons[name] = {config.Icon or "settings", config.Tint or "Gray"}
+        DockSettings.Pages[name] = {}
+
+        return LibraryUtility.Tab(name)
+    end
+
+    Window.Init = function(self)
+        local LocalPlayer = Players.LocalPlayer
+        local Parent = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+        local Old = Parent and Parent:FindFirstChild("NightDock")
+
+        if Old then
+            Old:Destroy()
+        end
+
+        for _, Gui in ipairs(Parent and Parent:GetChildren() or {}) do
+            if Gui.Name == "NightDockToast" then
+                Gui:Destroy()
+            end
+        end
+
+        ToastUtility.Frame = nil
+        ToastUtility.Cards = {}
+
+        WindowUtility.Build()
+        TabUtility.Build()
+        PageUtility.Build()
+        WindowUtility.Input()
+        TabUtility.Place(DockSettings.TabPosition, true)
+        ThemeUtility.Apply(DockSettings.Theme, true)
+        TabUtility.Select(1)
+        IntroUtility.Play(WindowUtility.Launch)
+        Library.Gui = WindowUtility.Gui
+    end
+
+    Window.Toggle = function(self)
+        WindowUtility.Toggle()
+    end
+
+    Window.SetTheme = function(self, name: string)
+        ThemeUtility.Apply(name)
+    end
+
+    Window.SetTabPosition = function(self, position: string)
+        TabUtility.Place(position)
+    end
+
+    Window.SetToggleKey = function(self, key)
+        DockSettings.Key = typeof(key) == "EnumItem" and key or Enum.KeyCode[key] or DockSettings.Key
+    end
+
+    Window.Select = function(self, index: number)
+        TabUtility.Select(index)
+    end
+
+    return Window
+end
+
+Library.CreateWindow = function(self, config)
+    DockSettings.Title = config.Title or DockSettings.Title
+    DockSettings.Subtitle = config.Subtitle or config.Author or DockSettings.Subtitle
+    DockSettings.Theme = config.Theme or DockSettings.Theme
+    DockSettings.TabPosition = config.TabPosition or DockSettings.TabPosition
+    DockSettings.Intro = config.Intro ~= false
+    DockSettings.Size = config.Size or DockSettings.Size
+
+    if config.Key then
+        DockSettings.Key = typeof(config.Key) == "EnumItem" and config.Key or Enum.KeyCode[config.Key]
+    end
+
+    return LibraryUtility.Window()
+end
+
+ToastUtility.Cards = {}
+
+ToastUtility.Holder = function()
+    if ToastUtility.Frame and ToastUtility.Frame.Parent then
+        return ToastUtility.Frame
+    end
+
+    local LocalPlayer = Players.LocalPlayer
+    local Parent = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui") or CoreGui
+    local Gui = WindowUtility.Gui
+
+    if not Gui or not Gui.Parent then
+        Gui = Parent:FindFirstChild("NightDockToast")
+    end
+
+    if not Gui then
+        Gui = UiUtility.Make("ScreenGui", {
+            Name = "NightDockToast",
+            ResetOnSpawn = false,
+            IgnoreGuiInset = true,
+            ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+            Parent = Parent,
+        })
+    end
+
+    local Existing = Gui:FindFirstChild("Toasts")
+
+    if Existing then
+        ToastUtility.Frame = Existing
+        return Existing
+    end
+
+    local Frame = UiUtility.Make("Frame", {
+        Name = "Toasts",
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -DockSettings.ToastEdge, 1, -DockSettings.ToastEdge),
+        Size = UDim2.fromOffset(DockSettings.ToastWidth, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        ZIndex = 80,
+        Parent = Gui,
+    })
+
+    UiUtility.Make("UIListLayout", {
+        FillDirection = Enum.FillDirection.Vertical,
+        HorizontalAlignment = Enum.HorizontalAlignment.Right,
+        VerticalAlignment = Enum.VerticalAlignment.Bottom,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, DockSettings.ToastGap),
+        Parent = Frame,
+    })
+
+    ToastUtility.Frame = Frame
+    return Frame
+end
+
+ToastUtility.Dismiss = function(Card)
+    if Card.Closing then return end
+
+    Card.Closing = true
+
+    local index = table.find(ToastUtility.Cards, Card)
+
+    if index then
+        table.remove(ToastUtility.Cards, index)
+    end
+
+    local Box = Card.Box
+    if not Box or not Box.Parent then return end
+
+    TweenService:Create(Box, DockSettings.Quick, {BackgroundTransparency = 1}):Play()
+
+    local Scale = Box:FindFirstChildOfClass("UIScale")
+
+    if Scale then
+        TweenService:Create(Scale, DockSettings.Quick, {Scale = 0.92}):Play()
+    end
+
+    task.delay(0.2, function()
+        if Box and Box.Parent then
+            Box:Destroy()
+        end
+    end)
+
+    for _, Object in ipairs(Box:GetDescendants()) do
+        if Object:IsA("TextLabel") then
+            pcall(function()
+                TweenService:Create(Object, DockSettings.Quick, {TextTransparency = 1, BackgroundTransparency = 1}):Play()
+            end)
+        elseif Object:IsA("ImageLabel") then
+            pcall(function()
+                TweenService:Create(Object, DockSettings.Quick, {ImageTransparency = 1, BackgroundTransparency = 1}):Play()
+            end)
+        elseif Object:IsA("GuiObject") then
+            pcall(function()
+                TweenService:Create(Object, DockSettings.Quick, {BackgroundTransparency = 1}):Play()
+            end)
+        elseif Object:IsA("UIStroke") then
+            pcall(function()
+                TweenService:Create(Object, DockSettings.Quick, {Transparency = 1}):Play()
+            end)
+        end
+    end
+end
+
+ToastUtility.Show = function(title: string, text: string, icon: string?, tint: string?, duration: number?)
+    local Holder = ToastUtility.Holder()
+    local last = ToastUtility.Cards[#ToastUtility.Cards]
+
+    local width = DockSettings.ToastWidth
+
+    local Box = UiUtility.Make("Frame", {
+        Size = UDim2.fromOffset(width, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundColor3 = DockSettings.Flyout,
+        BackgroundTransparency = 1,
+        LayoutOrder = last and last.Box.LayoutOrder + 1 or 1,
+        ZIndex = 81,
+        Parent = Holder,
+    })
+
+    local Scale = UiUtility.Make("UIScale", {Scale = 0.94, Parent = Box})
+
+    UiUtility.Corner(Box, DockSettings.CardRadius)
+    UiUtility.Stroke(Box, 0.88)
+
+    UiUtility.Make("UIPadding", {
+        PaddingTop = UDim.new(0, 12),
+        PaddingBottom = UDim.new(0, 12),
+        PaddingLeft = UDim.new(0, 12),
+        PaddingRight = UDim.new(0, 12),
+        Parent = Box,
+    })
+
+    local Tile = IconUtility.Tile(Box, 26, icon or "bell", tint or "Gray")
+    Tile.AnchorPoint = Vector2.new(0, 0)
+    Tile.Position = UDim2.fromOffset(0, 1)
+    Tile.ZIndex = 82
+
+    local inner = width - 24 - 36
+
+    local Title = UiUtility.Label(Box, tostring(title), 13, 0, Enum.FontWeight.Medium)
+    Title.Position = UDim2.fromOffset(36, 0)
+    Title.Size = UDim2.fromOffset(inner, 16)
+    Title.TextTruncate = Enum.TextTruncate.AtEnd
+    Title.ZIndex = 82
+
+    local Desc = UiUtility.Label(Box, tostring(text), 12, DockSettings.Secondary, Enum.FontWeight.Regular)
+    Desc.Position = UDim2.fromOffset(36, 18)
+    Desc.Size = UDim2.fromOffset(inner, 0)
+    Desc.AutomaticSize = Enum.AutomaticSize.Y
+    Desc.TextWrapped = true
+    Desc.TextYAlignment = Enum.TextYAlignment.Top
+    Desc.ZIndex = 82
+
+    local Bar = UiUtility.Make("Frame", {
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 0, 1, 10),
+        Size = UDim2.fromOffset(width - 24, 2),
+        BackgroundColor3 = DockSettings.Palette[tint or "Gray"] or DockSettings.Palette.Gray,
+        BackgroundTransparency = 0.3,
+        BorderSizePixel = 0,
+        ZIndex = 82,
+        Parent = Box,
+    })
+
+    UiUtility.Corner(Bar, 1)
+
+    local Card = {Box = Box, Closing = false}
+    table.insert(ToastUtility.Cards, Card)
+
+    while #ToastUtility.Cards > DockSettings.ToastMax do
+        ToastUtility.Dismiss(ToastUtility.Cards[1])
+    end
+
+    Box.BackgroundTransparency = 1
+    TweenService:Create(Box, DockSettings.Slide, {BackgroundTransparency = DockSettings.ToastTransparency}):Play()
+    TweenService:Create(Scale, DockSettings.Slide, {Scale = 1}):Play()
+
+    local life = tonumber(duration) or DockSettings.ToastTime
+    TweenService:Create(Bar, TweenInfo.new(life, Enum.EasingStyle.Linear), {Size = UDim2.fromOffset(0, 2)}):Play()
+
+    Box.InputBegan:Connect(function(Input: InputObject)
+        if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+        ToastUtility.Dismiss(Card)
+    end)
+
+    task.delay(life, function()
+        ToastUtility.Dismiss(Card)
+    end)
+
+    return Card
+end
+
+Library.Notify = function(self, config)
+    ToastUtility.Show(tostring(config.Title or ""), tostring(config.Content or config.Desc or ""), config.Icon, config.Tint, config.Duration)
+
+    if config.Island ~= true or not IslandUtility.Parts then return end
+
+    IslandUtility.Alert(tostring(config.Title or ""), tostring(config.Content or config.Desc or ""), config.Icon, config.Tint)
+end
+
+Library.Status = function(self, item, text: string?)
+    IslandUtility.Set(item, text)
+end
+
+Library.Apply = function(self, values)
+    for flag, value in pairs(values or {}) do
+        local item = Library.Items[flag]
+
+        if item then
+            item.Set(value)
+
+            if item.Kind ~= "Toggle" and item.Kind ~= "Slider" then
+                LibraryUtility.Fire(item, item.Multi and LibraryUtility.List(item.Value) or item.Value)
+            end
+        end
+    end
+end
+
+Library.Destroy = function(self)
+    if not WindowUtility.Gui then return end
+    WindowUtility.Gui:Destroy()
+end
+
+for name in pairs(DockSettings.Themes) do
+    table.insert(Library.Themes, name)
+end
+
+table.sort(Library.Themes)
+
+return Library
