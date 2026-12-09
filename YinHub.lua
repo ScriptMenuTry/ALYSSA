@@ -89,6 +89,10 @@ local NightZSettings = {
         { Prefix = "Light", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
         { Prefix = "Dash", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
         { Prefix = "Text", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
+        { Prefix = "Paint", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
+        { Prefix = "Trim", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
+        { Prefix = "GlossBlack", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
+        { Prefix = "Carbon", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
     },
 }
 
