@@ -13,9 +13,10 @@ local NightZSettings = {
     DevicePath = "YinZ/Device.json",
     Size = Vector2.new(960, 660),
     Accent = Color3.fromRGB(255, 255, 255),
-    AccentDeep = Color3.fromRGB(200, 200, 200),
-    Surface = Color3.fromRGB(17, 17, 20),
-    Black = Color3.fromRGB(6, 6, 7),
+    AccentDeep = Color3.fromRGB(44, 44, 52),
+    OnAccent = Color3.fromRGB(10, 10, 12),
+    Surface = Color3.fromRGB(15, 15, 18),
+    Black = Color3.fromRGB(8, 8, 10),
     White = Color3.fromRGB(250, 250, 250),
     Muted = Color3.fromRGB(165, 165, 172),
     FrontSign = -1,
@@ -194,7 +195,7 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
         Text = "",
     }, Parent)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 22) }, Card)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 18) }, Card)
 
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
@@ -455,10 +456,10 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
     end)
     InstanceUtility.Tween(Window.Dim, 0.45, { BackgroundTransparency = NightZSettings.Dim[Name] or NightZSettings.Dim.Tab })
     InstanceUtility.Tween(Window.Ghost, 0.45, { TextTransparency = Name == "Home" and 0.74 or 1 })
-    InstanceUtility.Tween(Window.GlowImage, 0.45, { ImageTransparency = Name == "Home" and 0.35 or 0.6 })
+    InstanceUtility.Tween(Window.GlowImage, 0.45, { GroupTransparency = Name == "Home" and 0.35 or 0.6 })
 
     for Key, Button in pairs(Window.NavButtons) do
-        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and Color3.new(1, 1, 1) or NightZSettings.Muted })
+        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and NightZSettings.OnAccent or NightZSettings.Muted })
     end
 
     WindowUtility.MovePill(Window, Section)
@@ -558,7 +559,7 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
             FontFace = Fonts.Bold,
             Text = Label,
             TextSize = 12,
-            TextColor3 = NightZSettings.White,
+            TextColor3 = if Order == 3 then NightZSettings.OnAccent else NightZSettings.White,
             LayoutOrder = Order,
         }, Chips)
 
@@ -820,7 +821,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         FontFace = Fonts.Bold,
         Text = Subscription.Status or "ACTIVE",
         TextSize = 12,
-        TextColor3 = Color3.new(1, 1, 1),
+        TextColor3 = NightZSettings.OnAccent,
     }, Card)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Badge)
@@ -887,7 +888,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
         LayoutOrder = Tab.SectionCount,
     }, Columns[(Tab.SectionCount - 1) % 2 + 1])
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 22) }, Card)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 18) }, Card)
     InstanceUtility.Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, Card)
     InstanceUtility.Create("UIPadding", { PaddingBottom = UDim.new(0, 10) }, Card)
 
@@ -1010,7 +1011,7 @@ ControlUtility.AddToggle = function(Tab: { [string]: any }, Config: { [string]: 
         Toggle.Value = Value
 
         InstanceUtility.Tween(Track, 0.25, { BackgroundColor3 = Value and NightZSettings.Accent or Color3.fromRGB(58, 58, 64) })
-        InstanceUtility.Tween(Knob, 0.25, { Position = UDim2.fromOffset(Value and 27 or 3, 3) })
+        InstanceUtility.Tween(Knob, 0.25, { Position = UDim2.fromOffset(Value and 27 or 3, 3), BackgroundColor3 = Value and NightZSettings.OnAccent or Color3.new(1, 1, 1) })
 
         if Config.Callback then
             task.spawn(Config.Callback, Value)
@@ -1628,7 +1629,7 @@ TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
     end
 
     for _, Other in ipairs(Tab.SubTabs) do
-        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = Other == SubTab and 0 or 0.9, BackgroundColor3 = Other == SubTab and NightZSettings.Accent or Color3.new(1, 1, 1) })
+        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = Other == SubTab and 0 or 0.9, BackgroundColor3 = Other == SubTab and NightZSettings.Accent or Color3.new(1, 1, 1), TextColor3 = Other == SubTab and NightZSettings.OnAccent or Color3.new(1, 1, 1) })
     end
 end
 
@@ -1836,7 +1837,7 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
         }),
     }, Stroke)
 
-    local title = Config.Title or "NIGHT Z"
+    local title = Config.Title or "YIN Z"
     InstanceUtility.Text(Card, if string.find(title, "[\128-\255]") then title else string.upper(title), 22, Fonts.Heavy, NightZSettings.White, UDim2.new())
 
     local Content = InstanceUtility.Text(Card, Config.Content or "", 15, Fonts.Medium, NightZSettings.Muted, UDim2.new())
@@ -1875,7 +1876,7 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
             FontFace = Fonts.Bold,
             Text = Info.Name,
             TextSize = 15,
-            TextColor3 = NightZSettings.White,
+            TextColor3 = Info.Primary and NightZSettings.OnAccent or NightZSettings.White,
             LayoutOrder = Order,
         }, Buttons)
 
@@ -1922,7 +1923,7 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
         }),
     }, Stroke)
 
-    InstanceUtility.Text(Card, string.upper(Config.Title or "NIGHT Z"), 16, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 16))
+    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN Z"), 16, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 16))
 
     local Content = InstanceUtility.Text(Card, Config.Content or "", 13, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(20, 40))
     Content.AutomaticSize = Enum.AutomaticSize.None
@@ -2162,7 +2163,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
             FontFace = Fonts.Bold,
             Text = Name,
             TextSize = 18,
-            TextColor3 = Name == "Home" and Color3.new(1, 1, 1) or NightZSettings.Muted,
+            TextColor3 = Name == "Home" and NightZSettings.OnAccent or NightZSettings.Muted,
             LayoutOrder = Order,
         }, Window.NavList)
 
@@ -2205,23 +2206,35 @@ end
 WindowUtility.BuildStage = function(Window: { [string]: any })
     local Main = Window.Main
 
-    Window.GlowImage = InstanceUtility.Create("ImageLabel", {
+    -- White glow built from layered circles (no image asset, so it can't be red)
+    Window.GlowImage = InstanceUtility.Create("CanvasGroup", {
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromOffset(480, 380),
         Size = UDim2.fromOffset(1100, 620),
-        Image = NightZSettings.Glow,
-        ImageColor3 = Color3.fromRGB(255, 255, 255),
-        ImageTransparency = 0.35,
+        GroupTransparency = 0.35,
         ZIndex = 1,
     }, Main)
+
+    for i = 0, 15 do
+        local Layer = InstanceUtility.Create("Frame", {
+            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+            BackgroundTransparency = 0.94,
+            BorderSizePixel = 0,
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromScale(1 - i * 0.06, 1 - i * 0.06),
+        }, Window.GlowImage)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0.5, 0) }, Layer)
+    end
 
     Window.Ghost = InstanceUtility.Create("TextLabel", {
         BackgroundTransparency = 1,
         Size = UDim2.fromOffset(300, 96),
         Position = UDim2.fromOffset(0, NightZSettings.GhostY),
         FontFace = NightZSettings.Fonts.Heavy,
-        Text = "NIGHTZ",
+        Text = "YINZ",
         TextSize = 96,
         TextColor3 = Color3.fromRGB(255, 255, 255),
         TextTransparency = 0.74,
@@ -2239,7 +2252,7 @@ WindowUtility.BuildStage = function(Window: { [string]: any })
         ZIndex = 3,
     }, Main)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 56) }, Window.Viewport)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 30) }, Window.Viewport)
 
     Window.Camera = InstanceUtility.Create("Camera", { FieldOfView = 17 }, Window.Viewport)
     Window.Viewport.CurrentCamera = Window.Camera
@@ -2252,7 +2265,7 @@ WindowUtility.BuildStage = function(Window: { [string]: any })
         ZIndex = 4,
     }, Main)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 56) }, Window.Dim)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 30) }, Window.Dim)
 end
 
 LanguageUtility.Translate = function(Window: { [string]: any }, Item: Instance)
@@ -2395,7 +2408,7 @@ IntroUtility.Prepare = function(Window: { [string]: any })
     Window.Layout.Position = UDim2.fromScale(0, 1)
     Window.Main.Top.Position = UDim2.fromOffset(0, -120)
     Window.Ghost.TextTransparency = 1
-    Window.GlowImage.ImageTransparency = 1
+    Window.GlowImage.GroupTransparency = 1
     Window.Topo.ImageTransparency = 1
 end
 
@@ -2431,7 +2444,7 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Slide(Window.Main.Top, { Position = UDim2.new() })
     InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = NightZSettings.Black })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
-    InstanceUtility.Tween(Window.GlowImage, 1.2, { ImageTransparency = 0.35 })
+    InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 0.8 })
 end
 
@@ -2512,8 +2525,8 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         ClipsDescendants = true,
     }, Window.Gui)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 56) }, Window.Main)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.72, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 30) }, Window.Main)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
 
     Window.Scale = InstanceUtility.Create("UIScale", { Scale = NightZSettings.Scale }, Window.Main)
     WindowUtility.Fit(Window)
