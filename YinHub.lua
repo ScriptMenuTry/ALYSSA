@@ -755,7 +755,8 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     local started = Subscription.Started or now
     local expires = Subscription.Expires or now
     local left = math.max(0, math.ceil((expires - now) / 86400))
-    local used = math.clamp((now - started) / math.max(1, expires - started), 0, 1)
+    local Lifetime = Subscription.Expires == nil
+    local used = if Lifetime then 1 else math.clamp((now - started) / math.max(1, expires - started), 0, 1)
 
     InstanceUtility.Text(Page, "O W N E R", 12, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(562, 140))
     local Head = InstanceUtility.Create("Frame", {
@@ -808,10 +809,10 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
 
     CardUtility.Tile(Card, "crown", UDim2.fromOffset(18, 20))
     InstanceUtility.Text(Card, "S U B S C R I P T I O N", 11, Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(86, 20))
-    InstanceUtility.Text(Card, Subscription.Plan or "Free", 21, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(86, 40))
-    InstanceUtility.Text(Card, "Expires in " .. left .. " days", 13, Fonts.Medium, Color3.fromRGB(175, 175, 182), UDim2.fromOffset(20, 84))
+    InstanceUtility.Text(Card, Subscription.Plan or "Premium", 21, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(86, 40))
+    InstanceUtility.Text(Card, if Lifetime then "Lifetime access" else "Expires in " .. left .. " days", 13, Fonts.Medium, Color3.fromRGB(175, 175, 182), UDim2.fromOffset(20, 84))
 
-    local Date = InstanceUtility.Text(Card, os.date("%d %b %Y", expires), 13, Fonts.Bold, Color3.fromRGB(225, 225, 230), UDim2.new(1, -20, 0, 84))
+    local Date = InstanceUtility.Text(Card, if Lifetime then "Never expires" else os.date("%d %b %Y", expires), 13, Fonts.Bold, Color3.fromRGB(225, 225, 230), UDim2.new(1, -20, 0, 84))
     Date.AnchorPoint = Vector2.new(1, 0)
 
     local Badge = InstanceUtility.Create("TextLabel", {
