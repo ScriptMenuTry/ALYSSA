@@ -19,7 +19,7 @@ local DockSettings = {
     HoverTransparency = 0.93,
     StrokeTransparency = 0.92,
     Secondary = 0.22,
-    Title = "Night Hub",
+    Title = "Yin Hub",
     Subtitle = "Steal An Egg",
     Font = "rbxasset://fonts/families/GothamSSm.json",
     Size = Vector2.new(640, 400),
@@ -90,7 +90,7 @@ local DockSettings = {
     ToastTime = 5,
     ToastTransparency = 0.08,
     IslandAlertTime = 2.6,
-    SiriUrl = "https://103.69.96.168/siri",
+    SiriUrl = "",
     SiriKey = Enum.KeyCode.RightControl,
     SiriColors = {Color3.fromRGB(255, 70, 160), Color3.fromRGB(150, 80, 255), Color3.fromRGB(40, 140, 255), Color3.fromRGB(60, 230, 230)},
     Bubble = 40,
@@ -159,7 +159,7 @@ local DockSettings = {
         Brown = Color3.fromRGB(172, 142, 104),
         Gray = Color3.fromRGB(142, 142, 147),
     },
-    Logo = "rbxassetid://129989036592075",
+    Logo = "rbxassetid://112912821686427",
     Lucide = {
         ["download"] = "rbxassetid://116823564327397",
         ["flag"] = "rbxassetid://81192356201842",
@@ -1328,6 +1328,7 @@ IslandUtility.Fit = function()
 end
 
 IslandUtility.Request = function(text: string)
+    if DockSettings.SiriUrl == "" then return {reply = "Assistant is offline."} end
     local send = request or http_request or (syn and syn.request)
     if not send then return {reply = "NightAI needs an executor to reach the cloud."} end
 
@@ -4235,6 +4236,7 @@ Library.CreateWindow = function(self, config)
     DockSettings.Title = config.Title or DockSettings.Title
     DockSettings.Subtitle = config.Subtitle or config.Author or DockSettings.Subtitle
     DockSettings.Theme = config.Theme or DockSettings.Theme
+    if config.Logo then DockSettings.Logo = config.Logo end
     DockSettings.TabPosition = config.TabPosition or DockSettings.TabPosition
     DockSettings.Intro = config.Intro ~= false
     DockSettings.Size = config.Size or DockSettings.Size
