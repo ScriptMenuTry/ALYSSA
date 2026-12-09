@@ -13,7 +13,7 @@ local NightZSettings = {
     DevicePath = "YinZ/Device.json",
     Size = Vector2.new(960, 660),
     Accent = Color3.fromRGB(255, 255, 255),
-    AccentDeep = Color3.fromRGB(44, 44, 52),
+    AccentDeep = Color3.fromRGB(64, 64, 76),
     OnAccent = Color3.fromRGB(10, 10, 12),
     Surface = Color3.fromRGB(15, 15, 18),
     Black = Color3.fromRGB(8, 8, 10),
@@ -190,7 +190,7 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
         Size = Size,
         Position = Position,
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.07,
+        BackgroundTransparency = 0.3,
         AutoButtonColor = false,
         Text = "",
     }, Parent)
@@ -207,7 +207,7 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
 
     local Stroke = InstanceUtility.Create("UIStroke", {
         Color = Color3.new(1, 1, 1),
-        Thickness = 1.5,
+        Thickness = 1.2,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, Card)
 
@@ -221,11 +221,11 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     }, Stroke)
 
     Card.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Stroke, 0.25, { Thickness = 2.4 })
+        InstanceUtility.Tween(Stroke, 0.25, { Thickness = 1.9 })
     end)
 
     Card.MouseLeave:Connect(function()
-        InstanceUtility.Tween(Stroke, 0.25, { Thickness = 1.5 })
+        InstanceUtility.Tween(Stroke, 0.25, { Thickness = 1.2 })
     end)
 
     return Card
@@ -884,7 +884,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = NightZSettings.Surface,
-        BackgroundTransparency = 0.12,
+        BackgroundTransparency = 0.38,
         LayoutOrder = Tab.SectionCount,
     }, Columns[(Tab.SectionCount - 1) % 2 + 1])
 
@@ -907,6 +907,14 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
             NumberSequenceKeypoint.new(1, 1),
         }),
     }, Stroke)
+
+    InstanceUtility.Create("UIGradient", {
+        Rotation = 90,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0),
+            NumberSequenceKeypoint.new(1, 0.35),
+        }),
+    }, Card)
 
     local Head = InstanceUtility.Create("Frame", {
         Size = UDim2.new(1, 0, 0, 80),
@@ -956,13 +964,13 @@ ControlUtility.Row = function(Tab: { [string]: any }, Name: string, Desc: string
     local Row = InstanceUtility.Create("TextButton", {
         Size = UDim2.new(1, 0, 0, h),
         BackgroundColor3 = NightZSettings.Surface,
-        BackgroundTransparency = Tab.Compact and 1 or 0.12,
+        BackgroundTransparency = Tab.Compact and 1 or 0.5,
         AutoButtonColor = false,
         Text = "",
     }, Tab.Container)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 20) }, Row)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = Tab.Compact and 1 or 0.9, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Row)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Row)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = Tab.Compact and 1 or 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Row)
     InstanceUtility.Text(Row, Name, Tab.Compact and 15 or 17, Tab.Compact and NightZSettings.Fonts.Medium or NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(22, y)).Name = "Title"
 
     if Desc then
@@ -1994,6 +2002,18 @@ ConfigUtility.Load = function(Window: { [string]: any }, Name: string)
 end
 
 WindowUtility.SetOpen = function(Window: { [string]: any }, Open: boolean)
+    if Open and not Window.GlassBlur and not Window.Lite then
+        Window.GlassBlur = Instance.new("BlurEffect")
+        Window.GlassBlur.Size = 0
+        Window.GlassBlur.Parent = game:GetService("Lighting")
+        TweenService:Create(Window.GlassBlur, TweenInfo.new(0.45), { Size = 10 }):Play()
+    elseif not Open and Window.GlassBlur then
+        local Blur = Window.GlassBlur
+        Window.GlassBlur = nil
+        TweenService:Create(Blur, TweenInfo.new(0.45), { Size = 0 }):Play()
+        task.delay(0.5, Blur.Destroy, Blur)
+    end
+
     Window.Open = Open
     Window.Home = if Open then Window.Home or Window.Main.Position else Window.Main.Position
     Window.Main.Visible = true
@@ -2127,7 +2147,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
 
     local Nav = InstanceUtility.Create("Frame", {
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.93,
+        BackgroundTransparency = 0.88,
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -40, 0, 30),
         Size = UDim2.fromOffset(0, 52),
@@ -2135,7 +2155,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Top)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Nav)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.88 }, Nav)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.78 }, Nav)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, Nav)
 
     Window.NavPill = InstanceUtility.Create("Frame", {
@@ -2522,6 +2542,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(NightZSettings.Size.X, NightZSettings.Size.Y),
         BackgroundColor3 = NightZSettings.Black,
+        BackgroundTransparency = 0.2,
         ClipsDescendants = true,
     }, Window.Gui)
 
@@ -2619,6 +2640,11 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     end
 
     Window.Destroy = function()
+        if Window.GlassBlur then
+            Window.GlassBlur:Destroy()
+            Window.GlassBlur = nil
+        end
+
         if Window.SetupBlur then
             Window.SetupBlur:Destroy()
         end
