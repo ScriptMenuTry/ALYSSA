@@ -189,7 +189,7 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     local Card = InstanceUtility.Create("TextButton", {
         Size = Size,
         Position = Position,
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = NightZSettings.Surface,
         BackgroundTransparency = 0,
         AutoButtonColor = false,
         Text = "",
@@ -197,35 +197,21 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Card)
 
-    InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, NightZSettings.AccentDeep),
-            ColorSequenceKeypoint.new(0.8, NightZSettings.Surface),
-            ColorSequenceKeypoint.new(1, NightZSettings.Surface),
-        }),
-    }, Card)
-
     local Stroke = InstanceUtility.Create("UIStroke", {
         Color = Color3.new(1, 1, 1),
-        Thickness = 1.2,
+        Transparency = 0.92,
+        Thickness = 1,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, Card)
 
-    InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.15),
-            NumberSequenceKeypoint.new(0.82, 1),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-    }, Stroke)
-
     Card.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Stroke, 0.25, { Thickness = 1.9 })
+        InstanceUtility.Tween(Card, 0.2, { BackgroundColor3 = Color3.fromRGB(38, 38, 42) })
+        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.78 })
     end)
 
     Card.MouseLeave:Connect(function()
-        InstanceUtility.Tween(Stroke, 0.25, { Thickness = 1.2 })
+        InstanceUtility.Tween(Card, 0.2, { BackgroundColor3 = NightZSettings.Surface })
+        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.92 })
     end)
 
     return Card
@@ -233,15 +219,15 @@ end
 
 CardUtility.Tile = function(Card: Instance, Icon: string, Position: UDim2)
     local Tile = InstanceUtility.Create("Frame", {
-        Size = UDim2.fromOffset(50, 50),
+        Size = UDim2.fromOffset(42, 42),
         Position = Position,
-        BackgroundColor3 = NightZSettings.Accent,
-        BackgroundTransparency = 0.82,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.93,
     }, Card)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Tile)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.55 }, Tile)
-    InstanceUtility.Icon(Tile, Icon, 26, UDim2.fromOffset(12, 12), NightZSettings.White)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Tile)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9 }, Tile)
+    InstanceUtility.Icon(Tile, Icon, 22, UDim2.fromOffset(10, 10), NightZSettings.White)
 
     return Tile
 end
@@ -675,24 +661,24 @@ end
 
 SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
     Window.SearchBox = InstanceUtility.Create("TextBox", {
-        Position = UDim2.fromOffset(548, 150),
-        Size = UDim2.fromOffset(380, 46),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.93,
+        Position = UDim2.fromOffset(548, 152),
+        Size = UDim2.fromOffset(380, 40),
+        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundTransparency = 0,
         FontFace = NightZSettings.Fonts.Medium,
         PlaceholderText = "Search any feature...",
         PlaceholderColor3 = Color3.fromRGB(120, 120, 128),
         Text = "",
-        TextSize = 15,
+        TextSize = 14,
         TextColor3 = NightZSettings.White,
         TextXAlignment = Enum.TextXAlignment.Left,
         ClearTextOnFocus = false,
     }, Page)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Window.SearchBox)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Window.SearchBox)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, 18) }, Window.SearchBox)
-    InstanceUtility.Create("UIStroke", { Color = NightZSettings.Accent, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
-    InstanceUtility.Icon(Window.SearchBox, "eye", 18, UDim2.new(0, -30, 0.5, -9), NightZSettings.Accent)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
+    InstanceUtility.Icon(Window.SearchBox, "eye", 16, UDim2.new(0, -30, 0.5, -8), Color3.fromRGB(140, 140, 148))
 
     Window.Results = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -718,8 +704,8 @@ PageUtility.BuildPage = function(Window: { [string]: any })
     local Page = PageUtility.Create(Window, "Page")
     local Fonts = NightZSettings.Fonts
 
-    InstanceUtility.Text(Page, "A L L   T A B S", 12, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(46, 128))
-    InstanceUtility.Text(Page, "Page", 40, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(42, 146))
+    InstanceUtility.Text(Page, "A L L   T A B S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(46, 132))
+    InstanceUtility.Text(Page, "Page", 32, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(44, 150))
 
     Window.Grid = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -732,7 +718,7 @@ PageUtility.BuildPage = function(Window: { [string]: any })
         ScrollBarImageTransparency = 1,
     }, Page)
 
-    InstanceUtility.Create("UIGridLayout", { CellSize = UDim2.fromOffset(284, 102), CellPadding = UDim2.fromOffset(14, 16), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Grid)
+    InstanceUtility.Create("UIGridLayout", { CellSize = UDim2.fromOffset(284, 84), CellPadding = UDim2.fromOffset(14, 12), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Grid)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 12) }, Window.Grid)
 
     SearchUtility.Build(Window, Page)
@@ -742,8 +728,8 @@ PageUtility.AddInfo = function(Parent: Instance, y: number, Icon: string, Label:
     local Card = CardUtility.Create(Parent, UDim2.fromOffset(362, 90), UDim2.fromOffset(558, y))
 
     CardUtility.Tile(Card, Icon, UDim2.fromOffset(18, 20))
-    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(86, 22))
-    InstanceUtility.Text(Card, Value, 18, NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(86, 42))
+    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(78, 22))
+    InstanceUtility.Text(Card, Value, 18, NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(78, 42))
 
     return Card
 end
@@ -809,8 +795,8 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     local Card = CardUtility.Create(Page, UDim2.fromOffset(362, 128), UDim2.fromOffset(558, 270))
 
     CardUtility.Tile(Card, "crown", UDim2.fromOffset(18, 20))
-    InstanceUtility.Text(Card, "S U B S C R I P T I O N", 11, Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(86, 20))
-    InstanceUtility.Text(Card, Subscription.Plan or "Premium", 21, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(86, 40))
+    InstanceUtility.Text(Card, "S U B S C R I P T I O N", 11, Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(78, 20))
+    InstanceUtility.Text(Card, Subscription.Plan or "Premium", 21, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(78, 40))
     InstanceUtility.Text(Card, if Lifetime then "Lifetime access" else "Expires in " .. left .. " days", 13, Fonts.Medium, Color3.fromRGB(175, 175, 182), UDim2.fromOffset(20, 84))
 
     local Date = InstanceUtility.Text(Card, if Lifetime then "Never expires" else os.date("%d %b %Y", expires), 13, Fonts.Bold, Color3.fromRGB(225, 225, 230), UDim2.new(1, -20, 0, 84))
@@ -1687,16 +1673,16 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
 end
 
 TabUtility.AddCard = function(Window: { [string]: any }, Tab: { [string]: any }, Parent: Instance, Wide: boolean)
-    local Card = CardUtility.Create(Parent, Wide and UDim2.fromOffset(284, 102) or UDim2.fromOffset(211, 96), UDim2.new())
+    local Card = CardUtility.Create(Parent, Wide and UDim2.fromOffset(284, 84) or UDim2.fromOffset(211, 96), UDim2.new())
     local Fonts = NightZSettings.Fonts
 
     Card.LayoutOrder = Tab.Index
 
     if Wide then
-        CardUtility.Tile(Card, Tab.Icon, UDim2.fromOffset(18, 26))
-        InstanceUtility.Text(Card, Tab.Name, 19, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(84, 27))
-        InstanceUtility.Text(Card, Tab.Desc, 13, Fonts.Medium, Color3.fromRGB(160, 160, 168), UDim2.fromOffset(84, 56))
-        InstanceUtility.Text(Card, string.format("%02d", Tab.Index), 10, Fonts.Bold, Color3.fromRGB(120, 120, 128), UDim2.new(1, -36, 0, 14))
+        CardUtility.Tile(Card, Tab.Icon, UDim2.fromOffset(16, 21))
+        InstanceUtility.Text(Card, Tab.Name, 16, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(70, 21))
+        InstanceUtility.Text(Card, Tab.Desc, 12, Fonts.Medium, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(70, 43))
+        InstanceUtility.Text(Card, string.format("%02d", Tab.Index), 10, Fonts.Bold, Color3.fromRGB(95, 95, 103), UDim2.new(1, -34, 0, 12))
     else
         InstanceUtility.Text(Card, Tab.Name, 23, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 15))
 
