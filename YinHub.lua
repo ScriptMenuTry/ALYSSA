@@ -255,9 +255,10 @@ end
 CarUtility.Paint = function(Part: BasePart)
     local Look = CarUtility.GetLook(Part)
 
+    -- Ghost-white car: every part is white Neon, body parts are see-through so baked mesh colors show less
     Part.Color = Look and Look.Color or Color3.new(1, 1, 1)
-    Part.Material = Look and Enum.Material.Neon or Enum.Material.SmoothPlastic
-    Part.Transparency = Look and Look.Transparency or 0
+    Part.Material = Enum.Material.Neon
+    Part.Transparency = Look and Look.Transparency or 0.3
     Part.Anchored = true
     Part.CastShadow = false
 end
