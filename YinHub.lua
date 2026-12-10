@@ -2452,7 +2452,7 @@ end
 IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Slide(Window.Layout, { Position = UDim2.fromScale(-PageUtility.GetSlot(Window.Current), 0) })
     InstanceUtility.Slide(Window.Main.Top, { Position = UDim2.new() })
-    InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = NightZSettings.Black })
+    InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = Color3.new(1, 1, 1) })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 0.8 })
@@ -2531,13 +2531,34 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(NightZSettings.Size.X, NightZSettings.Size.Y),
-        BackgroundColor3 = NightZSettings.Black,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 0,
         ClipsDescendants = true,
     }, Window.Gui)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Window.Main)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
+
+    -- smooth black to white-grey gradient on the window frame
+    InstanceUtility.Create("UIGradient", {
+        Rotation = 40,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(58, 58, 64)),
+            ColorSequenceKeypoint.new(0.35, Color3.fromRGB(28, 28, 31)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 6, 7)),
+        }),
+    }, Window.Main)
+
+    local FrameStroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0, Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
+
+    -- lit edge: bright at the top-left, fading to dark at the bottom-right
+    InstanceUtility.Create("UIGradient", {
+        Rotation = 40,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.55),
+            NumberSequenceKeypoint.new(0.5, 0.9),
+            NumberSequenceKeypoint.new(1, 0.96),
+        }),
+    }, FrameStroke)
 
     Window.Scale = InstanceUtility.Create("UIScale", { Scale = NightZSettings.Scale }, Window.Main)
     WindowUtility.Fit(Window)
