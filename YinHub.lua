@@ -47,7 +47,7 @@ local NightZSettings = {
         Medium = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium),
     },
     Poses = {
-        Home = { Yaw = 28, Pitch = 4, Distance = 3.05, Fov = 17, Lift = 0.07, Shift = 0 },
+        Home = { Yaw = 28, Pitch = 4, Distance = 3.05, Fov = 17, Lift = 0.07, Shift = 130 },
         Page = { Yaw = 28, Pitch = 10, Distance = 3, Fov = 17, Lift = 0, Shift = 0 },
         About = { Yaw = 84, Pitch = 3, Distance = 2.4, Fov = 17, Lift = 0, Shift = -130 },
         Intro = { Yaw = 90, Pitch = 2, Distance = 2.5, Fov = 17, Lift = 0.02, Shift = 0 },
@@ -456,28 +456,27 @@ PageUtility.BuildHome = function(Window: { [string]: any })
     local Page = PageUtility.Create(Window, "Home")
     local Fonts = NightZSettings.Fonts
 
-    InstanceUtility.Text(Page, "W E L C O M E   T O", 13, Fonts.Bold, NightZSettings.Muted, UDim2.fromOffset(46, 114))
+    InstanceUtility.Text(Page, "W E L C O M E   T O", 12, Fonts.Bold, NightZSettings.Muted, UDim2.fromOffset(276, 122))
 
     local Row = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(40, 132),
+        Position = UDim2.fromOffset(270, 140),
         AutomaticSize = Enum.AutomaticSize.XY,
     }, Page)
 
     InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 16), SortOrder = Enum.SortOrder.LayoutOrder }, Row)
-    InstanceUtility.Text(Row, "YIN", 68, Fonts.Heavy, NightZSettings.White, UDim2.new()).LayoutOrder = 1
-    InstanceUtility.Text(Row, "Z", 68, Fonts.Heavy, NightZSettings.Accent, UDim2.new()).LayoutOrder = 2
-    InstanceUtility.Text(Row, "SERIES", 68, Fonts.Heavy, NightZSettings.White, UDim2.new()).LayoutOrder = 3
+    InstanceUtility.Text(Row, "YIN", 52, Fonts.Heavy, NightZSettings.White, UDim2.new()).LayoutOrder = 1
+    InstanceUtility.Text(Row, "Z", 52, Fonts.Heavy, NightZSettings.Accent, UDim2.new()).LayoutOrder = 2
+    InstanceUtility.Text(Row, "SERIES", 52, Fonts.Heavy, NightZSettings.White, UDim2.new()).LayoutOrder = 3
 
     InstanceUtility.Create("Frame", {
-        Size = UDim2.fromOffset(50, 3),
-        Position = UDim2.fromOffset(46, 238),
+        Size = UDim2.fromOffset(40, 3),
+        Position = UDim2.fromOffset(276, 216),
         BackgroundColor3 = NightZSettings.Accent,
         BorderSizePixel = 0,
     }, Page)
 
-    InstanceUtility.Text(Page, '<font color="#FFFFFF">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFFFFF">2026</font>', 15, Fonts.Bold, Color3.fromRGB(205, 205, 210), UDim2.fromOffset(110, 230))
-    InstanceUtility.Text(Page, "Q U I C K   T A B S", 11, Fonts.Bold, NightZSettings.Muted, UDim2.fromOffset(44, 494))
+    InstanceUtility.Text(Page, '<font color="#FFFFFF">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFFFFF">2026</font>', 15, Fonts.Bold, Color3.fromRGB(205, 205, 210), UDim2.fromOffset(328, 208))
 
     Window.Quick = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -489,10 +488,35 @@ PageUtility.BuildHome = function(Window: { [string]: any })
         ScrollingDirection = Enum.ScrollingDirection.X,
         ScrollBarThickness = 0,
         ScrollBarImageTransparency = 1,
+        Visible = false,
     }, Page)
 
     InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Quick)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }, Window.Quick)
+
+    local Panel = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(30, 118),
+        Size = UDim2.fromOffset(216, 508),
+        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundTransparency = 0.12,
+    }, Page)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Panel)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Panel)
+    InstanceUtility.Text(Panel, "T A B S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(20, 16))
+
+    Window.Sidebar = InstanceUtility.Create("ScrollingFrame", {
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(8, 42),
+        Size = UDim2.fromOffset(200, 456),
+        CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollBarThickness = 0,
+        ScrollBarImageTransparency = 1,
+    }, Panel)
+
+    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Sidebar)
 
     PageUtility.BuildBanner(Window, Page)
 end
@@ -501,8 +525,8 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
     local Fonts = NightZSettings.Fonts
 
     local Banner = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(40, 278),
-        Size = UDim2.fromOffset(880, 196),
+        Position = UDim2.fromOffset(270, 262),
+        Size = UDim2.fromOffset(650, 196),
         BackgroundColor3 = NightZSettings.Surface,
         BackgroundTransparency = 0.25,
         ClipsDescendants = true,
@@ -1710,6 +1734,42 @@ TabUtility.AddCard = function(Window: { [string]: any }, Tab: { [string]: any },
     return Card
 end
 
+TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: any })
+    local Fonts = NightZSettings.Fonts
+
+    local Item = InstanceUtility.Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 42),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 1,
+        AutoButtonColor = false,
+        Text = "",
+        LayoutOrder = Tab.Index,
+    }, Window.Sidebar)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Item)
+
+    local Icon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(14, 12), Color3.fromRGB(150, 150, 158))
+    local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Medium, Color3.fromRGB(195, 195, 201), UDim2.fromOffset(44, 11))
+
+    Item.MouseEnter:Connect(function()
+        InstanceUtility.Tween(Item, 0.15, { BackgroundTransparency = 0.92 })
+        InstanceUtility.Tween(Icon, 0.15, { ImageColor3 = Color3.new(1, 1, 1) })
+        InstanceUtility.Tween(Name, 0.15, { TextColor3 = Color3.new(1, 1, 1) })
+    end)
+
+    Item.MouseLeave:Connect(function()
+        InstanceUtility.Tween(Item, 0.15, { BackgroundTransparency = 1 })
+        InstanceUtility.Tween(Icon, 0.15, { ImageColor3 = Color3.fromRGB(150, 150, 158) })
+        InstanceUtility.Tween(Name, 0.15, { TextColor3 = Color3.fromRGB(195, 195, 201) })
+    end)
+
+    Item.MouseButton1Click:Connect(function()
+        PageUtility.Show(Window, Tab.PageName)
+    end)
+
+    return Item
+end
+
 WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: any })
     local Fonts = NightZSettings.Fonts
     local Index = #Window.Tabs + 1
@@ -1783,6 +1843,7 @@ WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: a
     Window.TabByPage[PageName] = Tab
 
     TabUtility.AddCard(Window, Tab, Window.Quick, false)
+    TabUtility.AddSideItem(Window, Tab)
     TabUtility.AddCard(Window, Tab, Window.Grid, true)
 
     return Tab
