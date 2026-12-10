@@ -446,7 +446,7 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
     InstanceUtility.Tween(Window.GlowImage, 0.45, { GroupTransparency = Name == "Home" and 0.35 or 0.6 })
 
     for Key, Button in pairs(Window.NavButtons) do
-        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and NightZSettings.OnAccent or NightZSettings.Muted })
+        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and NightZSettings.White or NightZSettings.Muted })
     end
 
     WindowUtility.MovePill(Window, Section)
@@ -1619,7 +1619,7 @@ TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
     end
 
     for _, Other in ipairs(Tab.SubTabs) do
-        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = Other == SubTab and 0 or 0.9, BackgroundColor3 = Other == SubTab and NightZSettings.Accent or Color3.new(1, 1, 1), TextColor3 = Other == SubTab and NightZSettings.OnAccent or Color3.new(1, 1, 1) })
+        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = Other == SubTab and 0 or 0.9, BackgroundColor3 = Other == SubTab and Color3.fromRGB(56, 56, 62) or Color3.new(1, 1, 1), TextColor3 = Color3.new(1, 1, 1) })
     end
 end
 
@@ -2033,7 +2033,7 @@ WindowUtility.BuildToggle = function(Window: { [string]: any })
 
     Window.ToggleStroke = InstanceUtility.Create("UIStroke", {
         Color = NightZSettings.Accent,
-        Thickness = 2,
+        Thickness = 1.5,
         Transparency = 0.2,
     }, Button)
 
@@ -2103,7 +2103,7 @@ WindowUtility.MovePill = function(Window: { [string]: any }, Name: string)
 
     InstanceUtility.Tween(Window.NavPill, 0.55, {
         Position = UDim2.fromOffset((Button.AbsolutePosition.X - Window.NavList.AbsolutePosition.X) / s, 0),
-        Size = UDim2.fromOffset(Button.AbsoluteSize.X / s, 40),
+        Size = UDim2.fromOffset(Button.AbsoluteSize.X / s, 34),
     })
 end
 
@@ -2119,37 +2119,45 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
 
     InstanceUtility.Create("ImageLabel", {
         BackgroundTransparency = 1,
-        Size = UDim2.fromOffset(64, 64),
-        Position = UDim2.fromOffset(30, 26),
+        Size = UDim2.fromOffset(48, 48),
+        Position = UDim2.fromOffset(30, 28),
         Image = NightZSettings.Logo,
     }, Top)
 
-    InstanceUtility.Text(Top, Config.Title or "YIN HUB", 25, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(104, 32))
-    InstanceUtility.Text(Top, Config.SubTitle or "Z  S E R I E S", 12, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(106, 64))
+    InstanceUtility.Text(Top, Config.Title or "YIN HUB", 20, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(92, 31))
+    InstanceUtility.Text(Top, Config.SubTitle or "Z  S E R I E S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(93, 56))
+
+    InstanceUtility.Create("Frame", {
+        Position = UDim2.new(0, 30, 1, -1),
+        Size = UDim2.new(1, -60, 0, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.93,
+        BorderSizePixel = 0,
+    }, Top)
 
     local Nav = InstanceUtility.Create("Frame", {
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.88,
+        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundTransparency = 0,
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -40, 0, 30),
-        Size = UDim2.fromOffset(0, 52),
+        Position = UDim2.new(1, -40, 0, 31),
+        Size = UDim2.fromOffset(0, 42),
         AutomaticSize = Enum.AutomaticSize.X,
     }, Top)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Nav)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.78 }, Nav)
-    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, Nav)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Nav)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92 }, Nav)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, Nav)
 
     Window.NavPill = InstanceUtility.Create("Frame", {
-        Size = UDim2.fromOffset(0, 40),
-        BackgroundColor3 = NightZSettings.Accent,
+        Size = UDim2.fromOffset(0, 34),
+        BackgroundColor3 = Color3.fromRGB(56, 56, 62),
     }, Nav)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Window.NavPill)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Window.NavPill)
 
     Window.NavList = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
-        Size = UDim2.fromOffset(0, 40),
+        Size = UDim2.fromOffset(0, 34),
         AutomaticSize = Enum.AutomaticSize.X,
         ZIndex = 2,
     }, Nav)
@@ -2159,17 +2167,17 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     for Order, Name in ipairs({ "Home", "Page", "About" }) do
         local Button = InstanceUtility.Create("TextButton", {
             AutomaticSize = Enum.AutomaticSize.X,
-            Size = UDim2.fromOffset(0, 40),
+            Size = UDim2.fromOffset(0, 34),
             BackgroundTransparency = 1,
             AutoButtonColor = false,
             FontFace = Fonts.Bold,
             Text = Name,
-            TextSize = 18,
-            TextColor3 = Name == "Home" and NightZSettings.OnAccent or NightZSettings.Muted,
+            TextSize = 15,
+            TextColor3 = Name == "Home" and NightZSettings.White or NightZSettings.Muted,
             LayoutOrder = Order,
         }, Window.NavList)
 
-        InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, Button)
+        InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) }, Button)
 
         Button.MouseButton1Click:Connect(function()
             PageUtility.Show(Window, Name)
