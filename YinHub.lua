@@ -455,6 +455,8 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
         end
     end
 
+    InstanceUtility.Slide(Window.SidePanel, { Position = Name == "About" and UDim2.fromOffset(-260, 118) or UDim2.fromOffset(30, 118) })
+
     WindowUtility.MovePill(Window, Section)
 end
 
@@ -954,9 +956,73 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         Discord = "https://" .. Discord
     end
 
-    PageUtility.AddInfo(Window, Page, 398, "user", "C R E A T O R", Config.Creator or "Alya  ·  @SecretisAylaPH")
-    PageUtility.AddInfo(Window, Page, 480, "globe", "Y O U T U B E", "@SecretisAylaPH", YouTube)
-    PageUtility.AddInfo(Window, Page, 562, "message-circle", "D I S C O R D", (string.gsub(Discord, "^https?://", "")), Discord)
+    PageUtility.AddInfo(Window, Page, 408, "user", "C R E A T O R", Config.Creator or "Alya  ·  @SecretisAylaPH")
+    PageUtility.AddInfo(Window, Page, 494, "message-circle", "D I S C O R D", (string.gsub(Discord, "^https?://", "")), Discord)
+
+    -- big YouTube card on the left of the About page
+    local Channel = CardUtility.Create(Page, UDim2.fromOffset(456, 508), UDim2.fromOffset(30, 118))
+
+    local Avatar = InstanceUtility.Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 44),
+        Size = UDim2.fromOffset(104, 104),
+        BackgroundColor3 = Color3.fromRGB(34, 34, 37),
+        Image = NightZSettings.Logo,
+    }, Channel)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Avatar)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.8, Thickness = 1.5 }, Avatar)
+
+    local function Center(Text: string, Size: number, Font: Font, Color: Color3, y: number)
+        local Label = InstanceUtility.Text(Channel, Text, Size, Font, Color, UDim2.new(0.5, 0, 0, y))
+        Label.AnchorPoint = Vector2.new(0.5, 0)
+
+        return Label
+    end
+
+    Center("Y O U T U B E   C H A N N E L", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), 172)
+    Center(string.upper(Config.CreatorName or "Alya"), 36, Fonts.Heavy, NightZSettings.White, 194)
+    Center("@SecretisAylaPH", 16, Fonts.Medium, Color3.fromRGB(170, 170, 178), 244)
+
+    InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 290),
+        Size = UDim2.new(1, -56, 0, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.94,
+        BorderSizePixel = 0,
+    }, Channel)
+
+    local Blurb = Center("Scripts, tutorials and Yin Hub updates. Subscribe to support the project.", 14, Fonts.Medium, Color3.fromRGB(150, 150, 158), 312)
+    Blurb.AutomaticSize = Enum.AutomaticSize.Y
+    Blurb.Size = UDim2.fromOffset(360, 0)
+    Blurb.TextWrapped = true
+    Blurb.TextXAlignment = Enum.TextXAlignment.Center
+
+    local Visit = InstanceUtility.Create("TextButton", {
+        AnchorPoint = Vector2.new(0.5, 1),
+        Position = UDim2.new(0.5, 0, 1, -28),
+        Size = UDim2.new(1, -56, 0, 52),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        AutoButtonColor = false,
+        FontFace = Fonts.Heavy,
+        Text = "COPY CHANNEL LINK",
+        TextSize = 15,
+        TextColor3 = NightZSettings.OnAccent,
+    }, Channel)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Visit)
+
+    local CopyChannel = function()
+        local ok = pcall(function()
+            (setclipboard or toclipboard)(YouTube)
+        end)
+
+        WindowUtility.Notify(Window, { Title = "YouTube", Content = ok and "Channel link copied" or YouTube })
+    end
+
+    Visit.MouseButton1Click:Connect(CopyChannel)
+    Channel.MouseButton1Click:Connect(CopyChannel)
 end
 
 SectionUtility.GetColumns = function(Tab: { [string]: any })
