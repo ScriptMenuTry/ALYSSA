@@ -2735,6 +2735,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         Pose = CameraUtility.Copy(NightZSettings.Poses.Home),
         Goal = NightZSettings.Poses.Home,
         AddTab = WindowUtility.AddTab,
+        AddRawTab = WindowUtility.AddTab,
     }
 
     LanguageUtility.Window = Window
