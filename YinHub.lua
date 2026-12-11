@@ -2935,6 +2935,227 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         end)
     end
 
+    -- stats pill: avatar, ping, fps, players (black with white icons)
+    do
+        local Fonts = NightZSettings.Fonts
+        local White = Color3.new(1, 1, 1)
+
+        local Pill = InstanceUtility.Create("Frame", {
+            Name = "Stats",
+            Active = true,
+            Visible = false,
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -12, 0, 58),
+            Size = UDim2.fromOffset(0, 40),
+            AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+            BackgroundTransparency = 0.08,
+            ZIndex = 20,
+        }, Window.Gui)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Pill)
+        InstanceUtility.Create("UIStroke", { Color = White, Transparency = 0.88, Thickness = 1 }, Pill)
+        InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 16) }, Pill)
+        InstanceUtility.Create("UIListLayout", {
+            FillDirection = Enum.FillDirection.Horizontal,
+            VerticalAlignment = Enum.VerticalAlignment.Center,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Padding = UDim.new(0, 12),
+        }, Pill)
+
+        local Order = 0
+        local NextOrder = function()
+            Order += 1
+
+            return Order
+        end
+
+        -- avatar
+        local Avatar = InstanceUtility.Create("ImageLabel", {
+            Size = UDim2.fromOffset(26, 26),
+            BackgroundColor3 = Color3.fromRGB(34, 34, 37),
+            LayoutOrder = NextOrder(),
+            ZIndex = 21,
+        }, Pill)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Avatar)
+
+        task.spawn(function()
+            local ok, Image = pcall(Players.GetUserThumbnailAsync, Players, Players.LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+
+            if ok then
+                Avatar.Image = Image
+            end
+        end)
+
+        local AddItem = function(Draw: (Frame) -> (), Suffix: string)
+            local Item = InstanceUtility.Create("Frame", {
+                Size = UDim2.fromOffset(0, 40),
+                AutomaticSize = Enum.AutomaticSize.X,
+                BackgroundTransparency = 1,
+                LayoutOrder = NextOrder(),
+                ZIndex = 21,
+            }, Pill)
+
+            InstanceUtility.Create("UIListLayout", {
+                FillDirection = Enum.FillDirection.Horizontal,
+                VerticalAlignment = Enum.VerticalAlignment.Center,
+                SortOrder = Enum.SortOrder.LayoutOrder,
+                Padding = UDim.new(0, 7),
+            }, Item)
+
+            local Icon = InstanceUtility.Create("Frame", { Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 21 }, Item)
+            Draw(Icon)
+
+            local Value = InstanceUtility.Create("TextLabel", {
+                Size = UDim2.fromOffset(0, 40),
+                AutomaticSize = Enum.AutomaticSize.X,
+                BackgroundTransparency = 1,
+                FontFace = Fonts.Bold,
+                Text = "0",
+                TextSize = 14,
+                TextColor3 = White,
+                LayoutOrder = 2,
+                ZIndex = 21,
+            }, Item)
+
+            InstanceUtility.Create("TextLabel", {
+                Size = UDim2.fromOffset(0, 40),
+                AutomaticSize = Enum.AutomaticSize.X,
+                BackgroundTransparency = 1,
+                FontFace = Fonts.Medium,
+                Text = Suffix,
+                TextSize = 14,
+                TextColor3 = Color3.fromRGB(190, 190, 196),
+                LayoutOrder = 3,
+                ZIndex = 21,
+            }, Item)
+
+            return Value
+        end
+
+        local AddDivider = function()
+            InstanceUtility.Create("Frame", {
+                Size = UDim2.fromOffset(1, 18),
+                BackgroundColor3 = White,
+                BackgroundTransparency = 0.82,
+                BorderSizePixel = 0,
+                LayoutOrder = NextOrder(),
+                ZIndex = 21,
+            }, Pill)
+        end
+
+        -- white icons drawn from frames
+        local Ping = AddItem(function(Icon: Frame)
+            for Index = 1, 3 do
+                local Height = 4 + Index * 4
+                local Bar = InstanceUtility.Create("Frame", {
+                    AnchorPoint = Vector2.new(0, 1),
+                    Position = UDim2.fromOffset((Index - 1) * 6, 16),
+                    Size = UDim2.fromOffset(4, Height),
+                    BackgroundColor3 = White,
+                    BorderSizePixel = 0,
+                    ZIndex = 21,
+                }, Icon)
+
+                InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 2) }, Bar)
+            end
+        end, "ms")
+
+        AddDivider()
+
+        local Fps = AddItem(function(Icon: Frame)
+            local Ring = InstanceUtility.Create("Frame", { Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, ZIndex = 21 }, Icon)
+            InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Ring)
+            InstanceUtility.Create("UIStroke", { Color = White, Thickness = 2 }, Ring)
+
+            local Needle = InstanceUtility.Create("Frame", {
+                AnchorPoint = Vector2.new(0.5, 1),
+                Position = UDim2.fromOffset(8, 9),
+                Size = UDim2.fromOffset(2, 6),
+                BackgroundColor3 = White,
+                BorderSizePixel = 0,
+                Rotation = 40,
+                ZIndex = 21,
+            }, Icon)
+
+            InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Needle)
+        end, "fps")
+
+        AddDivider()
+
+        local Count = AddItem(function(Icon: Frame)
+            local Head = InstanceUtility.Create("Frame", {
+                Position = UDim2.fromOffset(4, 0),
+                Size = UDim2.fromOffset(8, 8),
+                BackgroundColor3 = White,
+                BorderSizePixel = 0,
+                ZIndex = 21,
+            }, Icon)
+
+            InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Head)
+
+            local Body = InstanceUtility.Create("Frame", {
+                Position = UDim2.fromOffset(1, 10),
+                Size = UDim2.fromOffset(14, 6),
+                BackgroundColor3 = White,
+                BorderSizePixel = 0,
+                ZIndex = 21,
+            }, Icon)
+
+            InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 4) }, Body)
+        end, "players")
+
+        -- drag the pill anywhere (so it never sits behind a notch or camera cutout)
+        local DragOrigin, DragStart
+
+        Pill.InputBegan:Connect(function(Input: InputObject)
+            if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+            DragOrigin = Input.Position
+            DragStart = Pill.Position
+        end)
+
+        table.insert(Window.Connections, UserInputService.InputChanged:Connect(function(Input: InputObject)
+            if not DragOrigin then return end
+            if Input.UserInputType ~= Enum.UserInputType.MouseMovement and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+            local Delta = Input.Position - DragOrigin
+
+            Pill.Position = UDim2.new(DragStart.X.Scale, DragStart.X.Offset + Delta.X, DragStart.Y.Scale, DragStart.Y.Offset + Delta.Y)
+        end))
+
+        table.insert(Window.Connections, UserInputService.InputEnded:Connect(function(Input: InputObject)
+            if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+            DragOrigin = nil
+        end))
+
+        -- Info tab toggle calls this
+        Window.SetStats = function(On: boolean)
+            Pill.Visible = On == true
+        end
+
+        local Frames, Elapsed = 0, 0
+
+        table.insert(Window.Connections, RunService.Heartbeat:Connect(function(dt: number)
+            Frames += 1
+            Elapsed += dt
+
+            if Elapsed < 0.5 then return end
+
+            if not Pill.Visible then Frames, Elapsed = 0, 0 return end
+
+            Fps.Text = tostring(math.floor(Frames / Elapsed + 0.5))
+            Frames, Elapsed = 0, 0
+
+            local Latency = math.floor(Players.LocalPlayer:GetNetworkPing() * 2000)
+            Ping.Text = tostring(Latency)
+            Count.Text = tostring(#Players:GetPlayers())
+        end))
+    end
+
+
     Window.Step = RunService.Heartbeat:Connect(function(dt: number)
         CameraUtility.Step(Window, dt)
     end)
