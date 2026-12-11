@@ -637,7 +637,7 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
 
     InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Chips)
 
-    for Order, Label in ipairs({ "SEA 1 - 3", "AUTO SAVE", "LITE MODE" }) do
+    for Order, Label in ipairs({ "SEA 1 - 3", "AUTO SAVE", "PREMIUM" }) do
         local Chip = InstanceUtility.Create("TextLabel", {
             AutomaticSize = Enum.AutomaticSize.X,
             Size = UDim2.fromOffset(0, 32),
@@ -824,12 +824,25 @@ PageUtility.BuildPage = function(Window: { [string]: any })
     SearchUtility.Build(Window, Page)
 end
 
-PageUtility.AddInfo = function(Parent: Instance, y: number, Icon: string, Label: string, Value: string)
-    local Card = CardUtility.Create(Parent, UDim2.fromOffset(362, 90), UDim2.fromOffset(558, y))
+PageUtility.AddInfo = function(Window: { [string]: any }, Parent: Instance, y: number, Icon: string, Label: string, Value: string, Link: string?)
+    local Card = CardUtility.Create(Parent, UDim2.fromOffset(362, 74), UDim2.fromOffset(558, y))
 
-    CardUtility.Tile(Card, Icon, UDim2.fromOffset(18, 20))
-    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(78, 22))
-    InstanceUtility.Text(Card, Value, 18, NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(78, 42))
+    CardUtility.Tile(Card, Icon, UDim2.fromOffset(16, 16))
+    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(70, 17))
+    InstanceUtility.Text(Card, Value, 17, NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(70, 37))
+
+    if Link then
+        local Hint = InstanceUtility.Text(Card, "COPY", 10, NightZSettings.Fonts.Bold, Color3.fromRGB(110, 110, 118), UDim2.new(1, -18, 0, 18))
+        Hint.AnchorPoint = Vector2.new(1, 0)
+
+        Card.MouseButton1Click:Connect(function()
+            local ok = pcall(function()
+                (setclipboard or toclipboard)(Link)
+            end)
+
+            WindowUtility.Notify(Window, { Title = Label:gsub(" ", ""), Content = ok and "Link copied" or Link })
+        end)
+    end
 
     return Card
 end
@@ -890,9 +903,12 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         task.spawn(FitOwner)
     end)
 
-    InstanceUtility.Text(Page, Config.About or "", 15, Fonts.Medium, Color3.fromRGB(170, 170, 178), UDim2.fromOffset(562, 226))
+    local AboutText = InstanceUtility.Text(Page, Config.About or "", 14, Fonts.Medium, Color3.fromRGB(170, 170, 178), UDim2.fromOffset(562, 222))
+    AboutText.AutomaticSize = Enum.AutomaticSize.Y
+    AboutText.Size = UDim2.fromOffset(350, 0)
+    AboutText.TextWrapped = true
 
-    local Card = CardUtility.Create(Page, UDim2.fromOffset(362, 128), UDim2.fromOffset(558, 270))
+    local Card = CardUtility.Create(Page, UDim2.fromOffset(362, 128), UDim2.fromOffset(558, 262))
 
     CardUtility.Tile(Card, "crown", UDim2.fromOffset(18, 20))
     InstanceUtility.Text(Card, "S U B S C R I P T I O N", 11, Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(78, 20))
@@ -932,8 +948,15 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Fill)
 
-    PageUtility.AddInfo(Page, 412, "message-circle", "D I S C O R D", Config.Discord or "")
-    PageUtility.AddInfo(Page, 516, "globe", "W E B S I T E", Config.Website or "")
+    local YouTube = Config.YouTube or "https://www.youtube.com/@SecretisAylaPH"
+    local Discord = Config.Discord or "https://discord.gg/gSx6uXSsqh"
+    if not string.find(Discord, "^https?://") then
+        Discord = "https://" .. Discord
+    end
+
+    PageUtility.AddInfo(Window, Page, 398, "user", "C R E A T O R", Config.Creator or "Alya  ·  @SecretisAylaPH")
+    PageUtility.AddInfo(Window, Page, 480, "globe", "Y O U T U B E", "@SecretisAylaPH", YouTube)
+    PageUtility.AddInfo(Window, Page, 562, "message-circle", "D I S C O R D", (string.gsub(Discord, "^https?://", "")), Discord)
 end
 
 SectionUtility.GetColumns = function(Tab: { [string]: any })
@@ -2474,8 +2497,8 @@ DeviceUtility.Apply = function(Window: { [string]: any }, Kind: string)
     end)
 
     DeviceUtility.Blur(Window, false)
-    Window.Lite = Kind == "Weak"
-    Window.Banner.Visible = Window.Lite
+    Window.Lite = true -- car removed: always use the clean banner
+    Window.Banner.Visible = true
     Window.Settled = nil
     Window.Queue = {}
 
@@ -2724,9 +2747,9 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     PageUtility.BuildAbout(Window, Config)
     WindowUtility.BuildTop(Window, Config)
 
-    local device = DeviceUtility.Read()
-    Window.Lite = device == "Weak"
-    Window.Banner.Visible = Window.Lite
+    local device = "Weak" -- car removed: skip the device question
+    Window.Lite = true
+    Window.Banner.Visible = true
 
     IntroUtility.Prepare(Window)
 
