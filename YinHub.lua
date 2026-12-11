@@ -2863,6 +2863,78 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     task.defer(DeviceUtility.Ask, Window, Config, device)
 
+    -- Dynamic Island banner: Window.Island(Text, Heading?) opens a black pill at the top centre
+    local IslandToken = 0
+
+    Window.Island = function(Text: string, Heading: string?)
+        pcall(function()
+            IslandToken += 1
+            local Token = IslandToken
+
+            local Old = Window.Gui:FindFirstChild("YinIsland")
+
+            if Old then Old:Destroy() end
+
+            local Fonts = NightZSettings.Fonts
+
+            local Island = InstanceUtility.Create("Frame", {
+                Name = "YinIsland",
+                AnchorPoint = Vector2.new(0.5, 0),
+                Position = UDim2.new(0.5, 0, 0, 6),
+                Size = UDim2.fromOffset(120, 34),
+                BackgroundColor3 = Color3.new(0, 0, 0),
+                ClipsDescendants = true,
+                ZIndex = 50,
+            }, Window.Gui)
+
+            InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 17) }, Island)
+            InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.85 }, Island)
+
+            InstanceUtility.Create("TextLabel", {
+                BackgroundTransparency = 1,
+                Position = UDim2.fromOffset(16, 7),
+                Size = UDim2.new(1, -32, 0, 14),
+                FontFace = Fonts.Bold,
+                Text = Heading or "YIN HUB  ·  ANNOUNCEMENT",
+                TextSize = 11,
+                TextColor3 = Color3.fromRGB(160, 160, 168),
+                TextXAlignment = Enum.TextXAlignment.Left,
+                ZIndex = 51,
+            }, Island)
+
+            InstanceUtility.Create("TextLabel", {
+                BackgroundTransparency = 1,
+                Position = UDim2.fromOffset(16, 23),
+                Size = UDim2.new(1, -32, 0, 22),
+                FontFace = Fonts.Bold,
+                Text = Text,
+                TextSize = 15,
+                TextColor3 = Color3.new(1, 1, 1),
+                TextWrapped = true,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                TextYAlignment = Enum.TextYAlignment.Top,
+                ZIndex = 51,
+            }, Island)
+
+            TweenService:Create(Island, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                Size = UDim2.fromOffset(380, 58),
+            }):Play()
+
+            task.delay(7, function()
+                if Token ~= IslandToken or not Island.Parent then return end
+
+                local Close = TweenService:Create(Island, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                    Size = UDim2.fromOffset(120, 34),
+                })
+
+                Close:Play()
+                Close.Completed:Wait()
+
+                if Token == IslandToken then Island:Destroy() end
+            end)
+        end)
+    end
+
     Window.Step = RunService.Heartbeat:Connect(function(dt: number)
         CameraUtility.Step(Window, dt)
     end)
