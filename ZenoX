@@ -5,11 +5,11 @@ local CoreGui: CoreGui = game:GetService("CoreGui")
 local HttpService: HttpService = game:GetService("HttpService")
 
 local NightZSettings = {
-    Logo = "rbxassetid://75770124126508",
+    Logo = "rbxassetid://127964995218281",
     Glow = "rbxassetid://127417757716538",
     Blue = Color3.fromRGB(28, 68, 190),
     Purple = Color3.fromRGB(122, 36, 176),
-    Topo = "rbxassetid://75770124126508",
+    Topo = "rbxassetid://127964995218281",
     Size = Vector2.new(960, 660),
     Accent = Color3.fromRGB(150, 80, 255),
     AccentDeep = Color3.fromRGB(40, 45, 130),
