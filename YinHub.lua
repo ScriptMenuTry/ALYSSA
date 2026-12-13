@@ -2276,17 +2276,13 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
     -- { centre x, centre y, width, height, rotation, brightness } back to front, dark to light
     local Layers = {
         { 1.05, -0.05, 1.30, 1.45, -18, 70 },
-        { 1.04, -0.04, 1.10, 1.22, -26, 105 },
-        { 1.03, -0.03, 0.92, 1.02, -14, 140 },
-        { 1.02, -0.02, 0.74, 0.82, -30, 175 },
-        { 1.01, -0.01, 0.56, 0.62, -20, 210 },
-        { 1.00, 0.00, 0.38, 0.42, -28, 245 },
+        { 1.03, -0.03, 0.95, 1.05, -26, 125 },
+        { 1.01, -0.01, 0.62, 0.70, -20, 185 },
+        { 1.00, 0.00, 0.34, 0.38, -28, 245 },
         { -0.05, 1.05, 1.25, 1.40, 16, 70 },
-        { -0.04, 1.04, 1.05, 1.18, 24, 105 },
-        { -0.03, 1.03, 0.88, 0.98, 12, 140 },
-        { -0.02, 1.02, 0.70, 0.78, 28, 175 },
-        { -0.01, 1.01, 0.52, 0.58, 18, 210 },
-        { 0.00, 1.00, 0.34, 0.38, 26, 245 },
+        { -0.03, 1.03, 0.90, 1.00, 24, 125 },
+        { -0.01, 1.01, 0.58, 0.64, 18, 185 },
+        { 0.00, 1.00, 0.32, 0.36, 26, 245 },
     }
 
     for Index, Layer in ipairs(Layers) do
@@ -2310,15 +2306,7 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
                 ColorSequenceKeypoint.new(0, Color3.fromRGB(Light, Light, Light)),
                 ColorSequenceKeypoint.new(1, Color3.fromRGB(Light * 0.12, Light * 0.12, Light * 0.12)),
             }),
-            Rotation = if Index <= 6 then 215 else 35,
-        }, Blob)
-
-        -- dark rim so each layer reads like cut paper
-        InstanceUtility.Create("UIStroke", {
-            Color = Color3.new(0, 0, 0),
-            Transparency = 0.45,
-            Thickness = 3,
-            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+            Rotation = if Index <= 4 then 215 else 35,
         }, Blob)
     end
 
@@ -2627,30 +2615,49 @@ WindowUtility.BuildStage = function(Window: { [string]: any })
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Window.Dim)
 end
 
+-- the dictionary for the picked language (English = none)
+LanguageUtility.Active = function(Window: { [string]: any })
+    if Window.Language == "Tiếng Việt" then return Window.Dictionary end
+
+    return Window.Translations and Window.Translations[Window.Language]
+end
+
 LanguageUtility.Translate = function(Window: { [string]: any }, Item: Instance)
     if not Item:IsA("TextLabel") and not Item:IsA("TextButton") then return end
 
+    local Dictionary = LanguageUtility.Active(Window)
     local english = Item:GetAttribute("En")
+
     if not english then
         english = Item.Text
-        if not (Window.Dictionary or {})[english] then return end
+
+        -- tag the text if any language knows it, so switching back and forth works
+        local Known = (Window.Dictionary or {})[english]
+
+        for _, Other in pairs(Window.Translations or {}) do
+            Known = Known or Other[english]
+        end
+
+        if not Known then return end
 
         Item:SetAttribute("En", english)
     end
 
-    local vietnamese = (Window.Dictionary or {})[english]
-    Item.Text = if Window.Language == "Tiếng Việt" and vietnamese then vietnamese else english
+    local translated = Dictionary and Dictionary[english]
+    Item.Text = translated or english
 end
 
 LanguageUtility.Say = function(Text: string)
     local Window = LanguageUtility.Window
-    if not Window or Window.Language ~= "Tiếng Việt" then return Text end
+    local Dictionary = Window and LanguageUtility.Active(Window)
+
+    if not Dictionary then return Text end
 
     local parts = {}
 
     for part in string.gmatch(Text, "[^,]+") do
         part = string.gsub(part, "^%s+", "")
-        table.insert(parts, (Window.Dictionary or {})[part] or part)
+        table.insert(parts, Dictionary[part] or part)
     end
 
     return table.concat(parts, ", ")
@@ -3273,7 +3280,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     end
 
     Window.LanguageHook = Window.Gui.DescendantAdded:Connect(function(Item: Instance)
-        if Window.Language ~= "Tiếng Việt" then return end
+        if not LanguageUtility.Active(Window) then return end
 
         task.defer(LanguageUtility.Translate, Window, Item)
     end)
