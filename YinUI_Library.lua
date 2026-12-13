@@ -320,8 +320,14 @@ local function MakeDraggable(handle, root, window)
             local nx = startPos.X.Offset + d.X
             local ny = startPos.Y.Offset + d.Y
             local w = root.AbsoluteSize.X
-            nx = math.clamp(nx, 80 - w, vp.X - 80)
-            ny = math.clamp(ny, 0, vp.Y - 48)
+            -- clamp bounds must account for the position's scale component
+            -- (root is centered with scale 0.5, not anchored at scale 0),
+            -- otherwise the window can end up dragged with its header
+            -- (the only drag handle) stuck off-screen and ungrabbable.
+            local baseX = startPos.X.Scale * vp.X
+            local baseY = startPos.Y.Scale * vp.Y
+            nx = math.clamp(nx, 80 - w - baseX, vp.X - 80 - baseX)
+            ny = math.clamp(ny, -baseY, vp.Y - 48 - baseY)
             root.Position = UDim2.new(startPos.X.Scale, nx, startPos.Y.Scale, ny)
         end
     end)
@@ -665,6 +671,31 @@ function Lib:CreateWindow(cfg)
     end
     root:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateLayout)
     Window.UpdateLayout = UpdateLayout
+
+    -- keep the window fully on-screen (e.g. after a phone rotates, the
+    -- keyboard opens/closes, or the window was dragged near an edge)
+    local function ClampToScreen()
+        if Window.Maximized then
+            return
+        end
+        local cam = workspace.CurrentCamera
+        local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+        local pos = root.Position
+        local w = root.AbsoluteSize.X
+        local baseX = pos.X.Scale * vp.X
+        local baseY = pos.Y.Scale * vp.Y
+        local nx = math.clamp(pos.X.Offset, 80 - w - baseX, vp.X - 80 - baseX)
+        local ny = math.clamp(pos.Y.Offset, -baseY, vp.Y - 48 - baseY)
+        if nx ~= pos.X.Offset or ny ~= pos.Y.Offset then
+            root.Position = UDim2.new(pos.X.Scale, nx, pos.Y.Scale, ny)
+        end
+    end
+    local cam0 = workspace.CurrentCamera
+    if cam0 then
+        Window.Conns[#Window.Conns + 1] = cam0:GetPropertyChangedSignal("ViewportSize"):Connect(ClampToScreen)
+    end
+    Window.ClampToScreen = ClampToScreen
+    task.defer(ClampToScreen)
 
     -- tabs -------------------------------------------------------------------------
     function Window:SelectTab(index)
