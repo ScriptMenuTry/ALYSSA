@@ -286,24 +286,31 @@ local function HoverFx(target, obj, normal, hover)
 end
 
 local function MakeDraggable(handle, root, window)
-    local dragging, dragStart, startPos = false, nil, nil
+    handle.Active = true
+    local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
     handle.InputBegan:Connect(function(input)
+        if window.Maximized then
+            return
+        end
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            if window.Maximized then
-                return
-            end
             dragging = true
+            dragInput = input
             dragStart = input.Position
             startPos = root.Position
-            input.Changed:Connect(function()
+            local endConn
+            endConn = input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
+                    if dragInput == input then
+                        dragging = false
+                        dragInput = nil
+                    end
+                    endConn:Disconnect()
                 end
             end)
         end
     end)
     window.Conns[#window.Conns + 1] = UserInputService.InputChanged:Connect(function(input)
-        if not dragging then
+        if not dragging or input ~= dragInput then
             return
         end
         if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
@@ -1570,7 +1577,7 @@ function Elements.AddSlider(self, idx, cfg)
         Fire(self.Callback, v)
         Fire(self.Changed, v)
     end
-    local dragging = false
+    local dragging, dragInput = false, nil
     local function fromX(x)
         local w = bar.AbsoluteSize.X
         if w <= 0 then
@@ -1582,19 +1589,21 @@ function Elements.AddSlider(self, idx, cfg)
     hit.InputBegan:Connect(function(input)
         if IsPointer(input) then
             dragging = true
+            dragInput = input
             Tw(knob, 0.1, { Size = UDim2.fromOffset(17, 17) })
             fromX(input.Position.X)
         end
     end)
     Track(window, UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        if dragging and input == dragInput and (input.UserInputType == Enum.UserInputType.MouseMovement
             or input.UserInputType == Enum.UserInputType.Touch) then
             fromX(input.Position.X)
         end
     end))
     Track(window, UserInputService.InputEnded:Connect(function(input)
-        if dragging and IsPointer(input) then
+        if dragging and input == dragInput and IsPointer(input) then
             dragging = false
+            dragInput = nil
             Tw(knob, 0.12, { Size = UDim2.fromOffset(14, 14) })
         end
     end))
