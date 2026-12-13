@@ -185,17 +185,31 @@ InstanceUtility.GetHost = function(NoGethui: boolean?)
     return Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
+-- black / white smooth gradient used on cards, sections and rows
+CardUtility.Gradient = function(Target: Instance, Light: number, Rotation: number)
+    return InstanceUtility.Create("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(Light, Light, Light + 6)),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(Light * 0.45, Light * 0.45, Light * 0.45 + 3)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 8, 9)),
+        }),
+        Rotation = Rotation,
+    }, Target)
+end
+
 CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     local Card = InstanceUtility.Create("TextButton", {
         Size = Size,
         Position = Position,
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 0,
         AutoButtonColor = false,
         Text = "",
     }, Parent)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Card)
+
+    local Fade = CardUtility.Gradient(Card, 70, 40)
 
     local Stroke = InstanceUtility.Create("UIStroke", {
         Color = Color3.new(1, 1, 1),
@@ -205,12 +219,12 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     }, Card)
 
     Card.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Card, 0.2, { BackgroundColor3 = Color3.fromRGB(38, 38, 42) })
+        InstanceUtility.Tween(Fade, 0.35, { Rotation = 75 })
         InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.78 })
     end)
 
     Card.MouseLeave:Connect(function()
-        InstanceUtility.Tween(Card, 0.2, { BackgroundColor3 = NightZSettings.Surface })
+        InstanceUtility.Tween(Fade, 0.35, { Rotation = 40 })
         InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.92 })
     end)
 
@@ -1060,12 +1074,13 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
     local Card = InstanceUtility.Create("Frame", {
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 0,
         LayoutOrder = Tab.SectionCount,
     }, Columns[(Tab.SectionCount - 1) % 2 + 1])
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Card)
+    CardUtility.Gradient(Card, 56, 55)
     InstanceUtility.Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, Card)
     InstanceUtility.Create("UIPadding", { PaddingBottom = UDim.new(0, 10) }, Card)
 
@@ -1129,13 +1144,14 @@ ControlUtility.Row = function(Tab: { [string]: any }, Name: string, Desc: string
 
     local Row = InstanceUtility.Create("TextButton", {
         Size = UDim2.new(1, 0, 0, h),
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = Tab.Compact and 1 or 0,
         AutoButtonColor = false,
         Text = "",
     }, Tab.Container)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Row)
+    CardUtility.Gradient(Row, 46, 20)
     InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = Tab.Compact and 1 or 0.93, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Row)
     InstanceUtility.Text(Row, Name, Tab.Compact and 14 or 16, Tab.Compact and NightZSettings.Fonts.Medium or NightZSettings.Fonts.Bold, Tab.Compact and Color3.fromRGB(205, 205, 210) or NightZSettings.White, UDim2.fromOffset(22, y)).Name = "Title"
 
@@ -2245,6 +2261,70 @@ WindowUtility.SetOpen = function(Window: { [string]: any }, Open: boolean)
     InstanceUtility.Tween(Window.ToggleStroke, 0.3, { Transparency = Open and 0.2 or 0.6 })
 end
 
+-- layered black / white paper-cut waves used as the window background
+WindowUtility.BuildWaves = function(Window: { [string]: any })
+    local Waves = InstanceUtility.Create("CanvasGroup", {
+        Name = "Waves",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        GroupTransparency = 1,
+        ZIndex = 1,
+    }, Window.Main)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Waves)
+
+    -- { centre x, centre y, width, height, rotation, brightness } back to front, dark to light
+    local Layers = {
+        { 1.05, -0.05, 1.30, 1.45, -18, 70 },
+        { 1.04, -0.04, 1.10, 1.22, -26, 105 },
+        { 1.03, -0.03, 0.92, 1.02, -14, 140 },
+        { 1.02, -0.02, 0.74, 0.82, -30, 175 },
+        { 1.01, -0.01, 0.56, 0.62, -20, 210 },
+        { 1.00, 0.00, 0.38, 0.42, -28, 245 },
+        { -0.05, 1.05, 1.25, 1.40, 16, 70 },
+        { -0.04, 1.04, 1.05, 1.18, 24, 105 },
+        { -0.03, 1.03, 0.88, 0.98, 12, 140 },
+        { -0.02, 1.02, 0.70, 0.78, 28, 175 },
+        { -0.01, 1.01, 0.52, 0.58, 18, 210 },
+        { 0.00, 1.00, 0.34, 0.38, 26, 245 },
+    }
+
+    for Index, Layer in ipairs(Layers) do
+        local Light = Layer[6]
+
+        local Blob = InstanceUtility.Create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(Layer[1], Layer[2]),
+            Size = UDim2.fromScale(Layer[3], Layer[4]),
+            Rotation = Layer[5],
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BorderSizePixel = 0,
+            ZIndex = 1,
+        }, Waves)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0.5, 0) }, Blob)
+
+        -- bright toward the corner, falling to black away from it
+        InstanceUtility.Create("UIGradient", {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(Light, Light, Light)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(Light * 0.12, Light * 0.12, Light * 0.12)),
+            }),
+            Rotation = if Index <= 6 then 215 else 35,
+        }, Blob)
+
+        -- dark rim so each layer reads like cut paper
+        InstanceUtility.Create("UIStroke", {
+            Color = Color3.new(0, 0, 0),
+            Transparency = 0.45,
+            Thickness = 3,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        }, Blob)
+    end
+
+    Window.Waves = Waves
+end
+
 WindowUtility.BuildToggle = function(Window: { [string]: any })
     local Button = InstanceUtility.Create("ImageButton", {
         Name = "Toggle",
@@ -2690,6 +2770,7 @@ IntroUtility.Prepare = function(Window: { [string]: any })
     Window.Ghost.TextTransparency = 1
     Window.GlowImage.GroupTransparency = 1
     Window.Topo.ImageTransparency = 1
+    Window.Waves.GroupTransparency = 1
 end
 
 IntroUtility.AddCover = function(Window: { [string]: any }, Sign: number)
@@ -2726,7 +2807,8 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = Color3.new(1, 1, 1) })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
-    InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 0.8 })
+    InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 1 })
+    InstanceUtility.Tween(Window.Waves, 1.2, { GroupTransparency = 0.42 })
 end
 
 IntroUtility.Play = function(Window: { [string]: any })
@@ -2847,6 +2929,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         ScaleType = Enum.ScaleType.Crop,
     }, Window.Main)
 
+    WindowUtility.BuildWaves(Window)
     WindowUtility.BuildStage(Window)
     Window.Layout = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 }, Window.Main)
 
@@ -2915,6 +2998,19 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                 TextYAlignment = Enum.TextYAlignment.Top,
                 ZIndex = 51,
             }, Island)
+
+            for _, Label in ipairs(Island:GetChildren()) do
+                if Label:IsA("TextLabel") then
+                    Label.TextColor3 = Color3.new(1, 1, 1)
+
+                    InstanceUtility.Create("UIGradient", {
+                        Color = ColorSequence.new({
+                            ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+                            ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 158)),
+                        }),
+                    }, Label)
+                end
+            end
 
             TweenService:Create(Island, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                 Size = UDim2.fromOffset(380, 58),
