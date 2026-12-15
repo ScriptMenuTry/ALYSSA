@@ -1,0 +1,1326 @@
+--[[
+	Yin Hub v2 - Hop Boss  (original code; no key system, no logging, no webhooks)
+
+	New in v2
+	  * Elite Hunter group (Urban / Deandre / Diablo)
+	  * Event detection: Full Moon, Near Full Moon, Mirage Island, Kitsune Island
+	  * Combat: Buso haki, skill cycling (Z/X/C/V), weapon-type equip
+	  * Movement: speed tween for short trips, boat travel for long sea trips
+	  * Join tab: join any server by Job ID with live status (Checking / Success / Failed)
+
+	Needs an executor with: writefile/readfile/isfile/isfolder/makefolder,
+	game:HttpGet, loadstring, request/http_request, VirtualInputManager,
+	and (optionally) queue_on_teleport.
+
+	Game specifics (boss names, remotes, moon texture ids) change with updates.
+	Everything that is a game-specific guess is marked "-- GAME:".
+]]
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualUser = game:GetService("VirtualUser")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local player = Players.LocalPlayer
+local httpRequest = request or http_request or (syn and syn.request)
+
+-- Finder backend (YOUR server, see finder/server.js). Set once by the script owner;
+-- it is not a user setting. Leave FINDER_URL empty to hop randomly instead.
+local FINDER_URL = "" -- e.g. "https://finder.yourdomain.com"
+local FINDER_KEY = "" -- same value as the FINDER_KEY env var on the server
+
+--------------------------------------------------------------------------
+-- Config
+--------------------------------------------------------------------------
+local CONFIG_DIR = "YinHub"
+local CONFIG_FILE = CONFIG_DIR .. "/" .. player.Name .. ".json"
+
+local Settings = {
+	Boss = "Dough King",
+	Tool = "Melee",          -- matched against Tool.ToolTip
+	AutoKill = false,
+	AutoHop = false,
+	UseSkills = false,
+	SkillKeys = { "Z", "X", "C", "V" },
+	FlySpeed = 300,
+	HoverHeight = 25,
+	HopCooldown = 8,
+	IgnoredMoons = 0,
+	IgnoredBosses = 0,
+	AutoExecute = false,
+
+	EventTarget = "Full Moon",
+	AutoEvent = false,
+
+	Language = "English",
+	Notifications = true,    -- master switch for all pop-ups
+	NotifyWatch = true,      -- while idle, alert if the selected boss/event is here
+}
+
+local function saveSettings()
+	pcall(function()
+		if not isfolder(CONFIG_DIR) then
+			makefolder(CONFIG_DIR)
+		end
+		writefile(CONFIG_FILE, HttpService:JSONEncode(Settings))
+	end)
+end
+
+local function loadSettings()
+	pcall(function()
+		if isfile(CONFIG_FILE) then
+			local data = HttpService:JSONDecode(readfile(CONFIG_FILE))
+			for key, value in pairs(data) do
+				if Settings[key] ~= nil and type(value) == type(Settings[key]) then
+					Settings[key] = value
+				end
+			end
+		end
+	end)
+end
+
+loadSettings()
+
+--------------------------------------------------------------------------
+-- Languages
+--------------------------------------------------------------------------
+local LanguageNames = { "English", "Tiếng Việt", "ไทย", "Português", "Filipino", "Bahasa Indonesia" }
+
+local LanguageCodes = {
+	["English"] = "en",
+	["Tiếng Việt"] = "vi",
+	["ไทย"] = "th",
+	["Português"] = "pt",
+	["Filipino"] = "fil",
+	["Bahasa Indonesia"] = "id",
+}
+
+local Strings = {}
+
+local function def(key, en, vi, th, pt, fil, id)
+	Strings[key] = { en = en, vi = vi, th = th, pt = pt, fil = fil, id = id }
+end
+
+-- Translate a key; extra arguments are passed to string.format (%s).
+-- Falls back to English, then to the key itself.
+local function T(key, ...)
+	local entry = Strings[key]
+	local text = entry and (entry[LanguageCodes[Settings.Language] or "en"] or entry.en) or key
+	if select("#", ...) > 0 then
+		local ok, formatted = pcall(string.format, text, ...)
+		return ok and formatted or text
+	end
+	return text
+end
+
+-- Tabs
+def("tab_boss", "Boss", "Boss", "บอส", "Chefe", "Boss", "Bos")
+def("tab_events", "Events", "Sự kiện", "อีเวนต์", "Eventos", "Mga Event", "Event")
+def("tab_islands", "Islands", "Đảo", "เกาะ", "Ilhas", "Mga Isla", "Pulau")
+def("tab_info", "Info", "Thông tin", "ข้อมูล", "Informações", "Impormasyon", "Info")
+def("tab_misc", "Misc", "Khác", "อื่นๆ", "Diversos", "Iba pa", "Lainnya")
+def("tab_config", "Config", "Cấu hình", "ตั้งค่า", "Configurações", "Config", "Pengaturan")
+def("info_user", "Roblox user", "Người dùng Roblox", "ผู้ใช้ Roblox", "Usuário Roblox", "Roblox user", "Pengguna Roblox")
+def("info_plan", "Plan", "Gói", "แพ็กเกจ", "Plano", "Plan", "Paket")
+def("info_game", "Game", "Trò chơi", "เกม", "Jogo", "Laro", "Game")
+
+-- Boss tab
+def("boss", "Boss", "Boss", "บอส", "Chefe", "Boss", "Bos")
+def("weapon", "Weapon type", "Loại vũ khí", "ประเภทอาวุธ", "Tipo de arma", "Uri ng sandata", "Jenis senjata")
+def("auto_kill", "Auto Kill Boss", "Tự động đánh boss", "ฆ่าบอสอัตโนมัติ", "Matar chefe automaticamente", "Auto Patayin ang Boss", "Bunuh bos otomatis")
+def("auto_hop", "Auto Hop (boss not found)", "Tự đổi server (không thấy boss)", "สลับเซิร์ฟเวอร์อัตโนมัติ (ไม่พบบอส)", "Trocar de servidor (chefe não encontrado)", "Auto Hop (walang boss)", "Pindah server otomatis (bos tidak ada)")
+def("use_skills", "Use skills (Z/X/C/V)", "Dùng kỹ năng (Z/X/C/V)", "ใช้สกิล (Z/X/C/V)", "Usar habilidades (Z/X/C/V)", "Gamitin ang skills (Z/X/C/V)", "Pakai skill (Z/X/C/V)")
+def("use_skills_desc", "Cycles skill keys while attacking", "Luân phiên các phím kỹ năng khi tấn công", "สลับกดปุ่มสกิลระหว่างโจมตี", "Alterna as teclas de habilidade ao atacar", "Paikot-ikot ang skill keys habang umaatake", "Bergantian menekan tombol skill saat menyerang")
+
+-- Events tab
+def("event", "Event", "Sự kiện", "อีเวนต์", "Evento", "Event", "Event")
+def("auto_event", "Auto Event", "Tự động sự kiện", "อีเวนต์อัตโนมัติ", "Evento automático", "Auto Event", "Event otomatis")
+def("auto_event_desc", "Hops until the event is found, then flies to it", "Đổi server đến khi thấy sự kiện rồi bay tới", "สลับเซิร์ฟเวอร์จนเจออีเวนต์ แล้วบินไปหา", "Troca de servidor até achar o evento e voa até ele", "Hop hanggang makita ang event, tapos lilipad doon", "Pindah server sampai event ketemu, lalu terbang ke sana")
+
+
+-- Islands tab
+def("island", "Island", "Đảo", "เกาะ", "Ilha", "Isla", "Pulau")
+def("refresh_islands", "Refresh island list", "Làm mới danh sách đảo", "รีเฟรชรายชื่อเกาะ", "Atualizar lista de ilhas", "I-refresh ang listahan ng isla", "Segarkan daftar pulau")
+def("fly_island", "Fly to island", "Bay tới đảo", "บินไปที่เกาะ", "Voar até a ilha", "Lumipad sa isla", "Terbang ke pulau")
+def("stop_moving", "Stop moving", "Dừng di chuyển", "หยุดเคลื่อนที่", "Parar movimento", "Itigil ang paggalaw", "Berhenti bergerak")
+
+-- Info / Misc
+def("plan_info", "Plan: %s", "Gói: %s", "แพ็กเกจ: %s", "Plano: %s", "Plan: %s", "Paket: %s")
+def("auto_exec", "Auto Execute after hop", "Tự chạy lại sau khi đổi server", "รันสคริปต์อัตโนมัติหลังย้ายเซิร์ฟเวอร์", "Executar automaticamente após trocar", "Auto Execute pagkatapos mag-hop", "Eksekusi otomatis setelah pindah server")
+def("auto_exec_desc", "Needs getgenv().YinHubLoader", "Cần đặt getgenv().YinHubLoader", "ต้องตั้งค่า getgenv().YinHubLoader", "Requer getgenv().YinHubLoader", "Kailangan ng getgenv().YinHubLoader", "Perlu getgenv().YinHubLoader")
+def("notifications", "Notifications", "Thông báo", "การแจ้งเตือน", "Notificações", "Mga Abiso", "Notifikasi")
+def("notifications_desc", "Pop-ups for boss found, boss down, hopping, errors", "Hiện thông báo khi thấy boss, boss chết, đổi server, lỗi", "แจ้งเตือนเมื่อเจอบอส บอสตาย สลับเซิร์ฟเวอร์ และข้อผิดพลาด", "Avisos de chefe encontrado, chefe derrotado, troca de servidor e erros", "Pop-up kapag may boss, namatay ang boss, nag-hop, o may error", "Pop-up saat bos ditemukan, bos mati, pindah server, dan error")
+def("watch_idle", "Watch while idle", "Theo dõi khi rảnh", "เฝ้าดูขณะไม่ได้ทำงาน", "Monitorar quando ocioso", "Bantayan habang idle", "Pantau saat diam")
+def("watch_idle_desc", "Alert if the selected boss/event is in this server", "Báo nếu boss/sự kiện đã chọn có trong server này", "แจ้งเตือนถ้าบอส/อีเวนต์ที่เลือกอยู่ในเซิร์ฟเวอร์นี้", "Avisa se o chefe/evento selecionado estiver neste servidor", "Mag-alerto kung nasa server na ito ang napiling boss/event", "Beri tahu jika bos/event terpilih ada di server ini")
+def("fly_speed", "Fly speed", "Tốc độ bay", "ความเร็วในการบิน", "Velocidade de voo", "Bilis ng lipad", "Kecepatan terbang")
+def("travel_1", "Travel Sea 1", "Đi tới Sea 1", "เดินทางไป Sea 1", "Viajar para o Sea 1", "Pumunta sa Sea 1", "Pergi ke Sea 1")
+def("travel_2", "Travel Sea 2", "Đi tới Sea 2", "เดินทางไป Sea 2", "Viajar para o Sea 2", "Pumunta sa Sea 2", "Pergi ke Sea 2")
+def("travel_3", "Travel Sea 3", "Đi tới Sea 3", "เดินทางไป Sea 3", "Viajar para o Sea 3", "Pumunta sa Sea 3", "Pergi ke Sea 3")
+def("hop_delay", "Hop delay (seconds)", "Thời gian chờ đổi server (giây)", "ดีเลย์การสลับเซิร์ฟเวอร์ (วินาที)", "Atraso do hop (segundos)", "Hop delay (segundo)", "Jeda pindah server (detik)")
+def("es_title", "Status", "Trạng thái", "สถานะ", "Status", "Katayuan", "Status")
+def("es_looking", "LOOKING %s %s%% of 100%%", "ĐANG TÌM %s %s%% / 100%%", "กำลังค้นหา %s %s%% จาก 100%%", "PROCURANDO %s %s%% de 100%%", "HINAHANAP %s %s%% ng 100%%", "MENCARI %s %s%% dari 100%%")
+def("es_ignore", "Ignore moon %s/4 (total %s)", "Bỏ qua trăng %s/4 (tổng %s)", "ข้ามพระจันทร์ %s/4 (รวม %s)", "Ignorar lua %s/4 (total %s)", "Laktawan ang buwan %s/4 (kabuuan %s)", "Abaikan bulan %s/4 (total %s)")
+def("es_found", "FOUND %s", "ĐÃ TÌM THẤY %s", "พบ %s แล้ว", "ENCONTRADO %s", "NAKITA %s", "DITEMUKAN %s")
+def("n_finder_hit", "Finder has %s - joining", "Finder có %s - đang vào", "Finder พบ %s - กำลังเข้า", "Finder achou %s - entrando", "May %s ang finder - sumasali", "Finder punya %s - bergabung")
+def("bs_ignore", "Servers skipped: %s", "Server đã bỏ qua: %s", "เซิร์ฟเวอร์ที่ข้าม: %s", "Servidores ignorados: %s", "Mga server na nilaktawan: %s", "Server dilewati: %s")
+def("bs_idle", "Auto Hop is off", "Auto Hop đang tắt", "Auto Hop ปิดอยู่", "Auto Hop desligado", "Naka-off ang Auto Hop", "Auto Hop mati")
+def("hop_now", "Hop server now", "Đổi server ngay", "สลับเซิร์ฟเวอร์ตอนนี้", "Trocar de servidor agora", "Mag-hop ng server ngayon", "Pindah server sekarang")
+def("unload", "Unload", "Gỡ script", "ยกเลิกการโหลด", "Descarregar", "I-unload", "Tutup skrip")
+-- Join tab
+def("tab_join", "Join", "Vào server", "เข้าร่วม", "Entrar", "Sumali", "Gabung")
+def("join_jobid", "Job ID", "Job ID", "Job ID", "Job ID", "Job ID", "Job ID")
+def("join_jobid_ph", "Paste the Job ID here", "Dán Job ID vào đây", "วาง Job ID ที่นี่", "Cole o Job ID aqui", "I-paste ang Job ID dito", "Tempel Job ID di sini")
+def("join_button", "Join Job ID", "Vào Job ID", "เข้า Job ID", "Entrar no Job ID", "Sumali sa Job ID", "Gabung Job ID")
+def("join_status", "Status", "Trạng thái", "สถานะ", "Status", "Katayuan", "Status")
+def("join_copy", "Copy current Job ID", "Sao chép Job ID hiện tại", "คัดลอก Job ID ปัจจุบัน", "Copiar Job ID atual", "Kopyahin ang kasalukuyang Job ID", "Salin Job ID saat ini")
+def("join_rejoin", "Rejoin this server", "Vào lại server này", "เข้าเซิร์ฟเวอร์นี้อีกครั้ง", "Reentrar neste servidor", "Sumali ulit sa server na ito", "Gabung ulang server ini")
+def("js_idle", "Waiting for a Job ID", "Đang chờ Job ID", "รอ Job ID", "Aguardando um Job ID", "Naghihintay ng Job ID", "Menunggu Job ID")
+def("js_checking", "Checking...", "Đang kiểm tra...", "กำลังตรวจสอบ...", "Verificando...", "Sinusuri...", "Memeriksa...")
+def("js_success", "Success - teleporting", "Thành công - đang dịch chuyển", "สำเร็จ - กำลังวาร์ป", "Sucesso - teleportando", "Tagumpay - nagte-teleport", "Berhasil - sedang teleport")
+def("js_success_known", "Success - teleporting (%s/%s players)", "Thành công - đang dịch chuyển (%s/%s người)", "สำเร็จ - กำลังวาร์ป (%s/%s ผู้เล่น)", "Sucesso - teleportando (%s/%s jogadores)", "Tagumpay - nagte-teleport (%s/%s manlalaro)", "Berhasil - sedang teleport (%s/%s pemain)")
+def("js_fail_full", "Failed: Players max (%s/%s)", "Thất bại: Server đầy (%s/%s)", "ล้มเหลว: ผู้เล่นเต็ม (%s/%s)", "Falhou: Jogadores no máximo (%s/%s)", "Nabigo: Puno na ang mga manlalaro (%s/%s)", "Gagal: Pemain penuh (%s/%s)")
+def("js_fail_full_unknown", "Failed: Players max (server full)", "Thất bại: Server đã đầy", "ล้มเหลว: ผู้เล่นเต็ม (เซิร์ฟเวอร์เต็ม)", "Falhou: Jogadores no máximo (servidor cheio)", "Nabigo: Puno na ang server", "Gagal: Pemain penuh (server penuh)")
+def("js_fail_invalid", "Failed: Invalid Job ID", "Thất bại: Job ID không hợp lệ", "ล้มเหลว: Job ID ไม่ถูกต้อง", "Falhou: Job ID inválido", "Nabigo: Hindi wastong Job ID", "Gagal: Job ID tidak valid")
+def("js_fail_same", "Failed: You are already in this server", "Thất bại: Bạn đang ở server này rồi", "ล้มเหลว: คุณอยู่ในเซิร์ฟเวอร์นี้อยู่แล้ว", "Falhou: Você já está neste servidor", "Nabigo: Nasa server na ito ka na", "Gagal: Anda sudah berada di server ini")
+def("js_fail_gone", "Failed: Server ended or not found", "Thất bại: Server đã đóng hoặc không tồn tại", "ล้มเหลว: เซิร์ฟเวอร์ปิดแล้วหรือไม่พบ", "Falhou: Servidor encerrado ou não encontrado", "Nabigo: Tapos na o hindi makita ang server", "Gagal: Server berakhir atau tidak ditemukan")
+def("js_fail_flood", "Failed: Too many requests, wait a moment", "Thất bại: Quá nhiều yêu cầu, hãy đợi một chút", "ล้มเหลว: คำขอมากเกินไป โปรดรอสักครู่", "Falhou: Muitas solicitações, aguarde um momento", "Nabigo: Masyadong maraming request, maghintay sandali", "Gagal: Terlalu banyak permintaan, tunggu sebentar")
+def("js_fail_error", "Failed: %s", "Thất bại: %s", "ล้มเหลว: %s", "Falhou: %s", "Nabigo: %s", "Gagal: %s")
+def("n_copied", "Job ID copied", "Đã sao chép Job ID", "คัดลอก Job ID แล้ว", "Job ID copiado", "Nakopya ang Job ID", "Job ID disalin")
+def("n_no_clipboard", "Your executor has no clipboard function", "Executor của bạn không hỗ trợ clipboard", "executor ของคุณไม่รองรับคลิปบอร์ด", "Seu executor não tem função de área de transferência", "Walang clipboard function ang executor mo", "Executor Anda tidak mendukung clipboard")
+def("language", "Language", "Ngôn ngữ", "ภาษา", "Idioma", "Wika", "Bahasa")
+
+-- Notifications
+def("n_boss_found", "Boss found", "Thấy boss", "พบบอส", "Chefe encontrado", "May boss", "Bos ditemukan")
+def("n_boss_found_text", "%s - engaging", "%s - đang tấn công", "%s - กำลังโจมตี", "%s - atacando", "%s - lalabanan", "%s - menyerang")
+def("n_boss_down", "Boss down", "Boss đã chết", "บอสล้ม", "Chefe derrotado", "Boss patay", "Bos kalah")
+def("n_boss_down_text", "%s is gone (defeated or despawned)", "%s đã biến mất (bị hạ hoặc biến mất)", "%s หายไปแล้ว (ถูกเอาชนะหรือหายไปเอง)", "%s sumiu (derrotado ou desapareceu)", "Wala na si %s (natalo o nawala)", "%s hilang (dikalahkan atau menghilang)")
+def("n_hopping", "Hopping", "Đang đổi server", "กำลังสลับเซิร์ฟเวอร์", "Trocando de servidor", "Nagha-hop", "Pindah server")
+def("n_looking", "Looking for %s", "Đang tìm %s", "กำลังค้นหา %s", "Procurando %s", "Hinahanap ang %s", "Mencari %s")
+def("n_event_in_server", "%s found in this server", "Thấy %s trong server này", "พบ %s ในเซิร์ฟเวอร์นี้", "%s encontrado neste servidor", "Nakita ang %s sa server na ito", "%s ditemukan di server ini")
+def("n_server_hop", "Server hop", "Đổi server", "สลับเซิร์ฟเวอร์", "Troca de servidor", "Server hop", "Pindah server")
+def("n_joining", "Joining %s", "Đang vào %s", "กำลังเข้า %s", "Entrando em %s", "Sumasali sa %s", "Masuk ke %s")
+def("n_no_servers", "No free servers found, retrying", "Không tìm thấy server trống, đang thử lại", "ไม่พบเซิร์ฟเวอร์ว่าง กำลังลองใหม่", "Nenhum servidor livre, tentando de novo", "Walang bakanteng server, susubukan ulit", "Tidak ada server kosong, mencoba lagi")
+def("n_tp_failed", "Teleport failed", "Dịch chuyển thất bại", "วาร์ปล้มเหลว", "Falha no teleporte", "Nabigo ang teleport", "Teleport gagal")
+def("n_boss_spawned", "Boss spawned", "Boss đã xuất hiện", "บอสเกิดแล้ว", "Chefe apareceu", "Lumitaw ang boss", "Bos muncul")
+def("n_in_server", "%s is in this server", "%s đang ở server này", "%s อยู่ในเซิร์ฟเวอร์นี้", "%s está neste servidor", "Nasa server na ito ang %s", "%s ada di server ini")
+def("n_event_found", "Event found", "Đã thấy sự kiện", "พบอีเวนต์", "Evento encontrado", "May event", "Event ditemukan")
+def("n_list_refreshed", "List refreshed", "Đã làm mới danh sách", "รีเฟรชรายชื่อแล้ว", "Lista atualizada", "Na-refresh ang listahan", "Daftar disegarkan")
+def("n_pick_island", "Pick an island first", "Hãy chọn đảo trước", "เลือกเกาะก่อน", "Escolha uma ilha primeiro", "Pumili muna ng isla", "Pilih pulau dulu")
+def("n_flying_to", "Flying to %s", "Đang bay tới %s", "กำลังบินไป %s", "Voando para %s", "Lumilipad papuntang %s", "Terbang ke %s")
+def("n_lang_set", "Language: %s", "Ngôn ngữ: %s", "ภาษา: %s", "Idioma: %s", "Wika: %s", "Bahasa: %s")
+
+--------------------------------------------------------------------------
+-- Game constants
+--------------------------------------------------------------------------
+local PLAN_LABEL = "Premium" -- cosmetic text only, nothing is gated behind it
+
+-- GAME: boss names as they appear in Workspace.Enemies; some may differ by update
+local Bosses = {
+	-- Sea 3
+	"Dough King", "Cake Prince", "Cake Queen", "rip_indra", "Soul Reaper", "Longma",
+	"Tyrant of the Skies", "Stone", "Island Empress", "Kilo Admiral",
+	"Captain Elephant", "Beautiful Pirate",
+	-- Sea 2
+	"Darkbeard", "Cursed Captain", "Diamond", "Jeremy", "Fajita", "Don Swan",
+	"Smoke Admiral", "Awakened Ice Admiral", "Tide Keeper", "Order",
+	-- Sea 1
+	"Saber Expert", "The Gorilla King", "Bobby", "Yeti", "Vice Admiral",
+	"Warden", "Chief Warden", "Swan", "Magma Admiral", "Thunder God",
+	-- group
+	"Elite",
+}
+
+local BossGroups = {
+	Elite = { "Urban", "Deandre", "Diablo" },                -- GAME:
+	rip_indra = { "rip_indra", "rip_indra True Form" },      -- GAME:
+}
+
+local Events = {
+	"Full Moon", "Near Full Moon", "Mirage Island", "Kitsune Island",
+	"Prehistoric Island", "Pirate Raid",
+}
+
+-- event name -> child name under Workspace.Map     -- GAME:
+local IslandNames = {
+	["Mirage Island"] = "MysticIsland",
+	["Kitsune Island"] = "KitsuneIsland",
+	["Prehistoric Island"] = "PrehistoricIsland",
+}
+
+local CASTLE = Vector3.new(-5541, 314, -2961) -- GAME: Castle on the Sea, pirate raid area
+
+local FULL_MOON_TEXTURE = "9709149431" -- GAME: moon sky texture ids, change with updates
+local NEAR_MOON_TEXTURE = "9709149052" -- GAME:
+local BOAT_RANGE = 2000                -- farther than this over water: use a boat
+local BOAT_SPEED = 330
+
+local function remote(...)
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local commF = remotes and remotes:FindFirstChild("CommF_")
+	if not commF then
+		return nil
+	end
+	local args = table.pack(...)
+	local ok, result = pcall(function()
+		return commF:InvokeServer(table.unpack(args, 1, args.n))
+	end)
+	return ok and result or nil
+end
+
+local UI -- set once WindUI has loaded
+
+local function notify(title, text, duration)
+	if not Settings.Notifications then
+		return
+	end
+	duration = duration or 5
+	if UI then
+		local ok = pcall(function()
+			UI:Notify({ Title = title, Content = text, Duration = duration, Icon = "bell" })
+		end)
+		if ok then
+			return
+		end
+	end
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {
+			Title = title, Text = text, Duration = duration,
+		})
+	end)
+end
+
+local lastNotified = {}
+
+-- Same notification at most once per `interval` seconds (stops spam in loops)
+local function notifyThrottled(key, interval, title, text)
+	if os.clock() - (lastNotified[key] or -math.huge) < interval then
+		return
+	end
+	lastNotified[key] = os.clock()
+	notify(title, text)
+end
+
+--------------------------------------------------------------------------
+-- Detection
+--------------------------------------------------------------------------
+local function isAlive(model)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0 and model:FindFirstChild("HumanoidRootPart") ~= nil
+end
+
+local function findBoss(selection)
+	local names = BossGroups[selection] or { selection }
+	local enemies = workspace:FindFirstChild("Enemies")
+	if not enemies then
+		return nil
+	end
+	for _, model in ipairs(enemies:GetChildren()) do
+		if model:IsA("Model") and table.find(names, model.Name) and isAlive(model) then
+			return model
+		end
+	end
+	return nil
+end
+
+local function findIsland(name)
+	local map = workspace:FindFirstChild("Map")
+	local childName = IslandNames[name]
+	return map and childName and map:FindFirstChild(childName) or nil
+end
+
+local function raidPresent()
+	local enemies = workspace:FindFirstChild("Enemies")
+	for _, model in ipairs(enemies and enemies:GetChildren() or {}) do
+		local root = model:IsA("Model") and model:FindFirstChild("HumanoidRootPart")
+		if root and isAlive(model) and (root.Position - CASTLE).Magnitude < 1000 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Returns a world position and a hover height for an event, if it is present.
+local function eventPosition(name)
+	if IslandNames[name] then
+		local island = findIsland(name)
+		if island then
+			return island:GetPivot().Position, 200
+		end
+	elseif name == "Pirate Raid" and raidPresent() then
+		return CASTLE, 40
+	end
+	return nil
+end
+
+local function moonState()
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if not sky then
+		return nil
+	end
+	local night = Lighting.ClockTime >= 18 or Lighting.ClockTime < 5
+	if string.find(sky.MoonTextureId, FULL_MOON_TEXTURE, 1, true) and night then
+		return "Full Moon"
+	end
+	if string.find(sky.MoonTextureId, NEAR_MOON_TEXTURE, 1, true) then
+		return "Near Full Moon"
+	end
+	return nil
+end
+
+local function eventPresent(name)
+	if name == "Full Moon" or name == "Near Full Moon" then
+		local state = moonState()
+		return state == name or (name == "Near Full Moon" and state == "Full Moon")
+	end
+	if name == "Pirate Raid" then
+		return raidPresent()
+	end
+	return findIsland(name) ~= nil
+end
+
+--------------------------------------------------------------------------
+-- Server hopping
+--------------------------------------------------------------------------
+-- Servers already visited. Saved to disk because the script restarts in every
+-- new server; without this it forgets where it has been and keeps re-joining
+-- the same few servers.
+local VISITED_FILE = CONFIG_DIR .. "/visited.json"
+local visitedList = {}
+local visited = {}
+
+pcall(function()
+	if isfile(VISITED_FILE) then
+		local data = HttpService:JSONDecode(readfile(VISITED_FILE))
+		if type(data) == "table" then
+			for _, id in ipairs(data) do
+				if type(id) == "string" then
+					table.insert(visitedList, id)
+					visited[id] = true
+				end
+			end
+		end
+	end
+end)
+
+local function markVisited(jobId)
+	if jobId == "" or visited[jobId] then
+		return
+	end
+	visited[jobId] = true
+	table.insert(visitedList, jobId)
+	while #visitedList > 200 do
+		visited[table.remove(visitedList, 1)] = nil
+	end
+	pcall(function()
+		if not isfolder(CONFIG_DIR) then
+			makefolder(CONFIG_DIR)
+		end
+		writefile(VISITED_FILE, HttpService:JSONEncode(visitedList))
+	end)
+end
+
+markVisited(game.JobId)
+
+--------------------------------------------------------------------------
+-- Finder client: every Yin Hub user reports the server they are in, and hops
+-- go straight to servers that were recently seen with the wanted boss/event.
+--------------------------------------------------------------------------
+local finderFailedAt = 0
+
+local function finderRequest(method, path, body)
+	if FINDER_URL == "" or not httpRequest then
+		return nil
+	end
+	if os.clock() - finderFailedAt < 30 then
+		return nil -- backend recently unreachable; don't stall hops
+	end
+	local ok, response = pcall(httpRequest, {
+		Url = FINDER_URL .. path,
+		Method = method,
+		Headers = { ["Content-Type"] = "application/json", ["X-Key"] = FINDER_KEY },
+		Body = body and HttpService:JSONEncode(body) or nil,
+	})
+	if not ok or type(response) ~= "table" or response.StatusCode ~= 200 then
+		finderFailedAt = os.clock()
+		return nil
+	end
+	local decoded, data = pcall(HttpService.JSONDecode, HttpService, response.Body)
+	return decoded and data or nil
+end
+
+-- Names of every wanted boss/event currently present in this server.
+local function scanServer()
+	local found = {}
+	for _, name in ipairs(Bosses) do
+		if name ~= "Elite" and findBoss(name) then
+			table.insert(found, name)
+		end
+	end
+	for _, name in ipairs(Events) do
+		if eventPresent(name) then
+			table.insert(found, name)
+		end
+	end
+	return found
+end
+
+local function teleportTo(jobId)
+	markVisited(jobId)
+	notify(T("n_server_hop"), T("n_joining", string.sub(jobId, 1, 8)))
+	return pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, jobId, player)
+end
+
+local function publicServers()
+	local found, cursor = {}, nil
+	for _ = 1, 5 do
+		local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&excludeFullGames=true&limit=100")
+			:format(game.PlaceId)
+		if cursor then
+			url ..= "&cursor=" .. cursor
+		end
+		local ok, body = pcall(function()
+			return game:HttpGet(url)
+		end)
+		if not ok then
+			break
+		end
+		local decoded, page = pcall(HttpService.JSONDecode, HttpService, body)
+		if not decoded or type(page.data) ~= "table" then
+			break
+		end
+		for _, server in ipairs(page.data) do
+			if not visited[server.id] and server.maxPlayers - server.playing >= 2 then
+				table.insert(found, server)
+			end
+		end
+		cursor = page.nextPageCursor
+		if not cursor then
+			break
+		end
+		task.wait(0.5)
+	end
+	return found
+end
+
+-- Hops to a random free public server of this place.
+-- query: boss or event name. Tries servers the finder has seen it in first.
+local function hop(query)
+	if query and FINDER_URL ~= "" then
+		local data = finderRequest("GET", ("/servers?placeId=%d&target=%s"):format(
+			game.PlaceId, HttpService:UrlEncode(query)))
+		if data and type(data.servers) == "table" then
+			for _, server in ipairs(data.servers) do
+				local free = (tonumber(server.maxPlayers) or 12) - (tonumber(server.players) or 0)
+				if server.jobId ~= game.JobId and not visited[server.jobId] and free >= 2 then
+					notifyThrottled("finderhit", 10, T("n_server_hop"), T("n_finder_hit", query))
+					return teleportTo(server.jobId)
+				end
+			end
+		end
+	end
+	local servers = publicServers()
+	if #servers == 0 then
+		notifyThrottled("noservers", 20, T("n_server_hop"), T("n_no_servers"))
+		return false
+	end
+	return teleportTo(servers[math.random(#servers)].id)
+end
+
+TeleportService.TeleportInitFailed:Connect(function(failedPlayer, _, message)
+	if failedPlayer == player then
+		notify(T("n_tp_failed"), tostring(message))
+	end
+end)
+
+player.OnTeleport:Connect(function(state)
+	if state == Enum.TeleportState.Started
+		and Settings.AutoExecute
+		and type(queue_on_teleport) == "function"
+		and type(getgenv().YinHubLoader) == "string"
+	then
+		queue_on_teleport(getgenv().YinHubLoader)
+	end
+end)
+
+--------------------------------------------------------------------------
+-- Movement
+--------------------------------------------------------------------------
+local activeTween
+local noclipOn = false
+
+RunService.Stepped:Connect(function()
+	if not noclipOn then
+		return
+	end
+	local character = player.Character
+	if character then
+		for _, part in ipairs(character:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.AssemblyLinearVelocity = Vector3.zero -- stops falling while hovering
+		end
+	end
+end)
+
+local function getRoot()
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function getHumanoid()
+	local character = player.Character
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function stopMoving()
+	if activeTween then
+		activeTween:Cancel()
+		activeTween = nil
+	end
+	noclipOn = false
+end
+
+local function flyTo(targetCFrame)
+	local root = getRoot()
+	if not root then
+		return
+	end
+	noclipOn = true
+	local distance = (root.Position - targetCFrame.Position).Magnitude
+	if distance < 5 then
+		root.CFrame = targetCFrame
+		return
+	end
+	if activeTween then
+		activeTween:Cancel()
+	end
+	activeTween = TweenService:Create(
+		root,
+		TweenInfo.new(distance / Settings.FlySpeed, Enum.EasingStyle.Linear),
+		{ CFrame = targetCFrame }
+	)
+	activeTween:Play()
+end
+
+-- Boat travel ----------------------------------------------------------
+local function findMyBoat()
+	local boats = workspace:FindFirstChild("Boats")
+	if not boats then
+		return nil
+	end
+	for _, boat in ipairs(boats:GetChildren()) do
+		local owner = boat:FindFirstChild("Owner")
+		if owner and owner.Value == player then
+			local seat = boat:FindFirstChildWhichIsA("VehicleSeat", true)
+			if seat then
+				return boat, seat
+			end
+		end
+	end
+end
+
+local function nearestDealer(from)
+	local best, bestDistance = nil, math.huge
+	for _, container in ipairs({ workspace:FindFirstChild("NPCs"), ReplicatedStorage:FindFirstChild("NPCs") }) do
+		for _, npc in ipairs(container and container:GetChildren() or {}) do
+			if npc.Name == "Boat Dealer" then
+				local position = npc:GetPivot().Position
+				if position.Y > -1000 and (position - from).Magnitude < bestDistance then
+					best, bestDistance = position, (position - from).Magnitude
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- Returns true once the boat is within 150 studs of target (or false if it still
+-- needs more steps, e.g. buying a boat). Call repeatedly from the main loop.
+local function sailStep(target, stillWanted)
+	local humanoid, root = getHumanoid(), getRoot()
+	if not humanoid or not root then
+		return false
+	end
+
+	local boat, seat = findMyBoat()
+	if not boat then
+		local dealer = nearestDealer(root.Position)
+		if not dealer then
+			return false
+		end
+		if (dealer - root.Position).Magnitude > 20 then
+			flyTo(CFrame.new(dealer + Vector3.new(0, 3, 0)))
+			return false
+		end
+		stopMoving()
+		remote("BuyBoat", "Dinghy") -- GAME: boat key
+		task.wait(1)
+		return false
+	end
+
+	if humanoid.SeatPart ~= seat then
+		if (seat.Position - root.Position).Magnitude > 15 then
+			flyTo(seat.CFrame * CFrame.new(0, 3, 0))
+			return false
+		end
+		stopMoving()
+		root.CFrame = seat.CFrame * CFrame.new(0, 2, 0)
+		pcall(seat.Sit, seat, humanoid)
+		task.wait(0.5)
+		return false
+	end
+
+	stopMoving()
+	local started = os.clock()
+	while stillWanted() and humanoid.SeatPart == seat and os.clock() - started < 120 do
+		local dt = task.wait()
+		local pivot = boat:GetPivot()
+		local flat = Vector3.new(target.X - pivot.Position.X, 0, target.Z - pivot.Position.Z)
+		if flat.Magnitude < 150 then
+			humanoid.Sit = false
+			return true
+		end
+		local nextPos = pivot.Position + flat.Unit * math.min(flat.Magnitude, BOAT_SPEED * dt)
+		boat:PivotTo(CFrame.lookAt(nextPos, Vector3.new(target.X, nextPos.Y, target.Z)))
+		seat.AssemblyLinearVelocity = Vector3.zero
+	end
+	return false
+end
+
+local function travelTo(targetCFrame, stillWanted)
+	local root = getRoot()
+	if not root then
+		return
+	end
+	local far = (root.Position - targetCFrame.Position).Magnitude > BOAT_RANGE
+	local overWater = root.Position.Y < 100 and targetCFrame.Position.Y < 100
+	if far and overWater then
+		sailStep(targetCFrame.Position, stillWanted)
+	else
+		flyTo(targetCFrame)
+	end
+end
+
+--------------------------------------------------------------------------
+-- Combat
+--------------------------------------------------------------------------
+local function equipTool()
+	local character = player.Character
+	local humanoid = getHumanoid()
+	if not character or not humanoid then
+		return nil
+	end
+	for _, item in ipairs(character:GetChildren()) do
+		if item:IsA("Tool") and item.ToolTip == Settings.Tool then
+			return item
+		end
+	end
+	for _, item in ipairs(player.Backpack:GetChildren()) do
+		if item:IsA("Tool") and item.ToolTip == Settings.Tool then
+			humanoid:EquipTool(item)
+			return item
+		end
+	end
+end
+
+local function tapKey(name)
+	local code = Enum.KeyCode[name]
+	if not code then
+		return
+	end
+	VirtualInputManager:SendKeyEvent(true, code, false, game)
+	task.wait(0.05)
+	VirtualInputManager:SendKeyEvent(false, code, false, game)
+end
+
+local skillIndex, lastSkill = 1, 0
+
+local function attack()
+	local tool = equipTool()
+	if tool then
+		pcall(tool.Activate, tool)
+	end
+	pcall(function()
+		VirtualUser:CaptureController()
+		VirtualUser:Button1Down(Vector2.new(0, 0))
+		VirtualUser:Button1Up(Vector2.new(0, 0))
+	end)
+
+	if Settings.UseSkills and tool and os.clock() - lastSkill > 1.2 then
+		lastSkill = os.clock()
+		local keys = Settings.SkillKeys
+		tapKey(keys[skillIndex])
+		skillIndex = skillIndex % #keys + 1
+	end
+end
+
+local function ensureBuso()
+	local character = player.Character
+	if character and not character:FindFirstChild("HasBuso") then
+		remote("Buso") -- GAME:
+	end
+end
+
+--------------------------------------------------------------------------
+-- Main loops
+--------------------------------------------------------------------------
+local running = true
+local lastHop, lastElite = os.clock(), 0
+
+-- A fresh server needs a few seconds before the sky, enemies and character
+-- exist. Judging "nothing here" earlier makes the script hop away from servers
+-- that actually have the event or boss.
+local JOIN_GRACE = 10
+local joinedAt = os.clock()
+
+local function worldReady()
+	local elapsed = os.clock() - joinedAt
+	if elapsed < JOIN_GRACE then
+		return false
+	end
+	if elapsed > JOIN_GRACE * 3 then
+		return true -- never wait forever
+	end
+	return game:IsLoaded()
+		and player.Character ~= nil
+		and workspace:FindFirstChild("Enemies") ~= nil
+		and Lighting:FindFirstChildOfClass("Sky") ~= nil
+end
+
+local function fightBoss(boss)
+	ensureBuso()
+	if Settings.Boss == "Elite" and os.clock() - lastElite > 30 then
+		lastElite = os.clock()
+		remote("EliteHunter") -- GAME: refreshes the Elite quest
+	end
+	travelTo(boss.HumanoidRootPart.CFrame * CFrame.new(0, Settings.HoverHeight, 0), function()
+		return Settings.AutoKill and boss.Parent ~= nil
+	end)
+	attack()
+end
+
+local fighting
+
+local function bossTick()
+	local boss = findBoss(Settings.Boss)
+	if boss then
+		if fighting ~= boss then
+			fighting = boss
+			notify(T("n_boss_found"), T("n_boss_found_text", boss.Name))
+		end
+		if Settings.IgnoredBosses ~= 0 then
+			Settings.IgnoredBosses = 0
+			saveSettings()
+		end
+		fightBoss(boss)
+	else
+		stopMoving()
+		if fighting then
+			notify(T("n_boss_down"), T("n_boss_down_text", fighting.Name))
+			fighting = nil
+		end
+		if Settings.AutoHop and worldReady() and os.clock() - lastHop > Settings.HopCooldown then
+			lastHop = os.clock()
+			Settings.IgnoredBosses = Settings.IgnoredBosses + 1
+			saveSettings()
+			notifyThrottled("hoplook", 20, T("n_hopping"), T("n_looking", Settings.Boss))
+			hop(Settings.Boss)
+		end
+	end
+end
+
+local notified = {}
+
+local function eventTick()
+	local target = Settings.EventTarget
+	if eventPresent(target) then
+		if not notified[game.JobId .. target] then
+			notified[game.JobId .. target] = true
+			Settings.IgnoredMoons = 0
+			saveSettings()
+			notify("Yin Hub", T("n_event_in_server", target))
+		end
+		local position, height = eventPosition(target)
+		if position then
+			travelTo(CFrame.new(position + Vector3.new(0, height, 0)), function()
+				return Settings.AutoEvent
+			end)
+		end
+	else
+		stopMoving()
+		if worldReady() and os.clock() - lastHop > Settings.HopCooldown then
+			lastHop = os.clock()
+			Settings.IgnoredMoons = Settings.IgnoredMoons + 1
+			saveSettings()
+			notifyThrottled("eventhop", 20, T("n_hopping"), T("n_looking", target))
+			hop(target)
+		end
+	end
+end
+
+task.spawn(function()
+	while running do
+		task.wait(0.1)
+		local ok, err = pcall(function()
+			if Settings.AutoKill then
+				bossTick()
+			elseif Settings.AutoEvent then
+				eventTick()
+			else
+				stopMoving()
+			end
+		end)
+		if not ok then
+			warn("[Yin Hub]", err)
+			task.wait(1)
+		end
+	end
+end)
+
+-- While nothing is running, alert if the selected boss/event is in this server
+task.spawn(function()
+	while running do
+		task.wait(5)
+		if Settings.NotifyWatch and not Settings.AutoKill and not Settings.AutoEvent then
+			if findBoss(Settings.Boss) then
+				notifyThrottled("watchboss" .. game.JobId .. Settings.Boss, 600,
+					T("n_boss_spawned"), T("n_in_server", Settings.Boss))
+			end
+			if eventPresent(Settings.EventTarget) then
+				notifyThrottled("watchevent" .. game.JobId .. Settings.EventTarget, 600,
+					T("n_event_found"), T("n_in_server", Settings.EventTarget))
+			end
+		end
+	end
+end)
+
+--------------------------------------------------------------------------
+-- UI (WindUI, official release)
+--------------------------------------------------------------------------
+local ok, WindUI = pcall(function()
+	return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+end)
+
+if not ok or not WindUI then
+	warn("[Yin Hub] Could not load WindUI; running headless with saved settings.")
+	return
+end
+
+UI = WindUI
+
+local Window
+
+--------------------------------------------------------------------------
+-- Join by Job ID
+--------------------------------------------------------------------------
+local JOB_ID_PATTERN = "^" .. string.rep("%x", 8) .. "%-" .. string.rep("%x", 4) .. "%-"
+	.. string.rep("%x", 4) .. "%-" .. string.rep("%x", 4) .. "%-" .. string.rep("%x", 12) .. "$"
+
+local jobInput = ""
+local joinState = { key = "js_idle", args = table.pack() }
+local joinParagraph
+local joinBusy = false
+local joinPending = false -- true while a teleport started from the Join tab may still fail
+
+local function joinStatusText(key, args)
+	local text = T(key, table.unpack(args, 1, args.n))
+	local color
+	if key == "js_checking" then
+		color = "255,200,0"
+	elseif string.sub(key, 1, 10) == "js_success" then
+		color = "3,252,23"
+	elseif string.sub(key, 1, 7) == "js_fail" then
+		color = "255,80,80"
+	end
+	if color then
+		return "<font color='rgb(" .. color .. ")'>" .. text .. "</font>"
+	end
+	return text
+end
+
+local function setJoinStatus(key, ...)
+	joinState = { key = key, args = table.pack(...) }
+	if joinParagraph then
+		pcall(function()
+			joinParagraph:SetDesc(joinStatusText(joinState.key, joinState.args))
+		end)
+	end
+	if key ~= "js_idle" and key ~= "js_checking" then
+		notify(T("tab_join"), T(key, ...))
+	end
+end
+
+-- Looks the server up in Roblox's public list (full servers included) so we can
+-- report "Players max" before trying. Private/reserved servers won't be listed;
+-- those are simply attempted.
+local function lookupServer(jobId)
+	local cursor
+	for _ = 1, 6 do
+		local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Desc&limit=100")
+			:format(game.PlaceId)
+		if cursor then
+			url ..= "&cursor=" .. cursor
+		end
+		local ok, body = pcall(function()
+			return game:HttpGet(url)
+		end)
+		if not ok then
+			return nil
+		end
+		local decoded, page = pcall(HttpService.JSONDecode, HttpService, body)
+		if not decoded or type(page) ~= "table" or type(page.data) ~= "table" then
+			return nil
+		end
+		for _, server in ipairs(page.data) do
+			if string.lower(tostring(server.id)) == jobId then
+				return server
+			end
+		end
+		cursor = page.nextPageCursor
+		if not cursor then
+			return nil
+		end
+		task.wait(0.4)
+	end
+	return nil
+end
+
+local function joinJob(rawId, allowSame)
+	if joinBusy then
+		return
+	end
+	local jobId = string.lower(string.match(rawId or "", "^%s*(.-)%s*$"))
+	if not string.match(jobId, JOB_ID_PATTERN) then
+		setJoinStatus("js_fail_invalid")
+		return
+	end
+	if jobId == string.lower(game.JobId) and not allowSame then
+		setJoinStatus("js_fail_same")
+		return
+	end
+
+	joinBusy = true
+	setJoinStatus("js_checking")
+
+	task.spawn(function()
+		local server = lookupServer(jobId)
+		local playing = server and tonumber(server.playing)
+		local maxPlayers = server and tonumber(server.maxPlayers)
+
+		if playing and maxPlayers and playing >= maxPlayers then
+			joinBusy = false
+			setJoinStatus("js_fail_full", playing, maxPlayers)
+			return
+		end
+
+		joinPending = true
+		task.delay(30, function()
+			joinPending = false
+		end)
+		markVisited(jobId)
+
+		local ok, err = pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, jobId, player)
+		joinBusy = false
+		if not ok then
+			joinPending = false
+			setJoinStatus("js_fail_error", tostring(err))
+		elseif playing and maxPlayers then
+			setJoinStatus("js_success_known", playing, maxPlayers)
+		else
+			setJoinStatus("js_success")
+		end
+	end)
+end
+
+-- Roblox reports teleport failures asynchronously; map them to a clear status.
+TeleportService.TeleportInitFailed:Connect(function(failedPlayer, result, message)
+	if failedPlayer ~= player or not joinPending then
+		return
+	end
+	joinPending = false
+	if result == Enum.TeleportResult.GameFull then
+		setJoinStatus("js_fail_full_unknown")
+	elseif result == Enum.TeleportResult.GameEnded or result == Enum.TeleportResult.GameNotFound then
+		setJoinStatus("js_fail_gone")
+	elseif result == Enum.TeleportResult.Flooded then
+		setJoinStatus("js_fail_flood")
+	else
+		setJoinStatus("js_fail_error", tostring(message))
+	end
+end)
+
+local gameName = game.Name
+local gameNameFetched = false
+
+-- Real experience name comes from MarketplaceService; fetch it without blocking the UI.
+local function fetchGameName(callback)
+	if gameNameFetched then
+		return
+	end
+	task.spawn(function()
+		local ok, info = pcall(function()
+			return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+		end)
+		if ok and type(info) == "table" and type(info.Name) == "string" then
+			gameName = info.Name
+			gameNameFetched = true
+			pcall(callback, gameName)
+		end
+	end)
+end
+
+-- Everything is built inside buildUI() so changing the language can destroy
+-- the window and build it again with the new strings.
+-- Report this server's contents every 30s (after the world has loaded)
+task.spawn(function()
+	while running do
+		if FINDER_URL ~= "" and worldReady() then
+			finderRequest("POST", "/report", {
+				placeId = game.PlaceId,
+				jobId = game.JobId,
+				players = #Players:GetPlayers(),
+				maxPlayers = Players.MaxPlayers,
+				found = scanServer(),
+			})
+		end
+		task.wait(30)
+	end
+end)
+
+local buildToken = 0
+local function buildUI()
+	buildToken = buildToken + 1
+	Window = WindUI:CreateWindow({
+		Title = "Yin Hub ( .gg/yinhub )",
+		Author = T("plan_info", PLAN_LABEL),
+		Folder = "YinHub",
+		Size = UDim2.fromOffset(520, 440),
+		Theme = "Dark",
+	})
+
+	local function toggle(tab, title, key, desc)
+		tab:Toggle({
+			Title = title,
+			Desc = desc,
+			Value = Settings[key],
+			Callback = function(value)
+				Settings[key] = value
+				saveSettings()
+			end,
+		})
+	end
+
+	local function dropdown(tab, title, key, values)
+		tab:Dropdown({
+			Title = title,
+			Values = values,
+			Value = Settings[key],
+			Callback = function(value)
+				Settings[key] = value
+				saveSettings()
+			end,
+		})
+	end
+
+	-- Boss ----------------------------------------------------------------
+	local Main = Window:Tab({ Title = T("tab_boss"), Icon = "swords" })
+	dropdown(Main, T("boss"), "Boss", Bosses)
+	dropdown(Main, T("weapon"), "Tool", { "Melee", "Sword", "Blox Fruit", "Gun" })
+	toggle(Main, T("auto_kill"), "AutoKill")
+	toggle(Main, T("auto_hop"), "AutoHop")
+	toggle(Main, T("use_skills"), "UseSkills", T("use_skills_desc"))
+	local bossStatus = Main:Paragraph({ Title = T("es_title"), Desc = "..." })
+	local bossBuild = buildToken
+	task.spawn(function()
+		while buildToken == bossBuild do
+			local target = Settings.Boss
+			local text
+			if findBoss(target) then
+				text = "<font color='rgb(3,252,23)'>" .. T("es_found", string.upper(target)) .. "</font>"
+			else
+				local pct = math.clamp(math.floor((os.clock() - lastHop) / math.max(Settings.HopCooldown, 1) * 100), 0, 100)
+				text = "<font color='rgb(255,200,0)'>" .. T("es_looking", string.upper(target), pct) .. "</font>\n"
+					.. T("bs_ignore", Settings.IgnoredBosses)
+				if not Settings.AutoHop then
+					text = text .. "\n" .. T("bs_idle")
+				end
+			end
+			pcall(function()
+				bossStatus:SetDesc(text)
+			end)
+			task.wait(1)
+		end
+	end)
+	Main:Button({
+		Title = T("hop_now"),
+		Callback = function()
+			task.spawn(function()
+				lastHop = os.clock()
+				hop(Settings.Boss)
+			end)
+		end,
+	})
+
+	-- Events --------------------------------------------------------------
+	local EventTab = Window:Tab({ Title = T("tab_events"), Icon = "moon" })
+	dropdown(EventTab, T("event"), "EventTarget", Events)
+	toggle(EventTab, T("auto_event"), "AutoEvent", T("auto_event_desc"))
+	local statusParagraph = EventTab:Paragraph({ Title = T("es_title"), Desc = "..." })
+	local myBuild = buildToken
+	task.spawn(function()
+		while buildToken == myBuild and statusParagraph do
+			local target = Settings.EventTarget
+			local text
+			if eventPresent(target) then
+				text = "<font color='rgb(3,252,23)'>" .. T("es_found", string.upper(target)) .. "</font>"
+			else
+				local pct = math.clamp(math.floor((os.clock() - lastHop) / math.max(Settings.HopCooldown, 1) * 100), 0, 100)
+				local ignored = Settings.IgnoredMoons
+				local shown = ignored > 0 and ((ignored - 1) % 4) + 1 or 0
+				text = "<font color='rgb(255,200,0)'>" .. T("es_looking", string.upper(target), pct) .. "</font>\n"
+					.. T("es_ignore", shown, ignored)
+			end
+			pcall(function()
+				statusParagraph:SetDesc(text)
+			end)
+			task.wait(1)
+		end
+	end)
+	EventTab:Button({
+		Title = T("hop_now"),
+		Callback = function()
+			task.spawn(function()
+				lastHop = os.clock()
+				hop(Settings.EventTarget)
+			end)
+		end,
+	})
+
+	-- Join ----------------------------------------------------------------
+	local JoinTab = Window:Tab({ Title = T("tab_join"), Icon = "log-in" })
+
+	JoinTab:Input({
+		Title = T("join_jobid"),
+		Value = jobInput,
+		Placeholder = T("join_jobid_ph"),
+		Callback = function(value)
+			jobInput = value
+		end,
+	})
+
+	JoinTab:Button({
+		Title = T("join_button"),
+		Callback = function()
+			joinJob(jobInput)
+		end,
+	})
+
+	joinParagraph = JoinTab:Paragraph({
+		Title = T("join_status"),
+		Desc = joinStatusText(joinState.key, joinState.args),
+	})
+
+	JoinTab:Button({
+		Title = T("join_copy"),
+		Callback = function()
+			local clip = setclipboard or toclipboard
+			if type(clip) == "function" and pcall(clip, game.JobId) then
+				notify(T("tab_join"), T("n_copied"))
+			else
+				notify(T("tab_join"), T("n_no_clipboard"))
+			end
+		end,
+	})
+
+	JoinTab:Button({
+		Title = T("join_rejoin"),
+		Callback = function()
+			joinJob(game.JobId, true)
+		end,
+	})
+
+	-- Config --------------------------------------------------------------
+	local Config = Window:Tab({ Title = T("tab_config"), Icon = "settings" })
+
+	Config:Dropdown({
+		Title = T("language"),
+		Values = LanguageNames,
+		Value = Settings.Language,
+		Callback = function(value)
+			if value == Settings.Language or not LanguageCodes[value] then
+				return
+			end
+			Settings.Language = value
+			saveSettings()
+			task.spawn(function()
+				task.wait(0.1)
+				if Window then
+					pcall(Window.Destroy, Window)
+				end
+				buildUI()
+				notify(T("language"), T("n_lang_set", value))
+			end)
+		end,
+	})
+
+	toggle(Config, T("notifications"), "Notifications", T("notifications_desc"))
+	toggle(Config, T("watch_idle"), "NotifyWatch", T("watch_idle_desc"))
+	toggle(Config, T("auto_exec"), "AutoExecute", T("auto_exec_desc"))
+
+	Config:Slider({
+		Title = T("fly_speed"),
+		Value = { Min = 100, Max = 400, Default = Settings.FlySpeed },
+		Callback = function(value)
+			Settings.FlySpeed = value
+			saveSettings()
+		end,
+	})
+
+	Config:Slider({
+		Title = T("hop_delay"),
+		Value = { Min = 3, Max = 60, Default = Settings.HopCooldown },
+		Callback = function(value)
+			Settings.HopCooldown = value
+			saveSettings()
+		end,
+	})
+
+	Config:Button({
+		Title = T("unload"),
+		Callback = function()
+			running = false
+			stopMoving()
+			buildToken = buildToken + 1
+			Window:Destroy()
+		end,
+	})
+
+	-- Info ----------------------------------------------------------------
+	local Info = Window:Tab({ Title = T("tab_info"), Icon = "info" })
+
+	local userText = player.Name
+	if player.DisplayName ~= player.Name then
+		userText = player.DisplayName .. " (@" .. player.Name .. ")"
+	end
+
+	Info:Paragraph({ Title = T("info_user"), Desc = userText })
+	Info:Paragraph({ Title = T("info_plan"), Desc = PLAN_LABEL })
+
+	local gameParagraph = Info:Paragraph({ Title = T("info_game"), Desc = gameName })
+	fetchGameName(function(name)
+		gameParagraph:SetDesc(name)
+	end)
+
+	Info:Paragraph({ Title = "YIN HUB OFFICIAL", Desc = ".gg/yinhub" })
+end
+
+buildUI()
