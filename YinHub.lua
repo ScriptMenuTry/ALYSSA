@@ -7,7 +7,7 @@ local InsertService: InsertService = game:GetService("InsertService")
 local HttpService: HttpService = game:GetService("HttpService")
 
 local NightZSettings = {
-    Logo = "rbxassetid://112912821686427",
+    Logo = "rbxassetid://101892906555526",
     Glow = "rbxassetid://127417757716538",
     Topo = "rbxassetid://112912821686427",
     DevicePath = "YinZ/Device.json",
@@ -545,7 +545,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Sidebar)
 
     -- right panel: quick info and Discord invite
-    local Link = Config.Discord or "https://discord.gg/gSx6uXSsqh"
+    local Link = Config.Discord or "https://discord.gg/sng3d3xYG"
     if not string.find(Link, "^https?://") then
         Link = "https://" .. Link
     end
@@ -965,7 +965,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Fill)
 
     local YouTube = Config.YouTube or "https://www.youtube.com/@SecretisAylaPH"
-    local Discord = Config.Discord or "https://discord.gg/gSx6uXSsqh"
+    local Discord = Config.Discord or "https://discord.gg/sng3d3xYG"
     if not string.find(Discord, "^https?://") then
         Discord = "https://" .. Discord
     end
@@ -1007,7 +1007,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         BorderSizePixel = 0,
     }, Channel)
 
-    local Blurb = Center("Scripts, tutorials and Yin Hub updates. Subscribe to support the project.", 14, Fonts.Medium, Color3.fromRGB(150, 150, 158), 312)
+    local Blurb = Center("Scripts, tutorials and Yinz Hub updates. Subscribe to support the project.", 14, Fonts.Medium, Color3.fromRGB(150, 150, 158), 312)
     Blurb.AutomaticSize = Enum.AutomaticSize.Y
     Blurb.Size = UDim2.fromOffset(360, 0)
     Blurb.TextWrapped = true
@@ -2461,7 +2461,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
         Image = NightZSettings.Logo,
     }, Top)
 
-    InstanceUtility.Text(Top, Config.Title or "YIN HUB", 20, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(92, 31))
+    InstanceUtility.Text(Top, Config.Title or "YINZ HUB", 20, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(92, 31))
     InstanceUtility.Text(Top, Config.SubTitle or "Z  S E R I E S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(93, 56))
 
     InstanceUtility.Create("Frame", {
@@ -2985,7 +2985,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                 Position = UDim2.fromOffset(16, 7),
                 Size = UDim2.new(1, -32, 0, 14),
                 FontFace = Fonts.Bold,
-                Text = Heading or "YIN HUB  ·  ANNOUNCEMENT",
+                Text = Heading or "YINZ HUB  ·  ANNOUNCEMENT",
                 TextSize = 11,
                 TextColor3 = Color3.fromRGB(160, 160, 168),
                 TextXAlignment = Enum.TextXAlignment.Left,
