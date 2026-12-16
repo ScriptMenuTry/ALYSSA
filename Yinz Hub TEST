@@ -92,9 +92,23 @@ local NightZSettings = {
         SelectedScale = 1.05,
         HoverScale = 1.02,
         ScaleTime = 0.3,
-        Item = 42,
-        Gap = 4,
-        Inset = 2,
+    },
+    -- centre column between the two tab strips (window is 960 wide)
+    Layout = {
+        CenterX = 196,
+        CenterW = 568,
+    },
+    -- curved tab strips: items sit on a circle of Radius, bulging toward the centre
+    Arc = {
+        Top = 118,
+        Height = 508,
+        Margin = 14,
+        PanelW = 170,
+        Width = 120,
+        Item = 48,
+        Gap = 8,
+        Inset = 12,
+        Radius = 760,
     },
     Looks = {
         { Prefix = "TailGlow", Color = Color3.fromRGB(255, 255, 255), Transparency = 0.8 },
@@ -505,37 +519,17 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
 
     TabUtility.MoveSideHighlight(Window, Name, false)
 
-    InstanceUtility.Slide(Window.SidePanel, { Position = Name == "About" and UDim2.fromOffset(-260, 118) or UDim2.fromOffset(30, 118) })
+    for _, Strip in ipairs(Window.Strips) do
+        InstanceUtility.Slide(Strip.Panel, { Position = Name == "About" and Strip.Away or Strip.Rest })
+    end
 
     WindowUtility.MovePill(Window, Section)
 end
 
 PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: any })
     local Page = PageUtility.Create(Window, "Home")
-    local Fonts = NightZSettings.Fonts
 
-    InstanceUtility.Text(Page, "W E L C O M E   T O", 12, Fonts.Bold, NightZSettings.Muted, UDim2.fromOffset(276, 122))
-
-    local Row = InstanceUtility.Create("Frame", {
-        BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(270, 140),
-        AutomaticSize = Enum.AutomaticSize.XY,
-    }, Page)
-
-    InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 16), SortOrder = Enum.SortOrder.LayoutOrder }, Row)
-    InstanceUtility.Text(Row, "YIN", 52, Fonts.Heavy, NightZSettings.White, UDim2.new()).LayoutOrder = 1
-    InstanceUtility.Text(Row, "Z", 52, Fonts.Heavy, NightZSettings.Accent, UDim2.new()).LayoutOrder = 2
-    InstanceUtility.Text(Row, "SERIES", 52, Fonts.Heavy, NightZSettings.White, UDim2.new()).LayoutOrder = 3
-
-    InstanceUtility.Create("Frame", {
-        Size = UDim2.fromOffset(40, 3),
-        Position = UDim2.fromOffset(276, 216),
-        BackgroundColor3 = NightZSettings.Accent,
-        BorderSizePixel = 0,
-    }, Page)
-
-    InstanceUtility.Text(Page, '<font color="#FFFFFF">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFFFFF">2026</font>', 15, Fonts.Bold, Color3.fromRGB(205, 205, 210), UDim2.fromOffset(328, 208))
-
+    -- hidden row kept so AddTab can still build its quick cards
     Window.Quick = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -552,124 +546,53 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Quick)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }, Window.Quick)
 
-    local Panel = InstanceUtility.Create("Frame", {
-        Name = "Sidebar",
-        Position = UDim2.fromOffset(30, 118),
-        Size = UDim2.fromOffset(216, 508),
-        BackgroundColor3 = NightZSettings.Surface,
-        BackgroundTransparency = 0.12,
-        ZIndex = 6,
-    }, Window.Main)
+    TabUtility.BuildStrips(Window)
 
-    Window.SidePanel = Panel
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Panel)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Panel)
-    InstanceUtility.Text(Panel, "T A B S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(20, 16))
-
-    local Rail = InstanceUtility.Create("Frame", {
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(8, 42),
-        Size = UDim2.fromOffset(200, 456),
-        ClipsDescendants = true,
-    }, Panel)
-
-    Window.SideHighlight = InstanceUtility.Create("Frame", {
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(4, NightZSettings.TabFx.Inset),
-        Size = UDim2.fromOffset(192, NightZSettings.TabFx.Item),
-    }, Rail)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Window.SideHighlight)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SideHighlight)
-
-    Window.Sidebar = InstanceUtility.Create("ScrollingFrame", {
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(8, 42),
-        Size = UDim2.fromOffset(200, 456),
-        CanvasSize = UDim2.new(),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollBarThickness = 0,
-        ScrollBarImageTransparency = 1,
-    }, Panel)
-
-    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, NightZSettings.TabFx.Gap), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Sidebar)
-    InstanceUtility.Create("UIPadding", {
-        PaddingLeft = UDim.new(0, 4),
-        PaddingRight = UDim.new(0, 4),
-        PaddingTop = UDim.new(0, NightZSettings.TabFx.Inset),
-        PaddingBottom = UDim.new(0, NightZSettings.TabFx.Inset),
-    }, Window.Sidebar)
-
-    Window.Sidebar:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-        if Window.SideShown then
-            TabUtility.MoveSideHighlight(Window, Window.Current, true)
-        end
-    end)
-
-    -- right panel: quick info and Discord invite
     local Link = Config.Discord or "https://discord.gg/sng3d3xYG"
     if not string.find(Link, "^https?://") then
         Link = "https://" .. Link
     end
 
-    local Info = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(714, 118),
-        Size = UDim2.fromOffset(216, 508),
-        BackgroundColor3 = NightZSettings.Surface,
-        BackgroundTransparency = 0.12,
-    }, Page)
+    PageUtility.BuildBanner(Window, Page)
+    PageUtility.BuildDiscord(Window, Page, Link)
+end
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Info)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Info)
-    InstanceUtility.Text(Info, "I N F O", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(20, 16))
+-- bottom centre pill: tap to copy the invite link
+PageUtility.BuildDiscord = function(Window: { [string]: any }, Page: Instance, Link: string)
+    local Fonts = NightZSettings.Fonts
 
-    for Order, Row in ipairs({
-        { "GAME", "Blox Fruits" },
-        { "SEAS", "1  ·  2  ·  3" },
-        { "PLAN", "Premium" },
-        { "STATUS", "Active" },
-    }) do
-        local y = 46 + (Order - 1) * 56
-
-        InstanceUtility.Text(Info, Row[1], 11, Fonts.Bold, Color3.fromRGB(125, 125, 133), UDim2.fromOffset(20, y))
-        InstanceUtility.Text(Info, Row[2], 16, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(20, y + 17))
-
-        InstanceUtility.Create("Frame", {
-            Position = UDim2.fromOffset(20, y + 46),
-            Size = UDim2.new(1, -40, 0, 1),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0.94,
-            BorderSizePixel = 0,
-        }, Info)
-    end
-
-    local Discord = InstanceUtility.Create("TextButton", {
-        Position = UDim2.new(0, 14, 1, -82),
-        Size = UDim2.new(1, -28, 0, 68),
+    local Pill = InstanceUtility.Create("TextButton", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 536),
+        Size = UDim2.fromOffset(300, 56),
         BackgroundColor3 = Color3.new(1, 1, 1),
         AutoButtonColor = false,
         Text = "",
-    }, Info)
+    }, Page)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Discord)
-    InstanceUtility.Text(Discord, "JOIN DISCORD", 15, Fonts.Heavy, NightZSettings.OnAccent, UDim2.fromOffset(16, 14))
-    InstanceUtility.Text(Discord, "Tap to copy invite", 11, Fonts.Medium, Color3.fromRGB(80, 80, 88), UDim2.fromOffset(16, 38))
-    InstanceUtility.Icon(Discord, "message-circle", 24, UDim2.new(1, -42, 0.5, -12), NightZSettings.OnAccent)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Pill)
+    InstanceUtility.Text(Pill, "DISCORD", 16, Fonts.Heavy, NightZSettings.OnAccent, UDim2.fromOffset(28, 10))
+    InstanceUtility.Text(Pill, "Tap to copy invite", 11, Fonts.Medium, Color3.fromRGB(80, 80, 88), UDim2.fromOffset(28, 31))
 
-    Discord.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = Color3.fromRGB(220, 220, 226) })
+    local Tile = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -10, 0.5, 0),
+        Size = UDim2.fromOffset(36, 36),
+        BackgroundColor3 = NightZSettings.OnAccent,
+    }, Pill)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Tile)
+    InstanceUtility.Icon(Tile, "message-circle", 20, UDim2.fromOffset(8, 8), NightZSettings.White)
+
+    Pill.MouseEnter:Connect(function()
+        InstanceUtility.Tween(Pill, 0.15, { BackgroundColor3 = Color3.fromRGB(220, 220, 226) })
     end)
 
-    Discord.MouseLeave:Connect(function()
-        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = Color3.new(1, 1, 1) })
+    Pill.MouseLeave:Connect(function()
+        InstanceUtility.Tween(Pill, 0.15, { BackgroundColor3 = Color3.new(1, 1, 1) })
     end)
 
-    Discord.MouseButton1Click:Connect(function()
+    Pill.MouseButton1Click:Connect(function()
         local ok = pcall(function()
             (setclipboard or toclipboard)(Link)
         end)
@@ -677,24 +600,32 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         WindowUtility.Notify(Window, { Title = "Discord", Content = ok and "Invite link copied" or Link })
     end)
 
-    PageUtility.BuildBanner(Window, Page)
+    Window.DiscordPill = Pill
 end
 
+-- centre welcome card (Window.Banner keeps the old name so the device/intro code still works)
 PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
     local Fonts = NightZSettings.Fonts
+    local Me = Players.LocalPlayer
+    local Who = Me and Me.DisplayName or "friend"
 
-    local Banner = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(266, 262),
-        Size = UDim2.fromOffset(436, 196),
+    if #Who > 18 then
+        Who = string.sub(Who, 1, 16) .. "..."
+    end
+
+    local Card = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 124),
+        Size = UDim2.fromOffset(340, 360),
         BackgroundColor3 = NightZSettings.Surface,
         BackgroundTransparency = 0.25,
         ClipsDescendants = true,
         Visible = false,
     }, Page)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 30) }, Banner)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 26) }, Card)
 
-    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Banner)
+    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Card)
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new(NightZSettings.Accent),
         Rotation = 20,
@@ -705,39 +636,49 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
         }),
     }, Stroke)
 
-    local Glyph = InstanceUtility.Text(Banner, "Z", 300, Fonts.Heavy, NightZSettings.Accent, UDim2.fromOffset(640, -70))
-    Glyph.TextTransparency = 0.86
+    local Center = function(Text: string, Size: number, Font: Font, Color: Color3, y: number)
+        local Label = InstanceUtility.Text(Card, Text, Size, Font, Color, UDim2.new(0.5, 0, 0, y))
+        Label.AnchorPoint = Vector2.new(0.5, 0)
 
-    InstanceUtility.Text(Banner, "B L O X   F R U I T S", 12, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(34, 30))
-    InstanceUtility.Text(Banner, "Everything. One Hub.", 38, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(32, 50))
-    InstanceUtility.Text(Banner, "Farm  ·  Raid  ·  Sea Events  ·  Race V4  ·  Fruits", 15, Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(34, 100))
-
-    local Chips = InstanceUtility.Create("Frame", {
-        BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(32, 134),
-        AutomaticSize = Enum.AutomaticSize.XY,
-    }, Banner)
-
-    InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Chips)
-
-    for Order, Label in ipairs({ "SEA 1 - 3", "AUTO SAVE", "PREMIUM" }) do
-        local Chip = InstanceUtility.Create("TextLabel", {
-            AutomaticSize = Enum.AutomaticSize.X,
-            Size = UDim2.fromOffset(0, 32),
-            BackgroundColor3 = if Order == 3 then NightZSettings.Accent else Color3.new(1, 1, 1),
-            BackgroundTransparency = if Order == 3 then 0.15 else 0.92,
-            FontFace = Fonts.Bold,
-            Text = Label,
-            TextSize = 12,
-            TextColor3 = if Order == 3 then NightZSettings.OnAccent else NightZSettings.White,
-            LayoutOrder = Order,
-        }, Chips)
-
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Chip)
-        InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, Chip)
+        return Label
     end
 
-    Window.Banner = Banner
+    InstanceUtility.Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 24),
+        Size = UDim2.fromOffset(60, 60),
+        BackgroundTransparency = 1,
+        Image = NightZSettings.Logo,
+    }, Card)
+
+    Center("W E L C O M E   T O", 11, Fonts.Bold, NightZSettings.Muted, 98)
+    Center("YINZ", 54, Fonts.Heavy, NightZSettings.White, 112)
+    Center("what up, " .. Who, 17, Fonts.Medium, Color3.fromRGB(205, 205, 210), 178)
+
+    InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 214),
+        Size = UDim2.fromOffset(40, 3),
+        BackgroundColor3 = NightZSettings.Accent,
+        BorderSizePixel = 0,
+    }, Card)
+
+    Center('<font color="#FFFFFF">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFFFFF">2026</font>', 12, Fonts.Bold, Color3.fromRGB(205, 205, 210), 226)
+
+    for Order, Row in ipairs({
+        { "GAME", "Blox Fruits" },
+        { "SEAS", "1  ·  2  ·  3" },
+        { "PLAN", "Premium" },
+        { "STATUS", "Active" },
+    }) do
+        local x = 30 + ((Order - 1) % 2) * 156
+        local y = 266 + math.floor((Order - 1) / 2) * 46
+
+        InstanceUtility.Text(Card, Row[1], 10, Fonts.Bold, Color3.fromRGB(125, 125, 133), UDim2.fromOffset(x, y))
+        InstanceUtility.Text(Card, Row[2], 15, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(x, y + 15))
+    end
+
+    Window.Banner = Card
 end
 
 SearchUtility.GetPath = function(Holder: { [string]: any })
@@ -844,8 +785,8 @@ end
 
 SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
     Window.SearchBox = InstanceUtility.Create("TextBox", {
-        Position = UDim2.fromOffset(590, 152),
-        Size = UDim2.fromOffset(340, 40),
+        Position = UDim2.fromOffset(NightZSettings.Layout.CenterX + NightZSettings.Layout.CenterW - 304, 152),
+        Size = UDim2.fromOffset(300, 40),
         BackgroundColor3 = NightZSettings.Surface,
         BackgroundTransparency = 0,
         FontFace = NightZSettings.Fonts.Medium,
@@ -866,8 +807,8 @@ SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
     Window.Results = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(262, 216),
-        Size = UDim2.fromOffset(668, 420),
+        Position = UDim2.fromOffset(NightZSettings.Layout.CenterX, 216),
+        Size = UDim2.fromOffset(NightZSettings.Layout.CenterW, 420),
         CanvasSize = UDim2.new(),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ScrollBarThickness = 2,
@@ -887,21 +828,21 @@ PageUtility.BuildPage = function(Window: { [string]: any })
     local Page = PageUtility.Create(Window, "Page")
     local Fonts = NightZSettings.Fonts
 
-    InstanceUtility.Text(Page, "A L L   T A B S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(272, 132))
-    InstanceUtility.Text(Page, "Page", 32, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(270, 150))
+    InstanceUtility.Text(Page, "A L L   T A B S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(NightZSettings.Layout.CenterX + 4, 132))
+    InstanceUtility.Text(Page, "Page", 32, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(NightZSettings.Layout.CenterX + 2, 150))
 
     Window.Grid = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(262, 216),
-        Size = UDim2.fromOffset(668, 420),
+        Position = UDim2.fromOffset(NightZSettings.Layout.CenterX, 216),
+        Size = UDim2.fromOffset(NightZSettings.Layout.CenterW, 420),
         CanvasSize = UDim2.new(),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ScrollBarThickness = 0,
         ScrollBarImageTransparency = 1,
     }, Page)
 
-    InstanceUtility.Create("UIGridLayout", { CellSize = UDim2.fromOffset(322, 84), CellPadding = UDim2.fromOffset(14, 12), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Grid)
+    InstanceUtility.Create("UIGridLayout", { CellSize = UDim2.fromOffset(274, 84), CellPadding = UDim2.fromOffset(14, 12), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Grid)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 12) }, Window.Grid)
 
     SearchUtility.Build(Window, Page)
@@ -1908,30 +1849,110 @@ TabUtility.MovePillHighlight = function(Tab: { [string]: any }, Snap: boolean)
     end
 end
 
-TabUtility.MoveSideHighlight = function(Window: { [string]: any }, Name: string, Snap: boolean)
-    local Fx = NightZSettings.TabFx
-    local High = Window.SideHighlight
-    local Tab = Window.TabByPage[Name]
+TabUtility.BuildStrips = function(Window: { [string]: any })
+    local Arc = NightZSettings.Arc
+    local Wide = NightZSettings.Size.X
 
-    if not High then return end
+    Window.Strips = {}
 
-    local Stroke = High:FindFirstChildOfClass("UIStroke")
+    for _, Side in ipairs({
+        { Name = "SideLeft", Sign = 1, Rest = UDim2.fromOffset(Arc.Margin, Arc.Top), Away = UDim2.fromOffset(-Arc.PanelW - 80, Arc.Top) },
+        { Name = "SideRight", Sign = -1, Rest = UDim2.fromOffset(Wide - Arc.Margin - Arc.PanelW, Arc.Top), Away = UDim2.fromOffset(Wide + 80, Arc.Top) },
+    }) do
+        local Panel = InstanceUtility.Create("Frame", {
+            Name = Side.Name,
+            Position = Side.Rest,
+            Size = UDim2.fromOffset(Arc.PanelW, Arc.Height),
+            BackgroundTransparency = 1,
+            ZIndex = 6,
+        }, Window.Main)
 
-    if not Tab then
-        Window.SideShown = false
-        InstanceUtility.Tween(High, Fx.FadeOut, { BackgroundTransparency = 1 })
-        InstanceUtility.Tween(Stroke, Fx.FadeOut, { Transparency = 1 })
-        return
+        -- created before the items so it draws underneath them
+        local High = InstanceUtility.Create("Frame", {
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Size = UDim2.fromOffset(Arc.Width, Arc.Item),
+        }, Panel)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, High)
+
+        local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, High)
+
+        table.insert(Window.Strips, {
+            Panel = Panel,
+            Highlight = High,
+            Stroke = Stroke,
+            Items = {},
+            Shown = false,
+            Sign = Side.Sign,
+            Rest = Side.Rest,
+            Away = Side.Away,
+        })
     end
 
-    local Y = Fx.Inset + (Tab.Index - 1) * (Fx.Item + Fx.Gap) - Window.Sidebar.CanvasPosition.Y
-    local Time = (Snap or not Window.SideShown) and 0 or Fx.HighlightTime
+    Window.SidePanel = Window.Strips[1].Panel
+end
 
-    Window.SideShown = true
+-- puts every item of both strips on its arc; run again whenever a tab is added
+TabUtility.LayoutStrips = function(Window: { [string]: any })
+    local Arc = NightZSettings.Arc
+    local Avail = Arc.Height - Arc.Inset * 2
 
-    InstanceUtility.Tween(High, Time, { Position = UDim2.fromOffset(4, Y) })
-    InstanceUtility.Tween(High, Fx.FadeIn, { BackgroundTransparency = 0.88 })
-    InstanceUtility.Tween(Stroke, Fx.FadeIn, { Transparency = 0.9 })
+    for _, Strip in ipairs(Window.Strips) do
+        local Count = #Strip.Items
+        local Height = Arc.Item
+        local Step = Height + Arc.Gap
+
+        if Count > 1 and (Count - 1) * Step + Height > Avail then
+            Step = (Avail - Height) / (Count - 1)
+            Height = math.max(28, math.min(Arc.Item, Step - 4))
+        end
+
+        local Top = (Arc.Height - ((Count - 1) * Step + Height)) / 2
+
+        for Order, Tab in ipairs(Strip.Items) do
+            local y = Top + (Order - 1) * Step
+            local Dy = y + Height / 2 - Arc.Height / 2
+            local Bulge = Arc.Radius - math.sqrt(Arc.Radius * Arc.Radius - Dy * Dy)
+            local x = if Strip.Sign == 1 then Arc.PanelW - Arc.Width - Bulge else Bulge
+
+            Tab.Arc = {
+                Position = UDim2.fromOffset(x, y),
+                Rotation = Strip.Sign * math.deg(math.asin(math.clamp(Dy / Arc.Radius, -1, 1))),
+                Size = UDim2.fromOffset(Arc.Width, Height),
+            }
+
+            Tab.SideItem.Position = Tab.Arc.Position
+            Tab.SideItem.Rotation = Tab.Arc.Rotation
+            Tab.SideItem.Size = Tab.Arc.Size
+        end
+    end
+
+    TabUtility.MoveSideHighlight(Window, Window.Current, true)
+end
+
+-- one sliding highlight per strip: it glides inside a strip and crossfades between strips
+TabUtility.MoveSideHighlight = function(Window: { [string]: any }, Name: string, Snap: boolean)
+    local Fx = NightZSettings.TabFx
+    local Tab = Window.TabByPage[Name]
+
+    for _, Strip in ipairs(Window.Strips or {}) do
+        if Tab and Tab.Strip == Strip and Tab.Arc then
+            local Time = (Snap or not Strip.Shown) and 0 or Fx.HighlightTime
+
+            Strip.Shown = true
+
+            InstanceUtility.Tween(Strip.Highlight, Time, { Position = Tab.Arc.Position, Rotation = Tab.Arc.Rotation, Size = Tab.Arc.Size })
+            InstanceUtility.Tween(Strip.Highlight, Fx.FadeIn, { BackgroundTransparency = 0.88 })
+            InstanceUtility.Tween(Strip.Stroke, Fx.FadeIn, { Transparency = 0.9 })
+        else
+            Strip.Shown = false
+
+            InstanceUtility.Tween(Strip.Highlight, Fx.FadeOut, { BackgroundTransparency = 1 })
+            InstanceUtility.Tween(Strip.Stroke, Fx.FadeOut, { Transparency = 1 })
+        end
+    end
 end
 
 TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
@@ -2064,19 +2085,23 @@ end
 TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: any })
     local Fonts = NightZSettings.Fonts
     local Fx = NightZSettings.TabFx
+    local Arc = NightZSettings.Arc
+    local Strip = Window.Strips[Tab.Index % 2 == 1 and 1 or 2]
     local RestIcon, RestText, Lit = Color3.fromRGB(150, 150, 158), Color3.fromRGB(195, 195, 201), Color3.new(1, 1, 1)
     local Hovered = false
 
     local Item = InstanceUtility.Create("TextButton", {
-        Size = UDim2.new(1, 0, 0, Fx.Item),
+        Size = UDim2.fromOffset(Arc.Width, Arc.Item),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 1,
         AutoButtonColor = false,
         Text = "",
         LayoutOrder = Tab.Index,
-    }, Window.Sidebar)
+    }, Strip.Panel)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Item)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Item)
+
+    local Outline = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Item)
 
     local Content = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
@@ -2086,14 +2111,20 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     }, Item)
 
     local Scale = InstanceUtility.Create("UIScale", { Scale = 1 }, Content)
-    local Icon = InstanceUtility.Icon(Content, Tab.Icon, 18, UDim2.fromOffset(14, 12), RestIcon)
-    local Name = InstanceUtility.Text(Content, Tab.Name, 14, Fonts.Medium, RestText, UDim2.fromOffset(44, 11))
+    local Icon = InstanceUtility.Icon(Content, Tab.Icon, 18, UDim2.new(0, 12, 0.5, -9), RestIcon)
+    local Name = InstanceUtility.Text(Content, Tab.Name, 13, Fonts.Bold, RestText, UDim2.new(0, 38, 0.5, 0))
+
+    Name.AutomaticSize = Enum.AutomaticSize.None
+    Name.AnchorPoint = Vector2.new(0, 0.5)
+    Name.Size = UDim2.new(1, -46, 1, 0)
+    Name.TextTruncate = Enum.TextTruncate.AtEnd
 
     local function Refresh()
         local On = Window.Current == Tab.PageName
         local Bright = On or Hovered
 
         InstanceUtility.Tween(Item, 0.2, { BackgroundTransparency = (Hovered and not On) and 0.92 or 1 })
+        InstanceUtility.Tween(Outline, 0.2, { Transparency = On and 1 or (Hovered and 0.75 or 0.9) })
         InstanceUtility.Tween(Icon, 0.25, { ImageColor3 = Bright and Lit or RestIcon })
         InstanceUtility.Tween(Name, 0.25, { TextColor3 = Bright and Lit or RestText })
         InstanceUtility.Tween(Scale, Fx.ScaleTime, { Scale = On and Fx.SelectedScale or (Hovered and Fx.HoverScale or 1) })
@@ -2101,6 +2132,10 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
 
     Tab.SideItem = Item
     Tab.SideRefresh = Refresh
+    Tab.Strip = Strip
+
+    table.insert(Strip.Items, Tab)
+    TabUtility.LayoutStrips(Window)
 
     Item.MouseEnter:Connect(function()
         Hovered = true
@@ -2149,7 +2184,7 @@ WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: a
 
     local Back = InstanceUtility.Create("TextButton", {
         Size = UDim2.fromOffset(44, 44),
-        Position = UDim2.fromOffset(268, 132),
+        Position = UDim2.fromOffset(NightZSettings.Layout.CenterX + 4, 132),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 0.9,
         AutoButtonColor = false,
@@ -2158,13 +2193,13 @@ WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: a
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Back)
     InstanceUtility.Icon(Back, "arrow-left", 22, UDim2.fromOffset(11, 11), NightZSettings.White)
-    InstanceUtility.Text(Page, "P A G E   /   " .. Tab.Name, 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(328, 132))
-    InstanceUtility.Text(Page, Tab.Name, 32, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(326, 146))
+    InstanceUtility.Text(Page, "P A G E   /   " .. Tab.Name, 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(NightZSettings.Layout.CenterX + 64, 132))
+    InstanceUtility.Text(Page, Tab.Name, 32, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(NightZSettings.Layout.CenterX + 62, 146))
 
     Tab.PillHighlight = InstanceUtility.Create("Frame", {
         BackgroundColor3 = Color3.fromRGB(56, 56, 62),
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(268, 204),
+        Position = UDim2.fromOffset(NightZSettings.Layout.CenterX + 4, 204),
         Size = UDim2.fromOffset(0, 40),
         Visible = false,
     }, Page)
@@ -2173,20 +2208,20 @@ WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: a
 
     Tab.Pills = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(268, 204),
-        Size = UDim2.fromOffset(660, 40),
+        Position = UDim2.fromOffset(NightZSettings.Layout.CenterX + 4, 204),
+        Size = UDim2.fromOffset(NightZSettings.Layout.CenterW - 8, 40),
     }, Page)
 
     InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Tab.Pills)
 
     Tab.Container = TabUtility.CreateContainer(Page, 0)
-    Tab.Container.Position = UDim2.fromOffset(264, 204)
-    Tab.Container.Size = UDim2.fromOffset(664, 430)
+    Tab.Container.Position = UDim2.fromOffset(NightZSettings.Layout.CenterX, 204)
+    Tab.Container.Size = UDim2.fromOffset(NightZSettings.Layout.CenterW, 430)
 
     Tab.Clip = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(264, 262),
-        Size = UDim2.fromOffset(664, 372),
+        Position = UDim2.fromOffset(NightZSettings.Layout.CenterX, 262),
+        Size = UDim2.fromOffset(NightZSettings.Layout.CenterW, 372),
         ClipsDescendants = true,
         Visible = false,
     }, Page)
@@ -2651,8 +2686,8 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     local Nav = InstanceUtility.Create("Frame", {
         BackgroundColor3 = NightZSettings.Surface,
         BackgroundTransparency = 0,
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -40, 0, 31),
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 31),
         Size = UDim2.fromOffset(0, 42),
         AutomaticSize = Enum.AutomaticSize.X,
     }, Top)
@@ -2948,7 +2983,9 @@ IntroUtility.Prepare = function(Window: { [string]: any })
     Window.Viewport.ImageTransparency = 1
     Window.Main.BackgroundColor3 = Color3.new(0, 0, 0)
     Window.Layout.Position = UDim2.fromScale(0, 1)
-    Window.SidePanel.Position = UDim2.fromOffset(30, 118 + 720)
+    for _, Strip in ipairs(Window.Strips) do
+        Strip.Panel.Position = Strip.Rest + UDim2.fromOffset(0, 720)
+    end
     Window.Main.Top.Position = UDim2.fromOffset(0, -120)
     Window.Ghost.TextTransparency = 1
     Window.GlowImage.GroupTransparency = 1
@@ -2986,7 +3023,9 @@ end
 IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Slide(Window.Layout, { Position = UDim2.fromScale(-PageUtility.GetSlot(Window.Current), 0) })
     InstanceUtility.Slide(Window.Main.Top, { Position = UDim2.new() })
-    InstanceUtility.Slide(Window.SidePanel, { Position = UDim2.fromOffset(30, 118) })
+    for _, Strip in ipairs(Window.Strips) do
+        InstanceUtility.Slide(Strip.Panel, { Position = Strip.Rest })
+    end
     InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = Color3.new(1, 1, 1) })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
