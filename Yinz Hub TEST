@@ -471,6 +471,7 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
 
     InstanceUtility.Slide(Window.SidePanel, { Position = Name == "About" and UDim2.fromOffset(0, 720) or UDim2.new() })
     Window.Dock.Visible = Name ~= "About"
+    PageUtility.Center(Window, Name)
 
     WindowUtility.MovePill(Window, Section)
 end
@@ -567,8 +568,42 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         CanvasSize = UDim2.new(),
         ScrollBarThickness = 0,
         ScrollBarImageTransparency = 1,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        ElasticBehavior = Enum.ElasticBehavior.Never,
         ZIndex = 6,
     }, Holder)
+
+    -- wheel guide: a dotted arc and a marker on the middle slot (replaces the scroll bar)
+    for Index = 0, 12 do
+        local d = (Index - 6) / 6
+        local Long = Index % 3 == 0
+
+        InstanceUtility.Create("Frame", {
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.fromOffset(738 - (1 - d * d) * 34, 104 + 250 + d * 232),
+            Size = UDim2.fromOffset(Long and 9 or 5, 2),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = Long and 0.55 or 0.8,
+            BorderSizePixel = 0,
+            ZIndex = 6,
+        }, Holder)
+    end
+
+    local Marker = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(706, 354),
+        Size = UDim2.fromOffset(10, 10),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 7,
+    }, Holder)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Marker)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.7, Thickness = 3 }, Marker)
+
+    Window.Rails.Right:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+        PageUtility.Wheel(Window)
+    end)
 
     PageUtility.BuildBanner(Window, Page)
     Window.Banner.Visible = false
@@ -578,17 +613,88 @@ end
 PageUtility.Relayout = function(Window: { [string]: any })
     local Rail = Window.Rails.Right
     local Count = #Window.Tabs
+    local Pad = 230
 
     for Order, Tab in ipairs(Window.Tabs) do
-        local t = if Count > 1 then (Order - 1) / (Count - 1) else 0
-        local bulge = math.sin(t * math.pi) * 20
-        local Item = Tab.SideItem
-
-        Item.Parent = Rail
-        Item.Position = UDim2.fromOffset(28 - bulge, (Order - 1) * 46 + 4)
+        Tab.SideItem.Parent = Rail
+        Tab.RailY = Pad + (Order - 1) * 46
+        Tab.Order = Order
     end
 
-    Rail.CanvasSize = UDim2.fromOffset(0, Count * 46 + 8)
+    Rail.CanvasSize = UDim2.fromOffset(0, Pad * 2 + Count * 46)
+    PageUtility.Wheel(Window)
+end
+
+-- every item slides along an arc and fades the further it is from the middle slot
+PageUtility.Wheel = function(Window: { [string]: any })
+    local Rail = Window.Rails and Window.Rails.Right
+
+    if not Rail then return end
+
+    local Scroll = Rail.CanvasPosition.Y
+
+    for _, Tab in ipairs(Window.Tabs) do
+        local Item = Tab.SideItem
+
+        if Item and Tab.RailY then
+            local d = (Tab.RailY + 20 - Scroll - 250) / 250
+            local Bulge = math.max(0, 1 - d * d) * 34
+            local Fade = math.clamp(math.abs(d) ^ 1.3, 0, 1) * 0.85
+
+            Item.Position = UDim2.fromOffset(34 - Bulge, Tab.RailY)
+
+            if not Tab.RailParts then
+                Tab.RailParts = {}
+
+                for _, Part in ipairs(Item:GetDescendants()) do
+                    if Part:IsA("TextLabel") or Part:IsA("ImageLabel") then
+                        table.insert(Tab.RailParts, Part)
+                    end
+                end
+            end
+
+            for _, Part in ipairs(Tab.RailParts) do
+                if Part:IsA("TextLabel") then
+                    Part.TextTransparency = Fade
+                else
+                    Part.ImageTransparency = Fade
+                end
+            end
+        end
+    end
+
+    -- settle on the nearest slot once the finger or wheel stops
+    Rail:SetAttribute("Last", os.clock())
+
+    task.delay(0.18, function()
+        if os.clock() - (Rail:GetAttribute("Last") or 0) < 0.17 or Rail:GetAttribute("Snapping") then return end
+
+        local Target = math.clamp(math.floor(Rail.CanvasPosition.Y / 46 + 0.5) * 46, 0, math.max(0, Rail.CanvasSize.Y.Offset - Rail.AbsoluteWindowSize.Y))
+
+        if math.abs(Target - Rail.CanvasPosition.Y) > 1 then
+            Rail:SetAttribute("Snapping", true)
+            InstanceUtility.Tween(Rail, 0.2, { CanvasPosition = Vector2.new(0, Target) })
+
+            task.delay(0.3, function()
+                Rail:SetAttribute("Snapping", false)
+            end)
+        end
+    end)
+end
+
+-- bring the chosen tab to the middle slot
+PageUtility.Center = function(Window: { [string]: any }, Name: string)
+    local Rail = Window.Rails.Right
+    local Tab = Window.TabByPage[Name]
+
+    if Tab and Tab.RailY then
+        Rail:SetAttribute("Snapping", true)
+        InstanceUtility.Tween(Rail, 0.35, { CanvasPosition = Vector2.new(0, (Tab.Order - 1) * 46) })
+
+        task.delay(0.45, function()
+            Rail:SetAttribute("Snapping", false)
+        end)
+    end
 end
 
 PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
@@ -2538,9 +2644,9 @@ WindowUtility.BuildDock = function(Window: { [string]: any }, Config: { [string]
 
     local Dock = InstanceUtility.Create("TextButton", {
         Name = "Dock",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0, 362, 1, -14),
-        Size = UDim2.fromOffset(190, 40),
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 22, 1, -14),
+        Size = UDim2.fromOffset(160, 40),
         BackgroundColor3 = NightZSettings.Surface,
         AutoButtonColor = false,
         Text = "",
