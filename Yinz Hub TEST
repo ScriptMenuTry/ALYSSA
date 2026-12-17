@@ -1970,7 +1970,14 @@ TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
     end
 
     for _, Other in ipairs(Tab.SubTabs) do
-        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = Other == SubTab and 0 or 0.9, BackgroundColor3 = Other == SubTab and Color3.fromRGB(56, 56, 62) or Color3.new(1, 1, 1), TextColor3 = Color3.new(1, 1, 1) })
+        local On = Other == SubTab
+
+        -- selected sub tab: smooth red gradient; the rest: white with soft pink
+        Other.PillGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, On and Color3.fromRGB(246, 84, 96) or Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, On and Color3.fromRGB(176, 10, 28) or Color3.fromRGB(255, 226, 228)),
+        })
+        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = On and 0 or 0.1, TextColor3 = On and Color3.new(1, 1, 1) or Color3.fromRGB(58, 26, 30) })
     end
 end
 
@@ -1979,13 +1986,21 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
         AutomaticSize = Enum.AutomaticSize.X,
         Size = UDim2.fromOffset(0, 40),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.9,
+        BackgroundTransparency = 0.1,
         AutoButtonColor = false,
         FontFace = NightZSettings.Fonts.Bold,
         Text = Name,
         TextSize = 15,
-        TextColor3 = Color3.new(1, 1, 1),
+        TextColor3 = Color3.fromRGB(58, 26, 30),
     }, Tab.Pills)
+
+    local PillGradient = InstanceUtility.Create("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 226, 228)),
+        }),
+        Rotation = 0,
+    }, Pill)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Pill)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, Pill)
@@ -1994,6 +2009,7 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
         Window = Tab.Window,
         Parent = Tab,
         Pill = Pill,
+        PillGradient = PillGradient,
         Slot = #Tab.SubTabs,
         Container = TabUtility.CreateContainer(Tab.Slides, #Tab.SubTabs),
         AddSection = SectionUtility.AddSection,
