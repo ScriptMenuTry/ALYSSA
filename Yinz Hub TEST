@@ -193,8 +193,8 @@ CardUtility.Gradient = function(Target: Instance, Light: number, Rotation: numbe
     return InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromRGB(Hot, Dim, Dim + 4)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(Hot * 0.52, Dim * 0.3, Dim * 0.34)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 5, 9)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(Hot * 0.9, Dim * 1.2 + 40, Dim * 1.2 + 44)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 228, 230)),
         }),
         Rotation = Rotation,
     }, Target)
@@ -500,7 +500,7 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
     InstanceUtility.Tween(Window.GlowImage, 0.45, { GroupTransparency = Name == "Home" and 0.35 or 0.6 })
 
     for Key, Button in pairs(Window.NavButtons) do
-        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and NightZSettings.White or NightZSettings.Muted })
+        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and NightZSettings.White or Color3.fromRGB(58, 26, 30) })
     end
 
     for _, Tab in ipairs(Window.Tabs) do
@@ -928,22 +928,22 @@ SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
     Window.SearchBox = InstanceUtility.Create("TextBox", {
         Position = UDim2.fromOffset(354, 128),
         Size = UDim2.fromOffset(340, 40),
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 0,
         FontFace = NightZSettings.Fonts.Medium,
         PlaceholderText = "Search any feature...",
-        PlaceholderColor3 = Color3.fromRGB(120, 120, 128),
+        PlaceholderColor3 = Color3.fromRGB(170, 120, 124),
         Text = "",
         TextSize = 14,
-        TextColor3 = NightZSettings.White,
+        TextColor3 = Color3.fromRGB(58, 26, 30),
         TextXAlignment = Enum.TextXAlignment.Left,
         ClearTextOnFocus = false,
     }, Page)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Window.SearchBox)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, 18) }, Window.SearchBox)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
-    InstanceUtility.Icon(Window.SearchBox, "eye", 16, UDim2.new(0, -30, 0.5, -8), Color3.fromRGB(140, 140, 148))
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(226, 32, 46), Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
+    InstanceUtility.Icon(Window.SearchBox, "eye", 16, UDim2.new(0, -30, 0.5, -8), Color3.fromRGB(226, 32, 46))
 
     Window.Results = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -2683,7 +2683,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     InstanceUtility.Text(Top, Config.SubTitle or "Z  S E R I E S", 9, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(791, 44))
 
     local Nav = InstanceUtility.Create("Frame", {
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 0,
         AnchorPoint = Vector2.new(0, 0),
         Position = UDim2.fromOffset(30, 26),
@@ -2692,12 +2692,12 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Top)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Nav)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92 }, Nav)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(226, 32, 46), Transparency = 0.6 }, Nav)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, Nav)
 
     Window.NavPill = InstanceUtility.Create("Frame", {
         Size = UDim2.fromOffset(0, 34),
-        BackgroundColor3 = Color3.fromRGB(56, 56, 62),
+        BackgroundColor3 = Color3.fromRGB(226, 32, 46),
     }, Nav)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Window.NavPill)
@@ -2720,7 +2720,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
             FontFace = Fonts.Bold,
             Text = Name,
             TextSize = 15,
-            TextColor3 = Name == "Home" and NightZSettings.White or NightZSettings.Muted,
+            TextColor3 = Name == "Home" and NightZSettings.White or Color3.fromRGB(58, 26, 30),
             LayoutOrder = Order,
         }, Window.NavList)
 
@@ -2773,39 +2773,38 @@ WindowUtility.BuildDock = function(Window: { [string]: any }, Config: { [string]
         AnchorPoint = Vector2.new(0, 1),
         Position = UDim2.new(0, 22, 1, -14),
         Size = UDim2.fromOffset(160, 40),
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         AutoButtonColor = false,
         Text = "",
         ZIndex = 8,
     }, Window.Main)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Dock)
-    CardUtility.Gradient(Dock, 70, 0)
 
-    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Dock)
+    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(226, 32, 46), Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Dock)
 
-    local Label = InstanceUtility.Text(Dock, "DISCORD", 13, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(22, 11))
+    local Label = InstanceUtility.Text(Dock, "DISCORD", 13, Fonts.Heavy, Color3.fromRGB(58, 26, 30), UDim2.fromOffset(22, 11))
     Label.ZIndex = 9
 
     local Tile = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -8, 0.5, 0),
         Size = UDim2.fromOffset(26, 26),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = Color3.fromRGB(226, 32, 46),
         ZIndex = 9,
     }, Dock)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Tile)
 
-    local Glyph = InstanceUtility.Icon(Tile, "message-circle", 16, UDim2.fromOffset(5, 5), NightZSettings.OnAccent)
+    local Glyph = InstanceUtility.Icon(Tile, "message-circle", 16, UDim2.fromOffset(5, 5), Color3.new(1, 1, 1))
     Glyph.ZIndex = 10
 
     Dock.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.6 })
+        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.15 })
     end)
 
     Dock.MouseLeave:Connect(function()
-        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.88 })
+        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.6 })
     end)
 
     Dock.MouseButton1Click:Connect(function()
@@ -2826,36 +2825,35 @@ WindowUtility.BuildDock = function(Window: { [string]: any }, Config: { [string]
         AnchorPoint = Vector2.new(0, 1),
         Position = UDim2.new(0, 194, 1, -14),
         Size = UDim2.fromOffset(160, 40),
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         AutoButtonColor = false,
         Text = "",
         ZIndex = 8,
     }, Window.Main)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Tube)
-    CardUtility.Gradient(Tube, 70, 0)
 
-    local TubeStroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Tube)
+    local TubeStroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(226, 32, 46), Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Tube)
 
-    InstanceUtility.Text(Tube, "YOUTUBE", 13, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(22, 11)).ZIndex = 9
+    InstanceUtility.Text(Tube, "YOUTUBE", 13, Fonts.Heavy, Color3.fromRGB(58, 26, 30), UDim2.fromOffset(22, 11)).ZIndex = 9
 
     local TubeTile = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -8, 0.5, 0),
         Size = UDim2.fromOffset(26, 26),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = Color3.fromRGB(226, 32, 46),
         ZIndex = 9,
     }, Tube)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, TubeTile)
-    InstanceUtility.Icon(TubeTile, "play", 14, UDim2.fromOffset(6, 6), NightZSettings.OnAccent).ZIndex = 10
+    InstanceUtility.Icon(TubeTile, "play", 14, UDim2.fromOffset(6, 6), Color3.new(1, 1, 1)).ZIndex = 10
 
     Tube.MouseEnter:Connect(function()
-        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.6 })
+        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.15 })
     end)
 
     Tube.MouseLeave:Connect(function()
-        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.88 })
+        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.6 })
     end)
 
     Tube.MouseButton1Click:Connect(function()
