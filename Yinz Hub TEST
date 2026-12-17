@@ -430,14 +430,27 @@ end
 PageUtility.PaintItem = function(Window: { [string]: any }, Tab: { [string]: any }, Hover: boolean, Current: string?)
     local Active = (Current or Window.Current) == Tab.PageName
     local Item = Tab.SideItem
+    local Pink = Color3.fromRGB(238, 152, 190)
 
-    -- every tab is black; the chosen one lights up: white glowing icon and a soft white rim
-    InstanceUtility.Tween(Item, 0.25, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = Active and 0 or (Hover and 0.2 or 0.45) })
-    InstanceUtility.Tween(Tab.SideStroke, 0.25, { Transparency = Active and 0.2 or (Hover and 0.65 or 0.9) })
-    InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundTransparency = Active and 0.82 or 1 })
-    InstanceUtility.Tween(Tab.SideGlowRing, 0.25, { Transparency = Active and 0.72 or 1 })
-    InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 158) })
-    InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(195, 195, 201) })
+    Tab.SideActive = Active
+
+    if Active then
+        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 52), BackgroundColor3 = Color3.fromRGB(40, 27, 36), BackgroundTransparency = 0.04 })
+        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Pink, Transparency = 0.35 })
+        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Pink, BackgroundTransparency = 0 })
+        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Color3.fromRGB(46, 22, 36) })
+        InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Color3.new(1, 1, 1), Position = UDim2.new(0, 46, 0.5, -9) })
+        InstanceUtility.Tween(Tab.SideNumber, 0.25, { Position = UDim2.new(1, -14, 0.5, -9) })
+        Tab.SideSub.TextTransparency = 0.15
+    else
+        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 40), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = Hover and 0.2 or 0.45 })
+        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Color3.new(1, 1, 1), Transparency = Hover and 0.65 or 0.9 })
+        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.93 })
+        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 158) })
+        InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(195, 195, 201), Position = UDim2.new(0, 46, 0.5, 0) })
+        InstanceUtility.Tween(Tab.SideNumber, 0.25, { Position = UDim2.new(1, -14, 0.5, 0) })
+        Tab.SideSub.TextTransparency = 1
+    end
 end
 
 PageUtility.Show = function(Window: { [string]: any }, Name: string)
@@ -701,7 +714,7 @@ PageUtility.Wheel = function(Window: { [string]: any })
             local Bulge = math.max(0, 1 - d * d) * 34
             local Fade = math.clamp(math.abs(d) ^ 1.3, 0, 1) * 0.85
 
-            Item.Position = UDim2.fromOffset(34 - Bulge, Centre - 20)
+            Item.Position = UDim2.fromOffset(34 - Bulge, Centre)
             Item.Visible = math.abs(d) < 1.15
 
             if not Tab.RailParts then
@@ -715,7 +728,9 @@ PageUtility.Wheel = function(Window: { [string]: any })
             end
 
             for _, Part in ipairs(Tab.RailParts) do
-                if Part:IsA("TextLabel") then
+                if Part == Tab.SideSub then
+                    Part.TextTransparency = Tab.SideActive and math.max(Fade, 0.15) or 1
+                elseif Part:IsA("TextLabel") then
                     Part.TextTransparency = Fade
                 else
                     Part.ImageTransparency = Fade
@@ -2040,6 +2055,7 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     local Fonts = NightZSettings.Fonts
 
     local Item = InstanceUtility.Create("TextButton", {
+        AnchorPoint = Vector2.new(0, 0.5),
         Size = UDim2.fromOffset(164, 40),
         BackgroundColor3 = Color3.new(0, 0, 0),
         BackgroundTransparency = 0.45,
@@ -2052,25 +2068,52 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Item)
     Tab.SideStroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Item)
 
+    -- round icon disc (turns pink when the tab is selected)
     local Glow = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(8, 5),
-        Size = UDim2.fromOffset(30, 30),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 7, 0.5, 0),
+        Size = UDim2.fromOffset(32, 32),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 1,
+        BackgroundTransparency = 0.93,
         BorderSizePixel = 0,
     }, Item)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Glow)
-    Tab.SideGlowRing = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1, Thickness = 3 }, Glow)
+    Tab.SideGlowRing = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1, Thickness = 1 }, Glow)
     Tab.SideGlow = Glow
 
-    local Icon = InstanceUtility.Icon(Item, Tab.Icon, 20, UDim2.fromOffset(14, 10), Color3.fromRGB(150, 150, 158))
-    local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.fromRGB(195, 195, 201), UDim2.fromOffset(44, 10))
+    local Icon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(14, 0), Color3.fromRGB(150, 150, 158))
+    Icon.AnchorPoint = Vector2.new(0, 0.5)
+    Icon.Position = UDim2.new(0, 14, 0.5, 0)
+
+    local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.fromRGB(195, 195, 201), UDim2.fromOffset(46, 0))
     Name.AutomaticSize = Enum.AutomaticSize.None
-    Name.Size = UDim2.fromOffset(110, 20)
+    Name.AnchorPoint = Vector2.new(0, 0.5)
+    Name.Position = UDim2.new(0, 46, 0.5, 0)
+    Name.Size = UDim2.fromOffset(92, 18)
     Name.TextScaled = true
     Name.TextXAlignment = Enum.TextXAlignment.Left
     InstanceUtility.Create("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, Name)
+
+    -- order number (1, 2, 3 ...)
+    local Number = InstanceUtility.Text(Item, tostring(Tab.Index or ""), 10, Fonts.Bold, Color3.fromRGB(110, 110, 118), UDim2.fromOffset(0, 0))
+    Number.AutomaticSize = Enum.AutomaticSize.None
+    Number.AnchorPoint = Vector2.new(1, 0.5)
+    Number.Position = UDim2.new(1, -14, 0.5, 0)
+    Number.Size = UDim2.fromOffset(14, 14)
+    Number.TextXAlignment = Enum.TextXAlignment.Right
+    Tab.SideNumber = Number
+
+    -- short description, only shown on the selected tab
+    local Sub = InstanceUtility.Text(Item, Tab.Desc or "", 11, Fonts.Medium, Color3.fromRGB(205, 195, 200), UDim2.fromOffset(46, 0))
+    Sub.AutomaticSize = Enum.AutomaticSize.None
+    Sub.AnchorPoint = Vector2.new(0, 0.5)
+    Sub.Position = UDim2.new(0, 46, 0.5, 9)
+    Sub.Size = UDim2.fromOffset(106, 14)
+    Sub.TextXAlignment = Enum.TextXAlignment.Left
+    Sub.TextTruncate = Enum.TextTruncate.AtEnd
+    Sub.TextTransparency = 1
+    Tab.SideSub = Sub
 
     Tab.SideItem = Item
 
