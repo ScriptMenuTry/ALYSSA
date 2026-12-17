@@ -574,34 +574,6 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     Window.RailTarget = 0
     Window.RailDrag = nil
 
-    -- wheel guide: a dotted arc and a marker on the middle slot (replaces the scroll bar)
-    for Index = 0, 12 do
-        local d = (Index - 6) / 6
-        local Long = Index % 3 == 0
-
-        InstanceUtility.Create("Frame", {
-            AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.fromOffset(738 - (1 - d * d) * 34, 104 + 250 + d * 232),
-            Size = UDim2.fromOffset(Long and 9 or 5, 2),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = Long and 0.55 or 0.8,
-            BorderSizePixel = 0,
-            ZIndex = 6,
-        }, Holder)
-    end
-
-    local Marker = InstanceUtility.Create("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromOffset(706, 354),
-        Size = UDim2.fromOffset(10, 10),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        ZIndex = 7,
-    }, Holder)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Marker)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.7, Thickness = 3 }, Marker)
-
     local Rail = Window.Rails.Right
     local Step = 46
 
@@ -612,10 +584,12 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     -- mouse wheel steps one tab
     Rail.MouseWheelForward:Connect(function()
         Window.RailTarget = Limit(math.floor(Window.RailTarget / Step + 0.5) * Step - Step)
+        Window.RailUser = true
     end)
 
     Rail.MouseWheelBackward:Connect(function()
         Window.RailTarget = Limit(math.floor(Window.RailTarget / Step + 0.5) * Step + Step)
+        Window.RailUser = true
     end)
 
     -- drag (mouse or finger) anywhere on the rail
@@ -654,6 +628,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
             Window.RailDrag = nil
             Window.RailMoved = Drag.Moved
             Window.RailTarget = Limit(math.floor(Window.RailOffset / Step + 0.5) * Step)
+            Window.RailUser = Drag.Moved
 
             task.delay(0.15, function()
                 Window.RailMoved = false
@@ -670,6 +645,15 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         if math.abs(Gap) > 0.05 then
             Window.RailOffset += Gap * math.min(1, Delta * 14)
             PageUtility.Wheel(Window)
+        elseif Window.RailUser then
+            -- the tab that rests in the middle slot opens by itself, like the reference wheel
+            Window.RailUser = false
+
+            local Tab = Window.Tabs[math.floor(Window.RailTarget / Step + 0.5) + 1]
+
+            if Tab and Window.Current ~= Tab.PageName then
+                PageUtility.Show(Window, Tab.PageName)
+            end
         end
     end))
 
