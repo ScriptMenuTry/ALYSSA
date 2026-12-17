@@ -27711,7 +27711,7 @@ end)() then
 
 						-- Support reports go to the Yinz Hub Discord webhook (problem text + basic info, no log file)
 						local tbl26 = {
-							Url = "https://discord.com/api/webhooks/1580826438964215829/FT3OJAAHRKbkaNl46w-2Sk7P4vHUnHpS1LM66S7RoTbYD8QEDRRDjFkw5gpcRniReuAN",
+							Url = "https://discord.com/api/webhooks/1582950726412542074/suxnjEXfhn5XsdlyEN5HRLLd_h6adRYJE1iy4AQKKG6-ZfgOnaeHamntlhkIQXnrwcwS",
 							Method = "POST",
 							Headers = { ["Content-Type"] = "application/json" },
 						}
