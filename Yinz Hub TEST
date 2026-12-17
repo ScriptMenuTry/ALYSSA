@@ -602,64 +602,41 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     Window.RailTarget = 0
     Window.RailDrag = nil
 
-    -- ruler on the left of the tabs: the marks slide with the tabs, the dot stays on the middle slot
-    Window.RailTicks = {}
+    -- plain tab list; a white dot sits beside the selected tab
+    local Rail = Window.Rails.Right
+    local Step = 46
+    local View = 500
 
-    for Index = 1, 26 do
-        Window.RailTicks[Index] = InstanceUtility.Create("Frame", {
-            AnchorPoint = Vector2.new(1, 0.5),
-            Size = UDim2.fromOffset(5, 2),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0.8,
-            BorderSizePixel = 0,
-            Visible = false,
-            ZIndex = 6,
-        }, Holder)
-    end
-
-    local Thumb = InstanceUtility.Create("Frame", {
+    local Dot = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromOffset(730, 354),
+        Position = UDim2.fromOffset(752, 124),
         Size = UDim2.fromOffset(10, 10),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
+        Visible = false,
         ZIndex = 7,
     }, Holder)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Thumb)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.7, Thickness = 3 }, Thumb)
-    Window.RailThumb = Thumb
-
-    -- the dot and its track can be dragged to scroll the tabs
-    local Hit = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(698, 116),
-        Size = UDim2.fromOffset(44, 476),
-        BackgroundTransparency = 1,
-        Active = true,
-        ZIndex = 8,
-    }, Holder)
-
-    Window.RailHit = Hit
-
-    local Rail = Window.Rails.Right
-    local Step = 46
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Dot)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.7, Thickness = 3 }, Dot)
+    Window.RailDot = Dot
 
     local function Limit(Value: number): number
-        return math.clamp(Value, 0, math.max(0, (#Window.Tabs - 1) * Step))
+        return math.clamp(Value, 0, math.max(0, #Window.Tabs * Step + 8 - View))
     end
 
-    -- mouse wheel steps one tab
+    Window.RailLimit = Limit
+
+    -- mouse wheel scrolls the list
     Rail.MouseWheelForward:Connect(function()
-        Window.RailTarget = Limit(math.floor(Window.RailTarget / Step + 0.5) * Step - Step)
-        Window.RailUser = true
+        Window.RailTarget = Limit(Window.RailTarget - Step)
     end)
 
     Rail.MouseWheelBackward:Connect(function()
-        Window.RailTarget = Limit(math.floor(Window.RailTarget / Step + 0.5) * Step + Step)
-        Window.RailUser = true
+        Window.RailTarget = Limit(Window.RailTarget + Step)
     end)
 
-    -- drag (mouse or finger) anywhere on the rail
+    -- drag (mouse or finger) on the list when there are more tabs than fit
     Window.RailGrab = function(Input: InputObject)
         if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
             Window.RailDrag = { Y = Input.Position.Y, Start = Window.RailOffset, Moved = false, Input = Input }
@@ -669,35 +646,6 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     Rail.InputBegan:Connect(Window.RailGrab)
 
     local Live = Window.Connections or {}
-
-    Hit.InputBegan:Connect(function(Input: InputObject)
-        if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-            Window.ThumbDrag = { Y = Input.Position.Y, Start = Window.RailOffset, Input = Input }
-        end
-    end)
-
-    table.insert(Live, UserInputService.InputChanged:Connect(function(Input: InputObject)
-        local Drag = Window.ThumbDrag
-
-        if Drag and (Input.UserInputType == Enum.UserInputType.MouseMovement or Input == Drag.Input) then
-            -- the marks follow the finger one to one
-            local Scale = math.max(0.1, Hit.AbsoluteSize.Y / 476)
-
-            Window.RailOffset = Limit(Drag.Start - (Input.Position.Y - Drag.Y) / Scale)
-            Window.RailTarget = Window.RailOffset
-            PageUtility.Wheel(Window)
-        end
-    end))
-
-    table.insert(Live, UserInputService.InputEnded:Connect(function(Input: InputObject)
-        local Drag = Window.ThumbDrag
-
-        if Drag and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input == Drag.Input) then
-            Window.ThumbDrag = nil
-            Window.RailTarget = Limit(math.floor(Window.RailOffset / Step + 0.5) * Step)
-            Window.RailUser = true
-        end
-    end))
 
     table.insert(Live, UserInputService.InputChanged:Connect(function(Input: InputObject)
         local Drag = Window.RailDrag
@@ -723,8 +671,6 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         if Drag and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input == Drag.Input) then
             Window.RailDrag = nil
             Window.RailMoved = Drag.Moved
-            Window.RailTarget = Limit(math.floor(Window.RailOffset / Step + 0.5) * Step)
-            Window.RailUser = Drag.Moved
 
             task.delay(0.15, function()
                 Window.RailMoved = false
@@ -732,24 +678,15 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         end
     end))
 
-    -- ease toward the target slot
+    -- ease toward the target scroll position
     table.insert(Live, RunService.RenderStepped:Connect(function(Delta: number)
-        if (Window.RailDrag and Window.RailDrag.Moved) or Window.ThumbDrag then return end
+        if Window.RailDrag and Window.RailDrag.Moved then return end
 
         local Gap = Window.RailTarget - Window.RailOffset
 
         if math.abs(Gap) > 0.05 then
             Window.RailOffset += Gap * math.min(1, Delta * 14)
             PageUtility.Wheel(Window)
-        elseif Window.RailUser then
-            -- the tab that rests in the middle slot opens by itself, like the reference wheel
-            Window.RailUser = false
-
-            local Tab = Window.Tabs[math.floor(Window.RailTarget / Step + 0.5) + 1]
-
-            if Tab and Window.Current ~= Tab.PageName then
-                PageUtility.Show(Window, Tab.PageName)
-            end
         end
     end))
 
@@ -772,72 +709,44 @@ PageUtility.Relayout = function(Window: { [string]: any })
     PageUtility.Wheel(Window)
 end
 
--- every item slides along an arc and fades the further it is from the middle slot
+-- lay the tabs out in a straight column and keep the dot beside the selected one
 PageUtility.Wheel = function(Window: { [string]: any })
-    if Window.RailTicks then
-        local First = math.floor(Window.RailOffset / 23) - 12
-        local Last = 2 * (#Window.Tabs - 1)
-
-        for Index, Tick in ipairs(Window.RailTicks) do
-            local n = First + Index
-            local y = 354 + n * 23 - Window.RailOffset
-            local d = (y - 354) / 250
-
-            if n < 0 or n > Last or math.abs(d) > 1 then
-                Tick.Visible = false
-            else
-                local Long = n % 2 == 0
-
-                Tick.Visible = true
-                Tick.Size = UDim2.fromOffset(Long and 9 or 5, 2)
-                Tick.BackgroundTransparency = (Long and 0.5 or 0.78) + math.abs(d) * 0.3
-                Tick.Position = UDim2.fromOffset(716 - (1 - d * d) * 34, y)
-            end
-        end
-    end
+    local Active
 
     for _, Tab in ipairs(Window.Tabs) do
         local Item = Tab.SideItem
 
         if Item and Tab.Order then
-            local Centre = 250 + (Tab.Order - 1) * 46 - Window.RailOffset
-            local d = (Centre - 250) / 250
-            local Bulge = math.max(0, 1 - d * d) * 34
-            local Fade = math.clamp(math.abs(d) ^ 1.3, 0, 1) * 0.85
+            local Centre = 24 + (Tab.Order - 1) * 46 - Window.RailOffset
 
-            Item.Position = UDim2.fromOffset(34 - Bulge, Centre)
-            Item.Visible = math.abs(d) < 1.15
+            Item.Position = UDim2.fromOffset(30, Centre)
+            Item.Visible = Centre > -26 and Centre < 526
 
-            if not Tab.RailParts then
-                Tab.RailParts = {}
-
-                for _, Part in ipairs(Item:GetDescendants()) do
-                    if Part:IsA("TextLabel") or Part:IsA("ImageLabel") then
-                        table.insert(Tab.RailParts, Part)
-                    end
-                end
-            end
-
-            for _, Part in ipairs(Tab.RailParts) do
-                if Part == Tab.SideSub then
-                    Part.TextTransparency = Tab.SideActive and math.max(Fade, 0.15) or 1
-                elseif Part:IsA("TextLabel") then
-                    Part.TextTransparency = Fade
-                else
-                    Part.ImageTransparency = Fade
-                end
+            if Window.Current == Tab.PageName then
+                Active = Centre
             end
         end
     end
+
+    if Window.RailDot then
+        Window.RailDot.Visible = Active ~= nil and Active > 0 and Active < 500
+        Window.RailDot.Position = UDim2.fromOffset(754, 104 + (Active or 0))
+    end
 end
 
--- bring the chosen tab to the middle slot
+-- scroll so the chosen tab is in view
 PageUtility.Center = function(Window: { [string]: any }, Name: string)
     local Tab = Window.TabByPage[Name]
 
     if Tab and Tab.Order then
-        Window.RailTarget = (Tab.Order - 1) * 46
+        local Top = (Tab.Order - 1) * 46
+
+        if Top < Window.RailOffset or Top > Window.RailOffset + 420 then
+            Window.RailTarget = Window.RailLimit(Top - 200)
+        end
     end
+
+    PageUtility.Wheel(Window)
 end
 
 PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
