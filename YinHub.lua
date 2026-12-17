@@ -18,7 +18,7 @@ local NightZSettings = {
     Surface = Color3.fromRGB(27, 27, 30),
     Black = Color3.fromRGB(19, 19, 21),
     White = Color3.fromRGB(250, 250, 250),
-    Muted = Color3.fromRGB(255, 232, 234),
+    Muted = Color3.new(1, 1, 1),
     FrontSign = -1,
     SideSign = 1,
     NoGethui = false,
@@ -1039,7 +1039,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         FontFace = Fonts.Bold,
         Text = Config.Version or "",
         TextSize = 13,
-        TextColor3 = Color3.fromRGB(220, 220, 226),
+        TextColor3 = Color3.new(1, 1, 1),
         LayoutOrder = 2,
     }, Head)
 
@@ -1065,7 +1065,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         task.spawn(FitOwner)
     end)
 
-    local AboutText = InstanceUtility.Text(Page, Config.About or "", 14, Fonts.Medium, Color3.fromRGB(170, 170, 178), UDim2.fromOffset(562, 222))
+    local AboutText = InstanceUtility.Text(Page, Config.About or "", 14, Fonts.Medium, Color3.new(1, 1, 1), UDim2.fromOffset(562, 222))
     AboutText.AutomaticSize = Enum.AutomaticSize.Y
     AboutText.Size = UDim2.fromOffset(350, 0)
     AboutText.TextWrapped = true
@@ -1077,7 +1077,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     InstanceUtility.Text(Card, Subscription.Plan or "Premium", 21, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(78, 40))
     InstanceUtility.Text(Card, if Lifetime then "Lifetime access" else "Expires in " .. left .. " days", 13, Fonts.Medium, Color3.new(1, 1, 1), UDim2.fromOffset(20, 84))
 
-    local Date = InstanceUtility.Text(Card, if Lifetime then "Never expires" else os.date("%d %b %Y", expires), 13, Fonts.Bold, Color3.fromRGB(225, 225, 230), UDim2.new(1, -20, 0, 84))
+    local Date = InstanceUtility.Text(Card, if Lifetime then "Never expires" else os.date("%d %b %Y", expires), 13, Fonts.Bold, Color3.new(1, 1, 1), UDim2.new(1, -20, 0, 84))
     Date.AnchorPoint = Vector2.new(1, 0)
 
     local Badge = InstanceUtility.Create("TextLabel", {
@@ -1140,9 +1140,9 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         return Label
     end
 
-    Center("Y O U T U B E   C H A N N E L", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), 172)
+    Center("Y O U T U B E   C H A N N E L", 11, Fonts.Bold, Color3.new(1, 1, 1), 172)
     Center(string.upper(Config.CreatorName or "Alya"), 36, Fonts.Heavy, NightZSettings.White, 194)
-    Center("@SecretisAylaPH", 16, Fonts.Medium, Color3.fromRGB(170, 170, 178), 244)
+    Center("@SecretisAylaPH", 16, Fonts.Medium, Color3.new(1, 1, 1), 244)
 
     InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0),
@@ -1153,7 +1153,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         BorderSizePixel = 0,
     }, Channel)
 
-    local Blurb = Center("Scripts, tutorials and Yinz Hub updates. Subscribe to support the project.", 14, Fonts.Medium, Color3.fromRGB(150, 150, 158), 312)
+    local Blurb = Center("Scripts, tutorials and Yinz Hub updates. Subscribe to support the project.", 14, Fonts.Medium, Color3.new(1, 1, 1), 312)
     Blurb.AutomaticSize = Enum.AutomaticSize.Y
     Blurb.Size = UDim2.fromOffset(360, 0)
     Blurb.TextWrapped = true
@@ -1371,7 +1371,7 @@ end
 ControlUtility.AddButton = function(Tab: { [string]: any }, Config: { [string]: any })
     local Row = ControlUtility.Row(Tab, Config.Name, Config.Desc)
 
-    InstanceUtility.Icon(Row, "chevron-right", 18, UDim2.new(1, -40, 0.5, -9), Color3.fromRGB(140, 140, 148))
+    InstanceUtility.Icon(Row, "chevron-right", 18, UDim2.new(1, -40, 0.5, -9), Color3.new(1, 1, 1))
 
     Row.MouseButton1Click:Connect(function()
         if not Config.Callback then return end
@@ -3334,7 +3334,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                 FontFace = Fonts.Bold,
                 Text = Heading or "YINZ HUB  ·  ANNOUNCEMENT",
                 TextSize = 11,
-                TextColor3 = Color3.fromRGB(160, 160, 168),
+                TextColor3 = Color3.new(1, 1, 1),
                 TextXAlignment = Enum.TextXAlignment.Left,
                 ZIndex = 51,
             }, Island)
@@ -3360,7 +3360,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                     InstanceUtility.Create("UIGradient", {
                         Color = ColorSequence.new({
                             ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-                            ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 158)),
+                            ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
                         }),
                     }, Label)
                 end
@@ -3476,7 +3476,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                 FontFace = Fonts.Medium,
                 Text = Suffix,
                 TextSize = 14,
-                TextColor3 = Color3.fromRGB(190, 190, 196),
+                TextColor3 = Color3.new(1, 1, 1),
                 LayoutOrder = 3,
                 ZIndex = 21,
             }, Item)
