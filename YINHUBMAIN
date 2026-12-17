@@ -50298,11 +50298,11 @@ end)() then
 				Vietnamese = "Giảm Hiệu Ứng",
 				Desc = "Hides skill and hit effects for more FPS",
 				Flag = "ZPLowEffects",
-				Default = true,
+				Default = false,
 				Callback = player.LowEffects,
 			})
 
-			player.LowEffects(v11.Flags.ZPLowEffects.Value ~= false)
+			player.LowEffects(v11.Flags.ZPLowEffects.Value == true)
 			nightZHub.Button(player.Util, "FPS Boost", "Tăng FPS", "Turn off shadows and effects", player.FpsBoost)
 			nightZHub.Button(player.Util, "Ultra Fix Lag", "Siêu Giảm Lag", "No skill effects, race V4, damage numbers or death effects", player.UltraFixLag)
 			nightZHub.Button(player.Util, "Redeem All Codes", "Nhập Tất Cả Code", "Try every known code", player.Redeem)
