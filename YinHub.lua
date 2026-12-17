@@ -426,6 +426,33 @@ PageUtility.GetPose = function(Window: { [string]: any }, Name: string)
     return Pose
 end
 
+-- selected tab = solid black pill with a white outline, the rest stay glassy
+PageUtility.PaintItem = function(Window: { [string]: any }, Tab: { [string]: any }, Hover: boolean, Current: string?)
+    local Active = (Current or Window.Current) == Tab.PageName
+    local Item = Tab.SideItem
+    local Pink = Color3.new(1, 1, 1)
+
+    Tab.SideActive = Active
+
+    if Active then
+        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 52), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BackgroundTransparency = 0.04 })
+        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Pink, Transparency = 0.35 })
+        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Pink, BackgroundTransparency = 0 })
+        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Color3.fromRGB(16, 16, 16) })
+        InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Color3.new(1, 1, 1), Position = UDim2.new(0, 46, 0.5, -9) })
+        InstanceUtility.Tween(Tab.SideNumber, 0.25, { Position = UDim2.new(1, -14, 0.5, -9) })
+        Tab.SideSub.TextTransparency = 0.15
+    else
+        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 40), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = Hover and 0.2 or 0.45 })
+        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Color3.new(1, 1, 1), Transparency = Hover and 0.65 or 0.9 })
+        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.93 })
+        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 158) })
+        InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(195, 195, 201), Position = UDim2.new(0, 46, 0.5, 0) })
+        InstanceUtility.Tween(Tab.SideNumber, 0.25, { Position = UDim2.new(1, -14, 0.5, 0) })
+        Tab.SideSub.TextTransparency = 1
+    end
+end
+
 PageUtility.Show = function(Window: { [string]: any }, Name: string)
     if Window.Current == Name then return end
 
@@ -465,12 +492,13 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
 
     for _, Tab in ipairs(Window.Tabs) do
         if Tab.SideItem then
-            InstanceUtility.Tween(Tab.SideItem, 0.2, { BackgroundTransparency = Tab.PageName == Name and 0.88 or 1 })
+            PageUtility.PaintItem(Window, Tab, false, Name)
         end
     end
 
     InstanceUtility.Slide(Window.SidePanel, { Position = Name == "About" and UDim2.fromOffset(0, 720) or UDim2.new() })
     Window.Dock.Visible = Name ~= "About"
+    Window.YouTubeDock.Visible = Name ~= "About"
     PageUtility.Center(Window, Name)
 
     WindowUtility.MovePill(Window, Section)
@@ -574,51 +602,41 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     Window.RailTarget = 0
     Window.RailDrag = nil
 
-    -- wheel guide: a dotted arc and a marker on the middle slot (replaces the scroll bar)
-    for Index = 0, 12 do
-        local d = (Index - 6) / 6
-        local Long = Index % 3 == 0
+    -- plain tab list; a white dot sits beside the selected tab
+    local Rail = Window.Rails.Right
+    local Step = 46
+    local View = 500
 
-        InstanceUtility.Create("Frame", {
-            AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.fromOffset(738 - (1 - d * d) * 34, 104 + 250 + d * 232),
-            Size = UDim2.fromOffset(Long and 9 or 5, 2),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = Long and 0.55 or 0.8,
-            BorderSizePixel = 0,
-            ZIndex = 6,
-        }, Holder)
-    end
-
-    local Marker = InstanceUtility.Create("Frame", {
+    local Dot = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromOffset(706, 354),
+        Position = UDim2.fromOffset(752, 124),
         Size = UDim2.fromOffset(10, 10),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
+        Visible = false,
         ZIndex = 7,
     }, Holder)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Marker)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.7, Thickness = 3 }, Marker)
-
-    local Rail = Window.Rails.Right
-    local Step = 46
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Dot)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.7, Thickness = 3 }, Dot)
+    Window.RailDot = Dot
 
     local function Limit(Value: number): number
-        return math.clamp(Value, 0, math.max(0, (#Window.Tabs - 1) * Step))
+        return math.clamp(Value, 0, math.max(0, #Window.Tabs * Step + 8 - View))
     end
 
-    -- mouse wheel steps one tab
+    Window.RailLimit = Limit
+
+    -- mouse wheel scrolls the list
     Rail.MouseWheelForward:Connect(function()
-        Window.RailTarget = Limit(math.floor(Window.RailTarget / Step + 0.5) * Step - Step)
+        Window.RailTarget = Limit(Window.RailTarget - Step)
     end)
 
     Rail.MouseWheelBackward:Connect(function()
-        Window.RailTarget = Limit(math.floor(Window.RailTarget / Step + 0.5) * Step + Step)
+        Window.RailTarget = Limit(Window.RailTarget + Step)
     end)
 
-    -- drag (mouse or finger) anywhere on the rail
+    -- drag (mouse or finger) on the list when there are more tabs than fit
     Window.RailGrab = function(Input: InputObject)
         if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
             Window.RailDrag = { Y = Input.Position.Y, Start = Window.RailOffset, Moved = false, Input = Input }
@@ -653,7 +671,6 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         if Drag and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input == Drag.Input) then
             Window.RailDrag = nil
             Window.RailMoved = Drag.Moved
-            Window.RailTarget = Limit(math.floor(Window.RailOffset / Step + 0.5) * Step)
 
             task.delay(0.15, function()
                 Window.RailMoved = false
@@ -661,7 +678,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         end
     end))
 
-    -- ease toward the target slot
+    -- ease toward the target scroll position
     table.insert(Live, RunService.RenderStepped:Connect(function(Delta: number)
         if Window.RailDrag and Window.RailDrag.Moved then return end
 
@@ -692,48 +709,44 @@ PageUtility.Relayout = function(Window: { [string]: any })
     PageUtility.Wheel(Window)
 end
 
--- every item slides along an arc and fades the further it is from the middle slot
+-- lay the tabs out in a straight column and keep the dot beside the selected one
 PageUtility.Wheel = function(Window: { [string]: any })
+    local Active
+
     for _, Tab in ipairs(Window.Tabs) do
         local Item = Tab.SideItem
 
         if Item and Tab.Order then
-            local Centre = 250 + (Tab.Order - 1) * 46 - Window.RailOffset
-            local d = (Centre - 250) / 250
-            local Bulge = math.max(0, 1 - d * d) * 34
-            local Fade = math.clamp(math.abs(d) ^ 1.3, 0, 1) * 0.85
+            local Centre = 24 + (Tab.Order - 1) * 46 - Window.RailOffset
 
-            Item.Position = UDim2.fromOffset(34 - Bulge, Centre - 20)
-            Item.Visible = math.abs(d) < 1.15
+            Item.Position = UDim2.fromOffset(30, Centre)
+            Item.Visible = Centre > -26 and Centre < 526
 
-            if not Tab.RailParts then
-                Tab.RailParts = {}
-
-                for _, Part in ipairs(Item:GetDescendants()) do
-                    if Part:IsA("TextLabel") or Part:IsA("ImageLabel") then
-                        table.insert(Tab.RailParts, Part)
-                    end
-                end
-            end
-
-            for _, Part in ipairs(Tab.RailParts) do
-                if Part:IsA("TextLabel") then
-                    Part.TextTransparency = Fade
-                else
-                    Part.ImageTransparency = Fade
-                end
+            if Window.Current == Tab.PageName then
+                Active = Centre
             end
         end
     end
+
+    if Window.RailDot then
+        Window.RailDot.Visible = Active ~= nil and Active > 0 and Active < 500
+        Window.RailDot.Position = UDim2.fromOffset(754, 104 + (Active or 0))
+    end
 end
 
--- bring the chosen tab to the middle slot
+-- scroll so the chosen tab is in view
 PageUtility.Center = function(Window: { [string]: any }, Name: string)
     local Tab = Window.TabByPage[Name]
 
     if Tab and Tab.Order then
-        Window.RailTarget = (Tab.Order - 1) * 46
+        local Top = (Tab.Order - 1) * 46
+
+        if Top < Window.RailOffset or Top > Window.RailOffset + 420 then
+            Window.RailTarget = Window.RailLimit(Top - 200)
+        end
     end
+
+    PageUtility.Wheel(Window)
 end
 
 PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
@@ -2042,9 +2055,10 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     local Fonts = NightZSettings.Fonts
 
     local Item = InstanceUtility.Create("TextButton", {
+        AnchorPoint = Vector2.new(0, 0.5),
         Size = UDim2.fromOffset(164, 40),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 1,
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.45,
         AutoButtonColor = false,
         ClipsDescendants = true,
         Text = "",
@@ -2052,28 +2066,66 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     }, Window.Sidebar)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Item)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Item)
+    Tab.SideStroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Item)
 
-    local Icon = InstanceUtility.Icon(Item, Tab.Icon, 20, UDim2.fromOffset(14, 10), Color3.fromRGB(150, 150, 158))
-    local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.fromRGB(195, 195, 201), UDim2.fromOffset(44, 10))
+    -- round icon disc (turns pink when the tab is selected)
+    local Glow = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 7, 0.5, 0),
+        Size = UDim2.fromOffset(32, 32),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.93,
+        BorderSizePixel = 0,
+    }, Item)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Glow)
+    Tab.SideGlowRing = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1, Thickness = 1 }, Glow)
+    Tab.SideGlow = Glow
+
+    local Icon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(14, 0), Color3.fromRGB(150, 150, 158))
+    Icon.AnchorPoint = Vector2.new(0, 0.5)
+    Icon.Position = UDim2.new(0, 14, 0.5, 0)
+
+    local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.fromRGB(195, 195, 201), UDim2.fromOffset(46, 0))
     Name.AutomaticSize = Enum.AutomaticSize.None
-    Name.Size = UDim2.fromOffset(110, 20)
+    Name.AnchorPoint = Vector2.new(0, 0.5)
+    Name.Position = UDim2.new(0, 46, 0.5, 0)
+    Name.Size = UDim2.fromOffset(92, 18)
     Name.TextScaled = true
     Name.TextXAlignment = Enum.TextXAlignment.Left
     InstanceUtility.Create("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, Name)
 
+    -- order number (1, 2, 3 ...)
+    local Number = InstanceUtility.Text(Item, tostring(Tab.Index or ""), 10, Fonts.Bold, Color3.fromRGB(110, 110, 118), UDim2.fromOffset(0, 0))
+    Number.AutomaticSize = Enum.AutomaticSize.None
+    Number.AnchorPoint = Vector2.new(1, 0.5)
+    Number.Position = UDim2.new(1, -14, 0.5, 0)
+    Number.Size = UDim2.fromOffset(14, 14)
+    Number.TextXAlignment = Enum.TextXAlignment.Right
+    Tab.SideNumber = Number
+
+    -- short description, only shown on the selected tab
+    local Sub = InstanceUtility.Text(Item, Tab.Desc or "", 11, Fonts.Medium, Color3.fromRGB(190, 190, 195), UDim2.fromOffset(46, 0))
+    Sub.AutomaticSize = Enum.AutomaticSize.None
+    Sub.AnchorPoint = Vector2.new(0, 0.5)
+    Sub.Position = UDim2.new(0, 46, 0.5, 9)
+    Sub.Size = UDim2.fromOffset(106, 14)
+    Sub.TextXAlignment = Enum.TextXAlignment.Left
+    Sub.TextTruncate = Enum.TextTruncate.AtEnd
+    Sub.TextTransparency = 1
+    Tab.SideSub = Sub
+
     Tab.SideItem = Item
 
+    Tab.SideIcon = Icon
+    Tab.SideName = Name
+
     Item.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Item, 0.15, { BackgroundTransparency = Window.Current == Tab.PageName and 0.85 or 0.92 })
-        InstanceUtility.Tween(Icon, 0.15, { ImageColor3 = Color3.new(1, 1, 1) })
-        InstanceUtility.Tween(Name, 0.15, { TextColor3 = Color3.new(1, 1, 1) })
+        PageUtility.PaintItem(Window, Tab, true)
     end)
 
     Item.MouseLeave:Connect(function()
-        InstanceUtility.Tween(Item, 0.15, { BackgroundTransparency = Window.Current == Tab.PageName and 0.88 or 1 })
-        InstanceUtility.Tween(Icon, 0.15, { ImageColor3 = Color3.fromRGB(150, 150, 158) })
-        InstanceUtility.Tween(Name, 0.15, { TextColor3 = Color3.fromRGB(195, 195, 201) })
+        PageUtility.PaintItem(Window, Tab, false)
     end)
 
     Item.MouseButton1Click:Connect(function()
@@ -2416,10 +2468,11 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
 
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(240, 240, 240)),
-            ColorSequenceKeypoint.new(0.38, Color3.fromRGB(205, 205, 205)),
-            ColorSequenceKeypoint.new(0.56, Color3.fromRGB(28, 28, 28)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 8, 8)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(245, 245, 245)),
+            ColorSequenceKeypoint.new(0.22, Color3.fromRGB(190, 190, 190)),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(92, 92, 92)),
+            ColorSequenceKeypoint.new(0.68, Color3.fromRGB(30, 30, 30)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 6, 6)),
         }),
         Rotation = 50,
     }, Base)
@@ -2734,6 +2787,56 @@ WindowUtility.BuildDock = function(Window: { [string]: any }, Config: { [string]
     end)
 
     Window.Dock = Dock
+
+    -- YouTube pill right next to Discord
+    local Channel = Config.YouTube or "https://www.youtube.com/@SecretisAylaPH"
+
+    local Tube = InstanceUtility.Create("TextButton", {
+        Name = "YouTubeDock",
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 194, 1, -14),
+        Size = UDim2.fromOffset(160, 40),
+        BackgroundColor3 = NightZSettings.Surface,
+        AutoButtonColor = false,
+        Text = "",
+        ZIndex = 8,
+    }, Window.Main)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Tube)
+    CardUtility.Gradient(Tube, 70, 0)
+
+    local TubeStroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Tube)
+
+    InstanceUtility.Text(Tube, "YOUTUBE", 13, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(22, 11)).ZIndex = 9
+
+    local TubeTile = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -8, 0.5, 0),
+        Size = UDim2.fromOffset(26, 26),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        ZIndex = 9,
+    }, Tube)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, TubeTile)
+    InstanceUtility.Icon(TubeTile, "play", 14, UDim2.fromOffset(6, 6), NightZSettings.OnAccent).ZIndex = 10
+
+    Tube.MouseEnter:Connect(function()
+        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.6 })
+    end)
+
+    Tube.MouseLeave:Connect(function()
+        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.88 })
+    end)
+
+    Tube.MouseButton1Click:Connect(function()
+        local ok = pcall(function()
+            (setclipboard or toclipboard)(Channel)
+        end)
+
+        WindowUtility.Notify(Window, { Title = "YouTube", Content = ok and "Channel link copied" or Channel })
+    end)
+
+    Window.YouTubeDock = Tube
 end
 
 WindowUtility.BuildStage = function(Window: { [string]: any })
