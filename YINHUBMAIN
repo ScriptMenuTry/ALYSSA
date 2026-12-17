@@ -48642,7 +48642,7 @@ end)() then
 					end
 				end
 
-				nightZHub.Every(0.15, esp.Update, esp.Wanted)
+				nightZHub.Every(0.3, esp.Update, esp.Wanted)
 				esp.Drawings = {}
 
 				esp.NewDrawing = function(arg, arg2)
@@ -48797,7 +48797,7 @@ end)() then
 					end
 				end
 
-				esp.DrawFrame = function()local Y= player .On;local D,T=Y["ESP Box"]or Y["ESP Tracer"]or Y["ESP Health Bar"]or Y["ESP Players"], esp .Drawings;for Y in T,nil,nil do if D then if not(Y.Parent)then  esp .DropSet(Y);end;else  esp .DropSet(Y);end;end;if D then if not esp.DrawingOk then return;end;else return;end;D=workspace.CurrentCamera;for Y,Y in  Players :GetPlayers()do if Y~= Players .LocalPlayer then  esp .DrawPlayer(Y,D);end;end;end
+				esp.DrawFrame = function()local Y= player .On;local D,T=Y["ESP Box"]or Y["ESP Tracer"]or Y["ESP Health Bar"], esp .Drawings;if D then local N=os.clock();if N-(esp.LastDraw or 0)<0.033 then return;end;esp.LastDraw=N;end;for Y in T,nil,nil do if D then if not(Y.Parent)then  esp .DropSet(Y);end;else  esp .DropSet(Y);end;end;if D then if not esp.DrawingOk then return;end;else return;end;D=workspace.CurrentCamera;for Y,Y in  Players :GetPlayers()do if Y~= Players .LocalPlayer then  esp .DrawPlayer(Y,D);end;end;end
 				table.insert(v11.Connections, RunService.RenderStepped:Connect(esp.DrawFrame))
 
 				player.GeppoScript = function(disabled)
