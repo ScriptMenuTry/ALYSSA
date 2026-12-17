@@ -2550,7 +2550,7 @@ WindowUtility.BuildToggle = function(Window: { [string]: any })
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0, 70, 0, 110),
         Size = UDim2.fromOffset(58, 58),
-        BackgroundColor3 = NightZSettings.Black,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         AutoButtonColor = false,
         Image = "",
         ZIndex = 10,
@@ -2559,10 +2559,25 @@ WindowUtility.BuildToggle = function(Window: { [string]: any })
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
 
     Window.ToggleStroke = InstanceUtility.Create("UIStroke", {
-        Color = NightZSettings.Accent,
-        Thickness = 1.5,
-        Transparency = 0.2,
+        Color = Color3.new(1, 1, 1),
+        Thickness = 3,
+        Transparency = 0,
     }, Button)
+
+    -- red smooth gradient line that keeps running around the bubble
+    local Ring = InstanceUtility.Create("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.3, Color3.fromRGB(255, 120, 132)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(226, 32, 46)),
+            ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 120, 132)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+        }),
+    }, Window.ToggleStroke)
+
+    table.insert(Window.Connections, RunService.RenderStepped:Connect(function(Delta: number)
+        Ring.Rotation = (Ring.Rotation + Delta * 160) % 360
+    end))
 
     InstanceUtility.Create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
