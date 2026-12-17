@@ -557,7 +557,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         BorderSizePixel = 0,
     }, Center)
 
-    InstanceUtility.Text(Center, "F E A T U R E S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(34, 150))
+    InstanceUtility.Text(Center, "F E A T U R E S", 11, Fonts.Bold, Color3.new(1, 1, 1), UDim2.fromOffset(34, 150))
 
     local Grid = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
@@ -582,7 +582,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92 }, Chip)
     end
 
-    InstanceUtility.Text(Center, "B L O X   F R U I T S   ·   S E A   1 - 3   ·   Pick a tab on the right", 10, Fonts.Bold, Color3.fromRGB(125, 125, 133), UDim2.fromOffset(34, 438))
+    InstanceUtility.Text(Center, "B L O X   F R U I T S   ·   S E A   1 - 3   ·   Pick a tab on the right", 10, Fonts.Bold, Color3.new(1, 1, 1), UDim2.fromOffset(34, 438))
 
     -- one curved tab rail on the right
     local Holder = InstanceUtility.Create("Frame", {
@@ -990,11 +990,11 @@ PageUtility.AddInfo = function(Window: { [string]: any }, Parent: Instance, y: n
     local Card = CardUtility.Create(Parent, UDim2.fromOffset(362, 74), UDim2.fromOffset(558, y))
 
     CardUtility.Tile(Card, Icon, UDim2.fromOffset(16, 16))
-    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(70, 17))
+    InstanceUtility.Text(Card, Label, 11, NightZSettings.Fonts.Bold, Color3.new(1, 1, 1), UDim2.fromOffset(70, 17))
     InstanceUtility.Text(Card, Value, 17, NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(70, 37))
 
     if Link then
-        local Hint = InstanceUtility.Text(Card, "COPY", 10, NightZSettings.Fonts.Bold, Color3.fromRGB(110, 110, 118), UDim2.new(1, -18, 0, 18))
+        local Hint = InstanceUtility.Text(Card, "COPY", 10, NightZSettings.Fonts.Bold, Color3.new(1, 1, 1), UDim2.new(1, -18, 0, 18))
         Hint.AnchorPoint = Vector2.new(1, 0)
 
         Card.MouseButton1Click:Connect(function()
@@ -1075,7 +1075,7 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     CardUtility.Tile(Card, "crown", UDim2.fromOffset(18, 20))
     InstanceUtility.Text(Card, "S U B S C R I P T I O N", 11, Fonts.Bold, Color3.fromRGB(255, 255, 255), UDim2.fromOffset(78, 20))
     InstanceUtility.Text(Card, Subscription.Plan or "Premium", 21, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(78, 40))
-    InstanceUtility.Text(Card, if Lifetime then "Lifetime access" else "Expires in " .. left .. " days", 13, Fonts.Medium, Color3.fromRGB(175, 175, 182), UDim2.fromOffset(20, 84))
+    InstanceUtility.Text(Card, if Lifetime then "Lifetime access" else "Expires in " .. left .. " days", 13, Fonts.Medium, Color3.new(1, 1, 1), UDim2.fromOffset(20, 84))
 
     local Date = InstanceUtility.Text(Card, if Lifetime then "Never expires" else os.date("%d %b %Y", expires), 13, Fonts.Bold, Color3.fromRGB(225, 225, 230), UDim2.new(1, -20, 0, 84))
     Date.AnchorPoint = Vector2.new(1, 0)
@@ -1244,7 +1244,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
 
     InstanceUtility.Text(Head, Config.Name, 15, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(22, 13))
 
-    local Desc = InstanceUtility.Text(Head, Config.Desc or "", 12, Fonts.Medium, Color3.fromRGB(125, 125, 133), UDim2.fromOffset(22, 33))
+    local Desc = InstanceUtility.Text(Head, Config.Desc or "", 12, Fonts.Medium, Color3.new(1, 1, 1), UDim2.fromOffset(22, 33))
     Desc.AutomaticSize = Enum.AutomaticSize.None
     Desc.Size = UDim2.new(1, -44, 0, 16)
     Desc.TextWrapped = false
@@ -2049,12 +2049,12 @@ TabUtility.AddCard = function(Window: { [string]: any }, Tab: { [string]: any },
     if Wide then
         CardUtility.Tile(Card, Tab.Icon, UDim2.fromOffset(16, 21))
         InstanceUtility.Text(Card, Tab.Name, 16, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(70, 21))
-        InstanceUtility.Text(Card, Tab.Desc, 12, Fonts.Medium, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(70, 43))
-        InstanceUtility.Text(Card, string.format("%02d", Tab.Index), 10, Fonts.Bold, Color3.fromRGB(95, 95, 103), UDim2.new(1, -34, 0, 12))
+        InstanceUtility.Text(Card, Tab.Desc, 12, Fonts.Medium, Color3.new(1, 1, 1), UDim2.fromOffset(70, 43))
+        InstanceUtility.Text(Card, string.format("%02d", Tab.Index), 10, Fonts.Bold, Color3.new(1, 1, 1), UDim2.new(1, -34, 0, 12))
     else
         InstanceUtility.Text(Card, Tab.Name, 23, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 15))
 
-        local Desc = InstanceUtility.Text(Card, Tab.Desc, 13, Fonts.Medium, Color3.fromRGB(175, 165, 168), UDim2.fromOffset(21, 46))
+        local Desc = InstanceUtility.Text(Card, Tab.Desc, 13, Fonts.Medium, Color3.new(1, 1, 1), UDim2.fromOffset(21, 46))
         Desc.AutomaticSize = Enum.AutomaticSize.None
         Desc.Size = UDim2.fromOffset(112, 40)
         Desc.TextWrapped = true
@@ -2708,8 +2708,8 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
         Image = NightZSettings.Logo,
     }, Top)
 
-    InstanceUtility.Text(Top, Config.Title or "YINZ HUB", 15, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(790, 22))
-    InstanceUtility.Text(Top, Config.SubTitle or "Z  S E R I E S", 9, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(791, 44))
+    InstanceUtility.Text(Top, Config.Title or "YINZ HUB", 15, Fonts.Heavy, Color3.fromRGB(40, 14, 18), UDim2.fromOffset(790, 22))
+    InstanceUtility.Text(Top, Config.SubTitle or "Z  S E R I E S", 9, Fonts.Bold, Color3.fromRGB(150, 60, 68), UDim2.fromOffset(791, 44))
 
     local Nav = InstanceUtility.Create("Frame", {
         BackgroundColor3 = Color3.new(1, 1, 1),
