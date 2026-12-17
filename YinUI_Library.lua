@@ -430,34 +430,55 @@ function Lib:CreateWindow(cfg)
         Size = UDim2.fromScale(1, 1),
         ZIndex = 0,
     }, root)
+    -- long, thin diagonal ribbons with a crisp highlighted edge, layered and
+    -- overlapping at different angles/depths to read as flowing waves rather
+    -- than soft blobs (matching the reference art's folded-ribbon look)
     local waveSpecs = {
-        { w = 1.7, h = 0.85, x = -0.25, y = -0.35, rot = -18, tr = 0.72 },
-        { w = 1.9, h = 0.7, x = 0.05, y = 0.05, rot = 14, tr = 0.8 },
-        { w = 1.6, h = 0.6, x = 0.35, y = 0.45, rot = -10, tr = 0.78 },
-        { w = 2.0, h = 0.55, x = 0.1, y = 0.8, rot = 20, tr = 0.84 },
+        { w = 2.6, h = 0.34, x = -0.35, y = -0.3, rot = -22, tr = 0.58, edge = 0.72 },
+        { w = 2.8, h = 0.28, x = 0.1, y = -0.05, rot = 16, tr = 0.5, edge = 0.6 },
+        { w = 2.4, h = 0.3, x = -0.1, y = 0.22, rot = -14, tr = 0.62, edge = 0.72 },
+        { w = 2.7, h = 0.26, x = 0.3, y = 0.42, rot = 20, tr = 0.55, edge = 0.65 },
+        { w = 2.5, h = 0.32, x = 0.0, y = 0.68, rot = -18, tr = 0.6, edge = 0.72 },
+        { w = 2.6, h = 0.24, x = 0.25, y = 0.92, rot = 24, tr = 0.64, edge = 0.76 },
     }
-    for _, s in ipairs(waveSpecs) do
+    for i, s in ipairs(waveSpecs) do
         local wave = New("Frame", {
             BackgroundColor3 = Theme.White,
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(s.x, s.y),
             Size = UDim2.fromScale(s.w, s.h),
             Rotation = s.rot,
+            ZIndex = i,
         }, waveLayer)
         Round(wave, 9999)
         New("UIGradient", {
             Rotation = 100,
             Color = ColorSequence.new({
                 ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-                ColorSequenceKeypoint.new(0.55, Color3.fromRGB(235, 150, 155)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 48, 58)),
+                ColorSequenceKeypoint.new(0.5, Color3.fromRGB(240, 165, 170)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 42, 52)),
             }),
             Transparency = NumberSequence.new({
                 NumberSequenceKeypoint.new(0, s.tr),
-                NumberSequenceKeypoint.new(0.5, s.tr - 0.1),
+                NumberSequenceKeypoint.new(0.5, math.max(s.tr - 0.16, 0)),
                 NumberSequenceKeypoint.new(1, s.tr),
             }),
         }, wave)
+        -- thin crisp highlight along the ribbon's edge, like the reference art
+        local edge = New("UIStroke", {
+            Color = Theme.White,
+            Thickness = 1.4,
+            Transparency = s.edge,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        }, wave)
+        New("UIGradient", {
+            Rotation = 100,
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.5, 0.45),
+                NumberSequenceKeypoint.new(1, 0),
+            }),
+        }, edge)
     end
     local rootStroke = Stroke(root, 0.8)
     New("UIGradient", {
