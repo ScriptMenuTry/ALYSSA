@@ -1852,6 +1852,7 @@ end)() then
 							end
 						end
 
+						do return end -- no log queue: avoids buffer growth / flush work on long AFK runs
 						local v24 = os.date("%Y-%m-%d %H:%M:%S")
 						local v25 = v.pending[#v.pending]
 						local fn41
@@ -40678,6 +40679,7 @@ end)() then
 											if humanoid.Health > 0 then
 												if (tbl23.NoHit[v] or 0) < os.clock() then
 													tbl23.Strike(arg, v, character, humanoidRootPart)
+													task.wait() -- yield every pass: Strike can return instantly and this loop froze the game
 													continue
 												end
 											end
