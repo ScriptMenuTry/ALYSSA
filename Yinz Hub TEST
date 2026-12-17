@@ -7,7 +7,7 @@ local InsertService: InsertService = game:GetService("InsertService")
 local HttpService: HttpService = game:GetService("HttpService")
 
 local NightZSettings = {
-    Logo = "rbxassetid://101892906555526",
+    Logo = "rbxassetid://88323059557178",
     Glow = "rbxassetid://127417757716538",
     Topo = "rbxassetid://112912821686427",
     DevicePath = "YinZ/Device.json",
@@ -430,25 +430,35 @@ end
 PageUtility.PaintItem = function(Window: { [string]: any }, Tab: { [string]: any }, Hover: boolean, Current: string?)
     local Active = (Current or Window.Current) == Tab.PageName
     local Item = Tab.SideItem
-    local Pink = Color3.new(1, 1, 1)
+    local Red = Color3.fromRGB(226, 32, 46)
 
     Tab.SideActive = Active
 
     if Active then
-        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 52), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BackgroundTransparency = 0.04 })
-        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Pink, Transparency = 0.35 })
-        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Pink, BackgroundTransparency = 0 })
-        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Color3.fromRGB(16, 16, 16) })
+        -- selected: smooth red gradient pill, white round icon with a red icon
+        Tab.SideGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 84, 96)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(168, 8, 24)),
+        })
+        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 52), BackgroundTransparency = 0 })
+        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Color3.new(1, 1, 1), Transparency = 0.1 })
+        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Color3.new(1, 1, 1) })
+        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Red })
         InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Color3.new(1, 1, 1), Position = UDim2.new(0, 46, 0.5, -9) })
-        InstanceUtility.Tween(Tab.SideNumber, 0.25, { Position = UDim2.new(1, -14, 0.5, -9) })
-        Tab.SideSub.TextTransparency = 0.15
+        InstanceUtility.Tween(Tab.SideNumber, 0.25, { TextColor3 = Color3.fromRGB(255, 220, 222), Position = UDim2.new(1, -14, 0.5, -9) })
+        Tab.SideSub.TextTransparency = 0.05
     else
-        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 40), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = Hover and 0.2 or 0.45 })
-        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Color3.new(1, 1, 1), Transparency = Hover and 0.65 or 0.9 })
-        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.93 })
-        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 158) })
-        InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(195, 195, 201), Position = UDim2.new(0, 46, 0.5, 0) })
-        InstanceUtility.Tween(Tab.SideNumber, 0.25, { Position = UDim2.new(1, -14, 0.5, 0) })
+        -- idle: white pill fading to soft red, red icon
+        Tab.SideGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Hover and Color3.fromRGB(255, 200, 204) or Color3.fromRGB(255, 226, 228)),
+        })
+        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 40), BackgroundTransparency = Hover and 0 or 0.08 })
+        InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Red, Transparency = Hover and 0.45 or 0.7 })
+        InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Color3.fromRGB(255, 232, 233) })
+        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Color3.fromRGB(222, 32, 46) })
+        InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Color3.fromRGB(58, 26, 30), Position = UDim2.new(0, 46, 0.5, 0) })
+        InstanceUtility.Tween(Tab.SideNumber, 0.25, { TextColor3 = Color3.fromRGB(176, 120, 124), Position = UDim2.new(1, -14, 0.5, 0) })
         Tab.SideSub.TextTransparency = 1
     end
 end
@@ -611,14 +621,14 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromOffset(752, 124),
         Size = UDim2.fromOffset(10, 10),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = Color3.fromRGB(226, 32, 46),
         BorderSizePixel = 0,
         Visible = false,
         ZIndex = 7,
     }, Holder)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Dot)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.7, Thickness = 3 }, Dot)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.2, Thickness = 2 }, Dot)
     Window.RailDot = Dot
 
     local function Limit(Value: number): number
@@ -2057,8 +2067,8 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     local Item = InstanceUtility.Create("TextButton", {
         AnchorPoint = Vector2.new(0, 0.5),
         Size = UDim2.fromOffset(164, 40),
-        BackgroundColor3 = Color3.new(0, 0, 0),
-        BackgroundTransparency = 0.45,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.08,
         AutoButtonColor = false,
         ClipsDescendants = true,
         Text = "",
@@ -2066,15 +2076,23 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     }, Window.Sidebar)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Item)
-    Tab.SideStroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Item)
+    Tab.SideStroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(230, 30, 42), Transparency = 0.7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Item)
+
+    Tab.SideGrad = InstanceUtility.Create("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 226, 228)),
+        }),
+        Rotation = 0,
+    }, Item)
 
     -- round icon disc (turns pink when the tab is selected)
     local Glow = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 7, 0.5, 0),
         Size = UDim2.fromOffset(32, 32),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.93,
+        BackgroundColor3 = Color3.fromRGB(255, 232, 233),
+        BackgroundTransparency = 0,
         BorderSizePixel = 0,
     }, Item)
 
@@ -2082,11 +2100,11 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     Tab.SideGlowRing = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1, Thickness = 1 }, Glow)
     Tab.SideGlow = Glow
 
-    local Icon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(14, 0), Color3.fromRGB(150, 150, 158))
+    local Icon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(14, 0), Color3.fromRGB(222, 32, 46))
     Icon.AnchorPoint = Vector2.new(0, 0.5)
     Icon.Position = UDim2.new(0, 14, 0.5, 0)
 
-    local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.fromRGB(195, 195, 201), UDim2.fromOffset(46, 0))
+    local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.fromRGB(58, 26, 30), UDim2.fromOffset(46, 0))
     Name.AutomaticSize = Enum.AutomaticSize.None
     Name.AnchorPoint = Vector2.new(0, 0.5)
     Name.Position = UDim2.new(0, 46, 0.5, 0)
@@ -2096,7 +2114,7 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     InstanceUtility.Create("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, Name)
 
     -- order number (1, 2, 3 ...)
-    local Number = InstanceUtility.Text(Item, tostring(Tab.Index or ""), 10, Fonts.Bold, Color3.fromRGB(110, 110, 118), UDim2.fromOffset(0, 0))
+    local Number = InstanceUtility.Text(Item, tostring(Tab.Index or ""), 10, Fonts.Bold, Color3.fromRGB(176, 120, 124), UDim2.fromOffset(0, 0))
     Number.AutomaticSize = Enum.AutomaticSize.None
     Number.AnchorPoint = Vector2.new(1, 0.5)
     Number.Position = UDim2.new(1, -14, 0.5, 0)
@@ -2105,7 +2123,7 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     Tab.SideNumber = Number
 
     -- short description, only shown on the selected tab
-    local Sub = InstanceUtility.Text(Item, Tab.Desc or "", 11, Fonts.Medium, Color3.fromRGB(190, 190, 195), UDim2.fromOffset(46, 0))
+    local Sub = InstanceUtility.Text(Item, Tab.Desc or "", 11, Fonts.Medium, Color3.fromRGB(255, 226, 228), UDim2.fromOffset(46, 0))
     Sub.AutomaticSize = Enum.AutomaticSize.None
     Sub.AnchorPoint = Vector2.new(0, 0.5)
     Sub.Position = UDim2.new(0, 46, 0.5, 9)
@@ -2458,7 +2476,7 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Waves)
 
-    -- brushed black and white: light top-left, dark bottom-right, split by a slanted edge
+    -- smooth white to soft grey-pink wash
     local Base = InstanceUtility.Create("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.new(1, 1, 1),
@@ -2468,31 +2486,48 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
 
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(245, 245, 245)),
-            ColorSequenceKeypoint.new(0.22, Color3.fromRGB(190, 190, 190)),
-            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(92, 92, 92)),
-            ColorSequenceKeypoint.new(0.68, Color3.fromRGB(30, 30, 30)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 6, 6)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.35, Color3.fromRGB(246, 238, 238)),
+            ColorSequenceKeypoint.new(0.6, Color3.fromRGB(222, 205, 207)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(250, 244, 244)),
         }),
-        Rotation = 50,
+        Rotation = 35,
     }, Base)
 
-    -- thin dry-brush streaks leaning the same way, grey on the light half and pale on the dark half
-    local Random = Random.new(11)
+    -- slanted red bars with fine lines, hugging the top-left and bottom-right corners
+    local Bars = {
+        { 0.02, 0.06, 300, 26 }, { 0.10, -0.04, 220, 16 }, { -0.03, 0.30, 260, 12 },
+        { 0.98, 0.94, 320, 28 }, { 0.90, 1.04, 240, 16 }, { 1.03, 0.70, 280, 12 },
+    }
 
-    for _ = 1, 90 do
-        local X = Random:NextNumber(-0.1, 1.1)
-        local Y = Random:NextNumber(-0.1, 1.1)
-        local Side = X + Y * 0.5 - 0.75
-        local Shade = if Side < 0 then Random:NextInteger(40, 130) else Random:NextInteger(120, 230)
+    for _, Bar in ipairs(Bars) do
+        local Piece = InstanceUtility.Create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(Bar[1], Bar[2]),
+            Size = UDim2.fromOffset(Bar[4], Bar[3]),
+            Rotation = 38,
+            BackgroundColor3 = Color3.fromRGB(230, 30, 42),
+            BorderSizePixel = 0,
+            ZIndex = 1,
+        }, Waves)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Piece)
+
+        InstanceUtility.Create("UIGradient", {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 80)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 8, 22)),
+            }),
+            Rotation = 90,
+        }, Piece)
 
         InstanceUtility.Create("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(X, Y),
-            Size = UDim2.fromOffset(Random:NextInteger(1, 5), Random:NextInteger(140, 520)),
-            Rotation = Random:NextInteger(24, 32),
-            BackgroundColor3 = Color3.fromRGB(Shade, Shade, Shade),
-            BackgroundTransparency = Random:NextNumber(0.55, 0.92),
+            Position = UDim2.fromScale(Bar[1] + 0.05, Bar[2] - 0.04),
+            Size = UDim2.fromOffset(1, Bar[3] * 1.4),
+            Rotation = 38,
+            BackgroundColor3 = Color3.fromRGB(230, 30, 42),
+            BackgroundTransparency = 0.4,
             BorderSizePixel = 0,
             ZIndex = 1,
         }, Waves)
@@ -3104,7 +3139,7 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 1 })
-    InstanceUtility.Tween(Window.Waves, 1.2, { GroupTransparency = 0.62 })
+    InstanceUtility.Tween(Window.Waves, 1.2, { GroupTransparency = 0.5 })
 end
 
 IntroUtility.Play = function(Window: { [string]: any })
