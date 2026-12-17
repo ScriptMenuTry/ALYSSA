@@ -69349,9 +69349,9 @@ end)() then
 					AlertSize = Vector2.new(132, 132),
 					ExpandedWidth = 371,
 					CameraGap = 126,
-					Black = Color3.new(0, 0, 0),
-					White = Color3.new(1, 1, 1),
-					Grey = Color3.new(0.59607845544815063, 0.59607845544815063, 0.62745100259780884),
+					Black = Color3.new(1, 1, 1),
+					White = Color3.fromRGB(70, 12, 20),
+					Grey = Color3.fromRGB(150, 56, 66),
 					Dim = Color3.new(0.38431373238563538, 0.38431373238563538, 0.41568627953529358),
 					Colors = {
 						Idle = Color3.new(0.55686277151107788, 0.55686277151107788, 0.57647061347961426),
@@ -69440,6 +69440,12 @@ end)() then
 
 				local tbl45
 
+				for k, c in pairs(tbl44.Colors) do
+					if typeof(c) == "Color3" then
+						tbl44.Colors[k] = Color3.new(c.R * 0.72, c.G * 0.72, c.B * 0.72)
+					end
+				end
+
 				tbl45 = {
 					Make = function(arg, arg2, parent)
 						local instance = Instance.new(arg)
@@ -69526,11 +69532,18 @@ end)() then
 							Active = true,
 						}, arg)
 
+						make("UIGradient", {
+							Color = ColorSequence.new({
+								ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+								ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 226, 229)),
+								ColorSequenceKeypoint.new(1, Color3.fromRGB(238, 92, 108)),
+							}),
+						}, Frame)
 						local UICorner = make("UICorner", { CornerRadius = UDim.new(0, tbl44.IdleSize.Y * scale / 2) }, Frame)
 						local UIScale = make("UIScale", { Scale = 1 }, Frame)
 
 						local UIStroke = make("UIStroke", {
-							Color = tbl44.White,
+							Color = Color3.fromRGB(222, 38, 54),
 							Thickness = 1.5,
 							Transparency = 1,
 							ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -69869,7 +69882,7 @@ end)() then
 					end,
 					Fill = function(arg, info)
 						local str3 = info.Kind or "Idle"
-						local idle = Color3.new(1, 1, 1) -- island icons are always white
+						local idle = Color3.new(0, 0, 0) -- island icons are black
 						local idle2 = tbl44.Icons[str3] or tbl44.Icons.Idle
 						arg.Info = info
 						local icon = arg.Icon
@@ -69888,14 +69901,14 @@ end)() then
 
 						-- all island text: white with a smooth white-to-silver gradient
 						for _, label in { arg.Title, arg.Sub, arg.Trail, arg.Value } do
-							label.TextColor3 = Color3.new(1, 1, 1)
+							label.TextColor3 = Color3.new(0, 0, 0)
 
 							if not label:FindFirstChild("YinGradient") then
 								local gradient = Instance.new("UIGradient")
 								gradient.Name = "YinGradient"
 								gradient.Color = ColorSequence.new({
 									ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-									ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 158)),
+									ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
 								})
 								gradient.Parent = label
 							end
@@ -69952,7 +69965,7 @@ end)() then
 						end
 
 						v23.Text = title3
-						v24.TextColor3 = idle
+						v24.TextColor3 = Color3.new(0, 0, 0)
 						local detail = arg.Detail
 						local detail2 = info.Detail
 						local v25, text4
