@@ -498,6 +498,7 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
 
     InstanceUtility.Slide(Window.SidePanel, { Position = Name == "About" and UDim2.fromOffset(0, 720) or UDim2.new() })
     Window.Dock.Visible = Name ~= "About"
+    Window.YouTubeDock.Visible = Name ~= "About"
     PageUtility.Center(Window, Name)
 
     WindowUtility.MovePill(Window, Section)
@@ -2787,6 +2788,56 @@ WindowUtility.BuildDock = function(Window: { [string]: any }, Config: { [string]
     end)
 
     Window.Dock = Dock
+
+    -- YouTube pill right next to Discord
+    local Channel = Config.YouTube or "https://www.youtube.com/@SecretisAylaPH"
+
+    local Tube = InstanceUtility.Create("TextButton", {
+        Name = "YouTubeDock",
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 194, 1, -14),
+        Size = UDim2.fromOffset(160, 40),
+        BackgroundColor3 = NightZSettings.Surface,
+        AutoButtonColor = false,
+        Text = "",
+        ZIndex = 8,
+    }, Window.Main)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Tube)
+    CardUtility.Gradient(Tube, 70, 0)
+
+    local TubeStroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Tube)
+
+    InstanceUtility.Text(Tube, "YOUTUBE", 13, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(22, 11)).ZIndex = 9
+
+    local TubeTile = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -8, 0.5, 0),
+        Size = UDim2.fromOffset(26, 26),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        ZIndex = 9,
+    }, Tube)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, TubeTile)
+    InstanceUtility.Icon(TubeTile, "play", 14, UDim2.fromOffset(6, 6), NightZSettings.OnAccent).ZIndex = 10
+
+    Tube.MouseEnter:Connect(function()
+        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.6 })
+    end)
+
+    Tube.MouseLeave:Connect(function()
+        InstanceUtility.Tween(TubeStroke, 0.2, { Transparency = 0.88 })
+    end)
+
+    Tube.MouseButton1Click:Connect(function()
+        local ok = pcall(function()
+            (setclipboard or toclipboard)(Channel)
+        end)
+
+        WindowUtility.Notify(Window, { Title = "YouTube", Content = ok and "Channel link copied" or Channel })
+    end)
+
+    Window.YouTubeDock = Tube
 end
 
 WindowUtility.BuildStage = function(Window: { [string]: any })
