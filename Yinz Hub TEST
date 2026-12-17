@@ -187,11 +187,14 @@ end
 
 -- black / white smooth gradient used on cards, sections and rows
 CardUtility.Gradient = function(Target: Instance, Light: number, Rotation: number)
+    local Hot = math.min(255, Light * 3.3)
+    local Dim = Light * 0.7
+
     return InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(Light, Light, Light + 6)),
-            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(Light * 0.45, Light * 0.45, Light * 0.45 + 3)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 8, 9)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(Hot, Dim, Dim + 4)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(Hot * 0.52, Dim * 0.3, Dim * 0.34)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 5, 9)),
         }),
         Rotation = Rotation,
     }, Target)
@@ -966,8 +969,8 @@ PageUtility.BuildPage = function(Window: { [string]: any })
     local Page = PageUtility.Create(Window, "Page")
     local Fonts = NightZSettings.Fonts
 
-    InstanceUtility.Text(Page, "A L L   T A B S", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(38, 112))
-    InstanceUtility.Text(Page, "Page", 32, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(36, 128))
+    InstanceUtility.Text(Page, "A L L   T A B S", 11, Fonts.Bold, Color3.fromRGB(150, 60, 68), UDim2.fromOffset(38, 112))
+    InstanceUtility.Text(Page, "Page", 32, Fonts.Heavy, Color3.fromRGB(40, 14, 18), UDim2.fromOffset(36, 128))
 
     Window.Grid = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -2194,8 +2197,8 @@ WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: a
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Back)
     InstanceUtility.Icon(Back, "arrow-left", 22, UDim2.fromOffset(11, 11), NightZSettings.White)
-    InstanceUtility.Text(Page, "P A G E   /   " .. Tab.Name, 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(94, 112))
-    InstanceUtility.Text(Page, Tab.Name, 32, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(92, 126))
+    InstanceUtility.Text(Page, "P A G E   /   " .. Tab.Name, 11, Fonts.Bold, Color3.fromRGB(150, 60, 68), UDim2.fromOffset(94, 112))
+    InstanceUtility.Text(Page, Tab.Name, 32, Fonts.Heavy, Color3.fromRGB(40, 14, 18), UDim2.fromOffset(92, 126))
 
     Tab.Pills = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
@@ -2476,7 +2479,7 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Waves)
 
-    -- smooth white to soft grey-pink wash
+    -- soft white to pink to red wash, left to right
     local Base = InstanceUtility.Create("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.new(1, 1, 1),
@@ -2487,50 +2490,42 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(0.35, Color3.fromRGB(246, 238, 238)),
-            ColorSequenceKeypoint.new(0.6, Color3.fromRGB(222, 205, 207)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(250, 244, 244)),
+            ColorSequenceKeypoint.new(0.35, Color3.fromRGB(253, 232, 234)),
+            ColorSequenceKeypoint.new(0.7, Color3.fromRGB(240, 140, 152)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(222, 38, 54)),
         }),
-        Rotation = 35,
+        Rotation = 12,
     }, Base)
 
-    -- slanted red bars with fine lines, hugging the top-left and bottom-right corners
-    local Bars = {
-        { 0.02, 0.06, 300, 26 }, { 0.10, -0.04, 220, 16 }, { -0.03, 0.30, 260, 12 },
-        { 0.98, 0.94, 320, 28 }, { 0.90, 1.04, 240, 16 }, { 1.03, 0.70, 280, 12 },
+    -- layered translucent waves crossing each other
+    local Layers = {
+        { 0.15, 0.20, 900, 300, -24, true, 0.80 }, { 0.40, 0.55, 940, 320, 20, false, 0.84 },
+        { 0.70, 0.25, 860, 280, -18, false, 0.82 }, { 0.30, 0.90, 900, 300, -26, true, 0.82 },
+        { 0.85, 0.70, 820, 300, 22, true, 0.78 }, { 0.55, 0.05, 780, 240, 18, true, 0.84 },
+        { 1.00, 0.40, 700, 260, -30, false, 0.80 },
     }
 
-    for _, Bar in ipairs(Bars) do
-        local Piece = InstanceUtility.Create("Frame", {
+    for _, Layer in ipairs(Layers) do
+        local Wave = InstanceUtility.Create("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(Bar[1], Bar[2]),
-            Size = UDim2.fromOffset(Bar[4], Bar[3]),
-            Rotation = 38,
-            BackgroundColor3 = Color3.fromRGB(230, 30, 42),
+            Position = UDim2.fromScale(Layer[1], Layer[2]),
+            Size = UDim2.fromOffset(Layer[3], Layer[4]),
+            Rotation = Layer[5],
+            BackgroundColor3 = if Layer[6] then Color3.new(1, 1, 1) else Color3.fromRGB(230, 60, 76),
+            BackgroundTransparency = Layer[7],
             BorderSizePixel = 0,
             ZIndex = 1,
         }, Waves)
 
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Piece)
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0.5, 0) }, Wave)
 
         InstanceUtility.Create("UIGradient", {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 80)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 8, 22)),
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.2),
+                NumberSequenceKeypoint.new(1, 0.9),
             }),
             Rotation = 90,
-        }, Piece)
-
-        InstanceUtility.Create("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(Bar[1] + 0.05, Bar[2] - 0.04),
-            Size = UDim2.fromOffset(1, Bar[3] * 1.4),
-            Rotation = 38,
-            BackgroundColor3 = Color3.fromRGB(230, 30, 42),
-            BackgroundTransparency = 0.4,
-            BorderSizePixel = 0,
-            ZIndex = 1,
-        }, Waves)
+        }, Wave)
     end
 
     Window.Waves = Waves
@@ -3139,7 +3134,7 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 1 })
-    InstanceUtility.Tween(Window.Waves, 1.2, { GroupTransparency = 0.5 })
+    InstanceUtility.Tween(Window.Waves, 1.2, { GroupTransparency = 0.12 })
 end
 
 IntroUtility.Play = function(Window: { [string]: any })
