@@ -8,24 +8,24 @@ local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 
 local Lib = { Options = {}, Windows = {}, Localized = {}, Version = "1.0" }
-Lib.IconAsset = "rbxassetid://112912821686427"
+Lib.IconAsset = "rbxassetid://88323059557178"
 Lib.T = function(key) return key end
 
 local AccentBinds = {}
 local GlassBinds = {}
 
 local Accents = {
-    White = Color3.fromRGB(240, 240, 246),
+    Rose = Color3.fromRGB(226, 61, 74),
 }
-Lib.AccentNames = { "White" }
+Lib.AccentNames = { "Rose" }
 
 local Theme = {
-    Accent = Accents.White,
+    Accent = Accents.Rose,
     Glass = 0.2,
-    Text = Color3.fromRGB(238, 239, 245),
-    Sub = Color3.fromRGB(143, 146, 163),
-    Field = Color3.fromRGB(40, 40, 52),
-    Off = Color3.fromRGB(66, 67, 82),
+    Text = Color3.fromRGB(248, 240, 241),
+    Sub = Color3.fromRGB(197, 170, 173),
+    Field = Color3.fromRGB(46, 26, 30),
+    Off = Color3.fromRGB(78, 52, 56),
     White = Color3.fromRGB(255, 255, 255),
 }
 Lib.Theme = Theme
@@ -416,11 +416,49 @@ function Lib:CreateWindow(cfg)
     New("UIGradient", {
         Rotation = 125,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(4, 4, 6)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(26, 26, 30)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(122, 122, 132)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(240, 205, 208)),
+            ColorSequenceKeypoint.new(0.75, Color3.fromRGB(214, 90, 98)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 36, 46)),
         }),
     }, root)
+    -- soft diagonal "wave" bands behind the content, echoing the reference art
+    local waveLayer = New("Frame", {
+        Name = "Waves",
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+        Size = UDim2.fromScale(1, 1),
+        ZIndex = 0,
+    }, root)
+    local waveSpecs = {
+        { w = 1.7, h = 0.85, x = -0.25, y = -0.35, rot = -18, tr = 0.72 },
+        { w = 1.9, h = 0.7, x = 0.05, y = 0.05, rot = 14, tr = 0.8 },
+        { w = 1.6, h = 0.6, x = 0.35, y = 0.45, rot = -10, tr = 0.78 },
+        { w = 2.0, h = 0.55, x = 0.1, y = 0.8, rot = 20, tr = 0.84 },
+    }
+    for _, s in ipairs(waveSpecs) do
+        local wave = New("Frame", {
+            BackgroundColor3 = Theme.White,
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(s.x, s.y),
+            Size = UDim2.fromScale(s.w, s.h),
+            Rotation = s.rot,
+        }, waveLayer)
+        Round(wave, 9999)
+        New("UIGradient", {
+            Rotation = 100,
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+                ColorSequenceKeypoint.new(0.55, Color3.fromRGB(235, 150, 155)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 48, 58)),
+            }),
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, s.tr),
+                NumberSequenceKeypoint.new(0.5, s.tr - 0.1),
+                NumberSequenceKeypoint.new(1, s.tr),
+            }),
+        }, wave)
+    end
     local rootStroke = Stroke(root, 0.8)
     New("UIGradient", {
         Rotation = 90,
@@ -440,8 +478,8 @@ function Lib:CreateWindow(cfg)
     -- sidebar ----------------------------------------------------------------
     local sidebar = New("Frame", {
         Name = "Sidebar",
-        BackgroundColor3 = Color3.fromRGB(8, 8, 12),
-        BackgroundTransparency = 0.45,
+        BackgroundColor3 = Color3.fromRGB(24, 12, 14),
+        BackgroundTransparency = 0.4,
         Size = UDim2.new(0, 208, 1, 0),
     }, root)
     New("Frame", {
@@ -876,7 +914,7 @@ function Lib:CreateWindow(cfg)
             local idx = #self.Cards + 1
             local parent = (self.TwoCol and idx % 2 == 0) and self.Right or self.Left
             local card = New("Frame", {
-                BackgroundColor3 = Color3.fromRGB(30, 30, 40),
+                BackgroundColor3 = Color3.fromRGB(34, 18, 21),
                 Size = UDim2.new(1, 0, 0, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
                 LayoutOrder = idx,
@@ -1213,7 +1251,7 @@ local function OpenPopup(window, anchor, D)
         y = math.max(8, pos.Y - listH - 6)
     end
     local pop = New("Frame", {
-        BackgroundColor3 = Color3.fromRGB(22, 22, 30),
+        BackgroundColor3 = Color3.fromRGB(26, 14, 16),
         BackgroundTransparency = 0.03,
         Position = UDim2.fromOffset(x, y - 6),
         Size = UDim2.fromOffset(w, listH),
@@ -1748,7 +1786,7 @@ function Lib:Notify(cfg)
         LayoutOrder = self._toastId,
     }, holder)
     local toast = New("Frame", {
-        BackgroundColor3 = Color3.fromRGB(22, 22, 30),
+        BackgroundColor3 = Color3.fromRGB(26, 14, 16),
         BackgroundTransparency = 0.05,
         Position = UDim2.fromOffset(310, 0),
         Size = UDim2.new(1, 0, 0, 0),
@@ -2040,7 +2078,7 @@ function SaveManager:BuildConfigSection(tab)
 end
 
 local InterfaceManager = {
-    Settings = { Accent = "White", Glass = 20, Scale = 100, MenuKeybind = "G" },
+    Settings = { Accent = "Rose", Glass = 20, Scale = 100, MenuKeybind = "G" },
     Folder = "YinHub",
 }
 function InterfaceManager:SetLibrary(l) end
