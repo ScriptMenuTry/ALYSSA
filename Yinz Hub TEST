@@ -431,17 +431,13 @@ PageUtility.PaintItem = function(Window: { [string]: any }, Tab: { [string]: any
     local Active = (Current or Window.Current) == Tab.PageName
     local Item = Tab.SideItem
 
-    if Active then
-        InstanceUtility.Tween(Item, 0.2, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0 })
-        InstanceUtility.Tween(Tab.SideStroke, 0.2, { Transparency = 0.25 })
-        InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = Color3.new(1, 1, 1) })
-        InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = Color3.new(1, 1, 1) })
-    else
-        InstanceUtility.Tween(Item, 0.2, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = Hover and 0.92 or 1 })
-        InstanceUtility.Tween(Tab.SideStroke, 0.2, { Transparency = Hover and 0.7 or 0.9 })
-        InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 158) })
-        InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = Hover and Color3.new(1, 1, 1) or Color3.fromRGB(195, 195, 201) })
-    end
+    -- every tab is black; the chosen one lights up: white glowing icon and a soft white rim
+    InstanceUtility.Tween(Item, 0.25, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = Active and 0 or (Hover and 0.2 or 0.45) })
+    InstanceUtility.Tween(Tab.SideStroke, 0.25, { Transparency = Active and 0.2 or (Hover and 0.65 or 0.9) })
+    InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundTransparency = Active and 0.82 or 1 })
+    InstanceUtility.Tween(Tab.SideGlowRing, 0.25, { Transparency = Active and 0.72 or 1 })
+    InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 158) })
+    InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(195, 195, 201) })
 end
 
 PageUtility.Show = function(Window: { [string]: any }, Name: string)
@@ -2045,8 +2041,8 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
 
     local Item = InstanceUtility.Create("TextButton", {
         Size = UDim2.fromOffset(164, 40),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 1,
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.45,
         AutoButtonColor = false,
         ClipsDescendants = true,
         Text = "",
@@ -2055,6 +2051,18 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Item)
     Tab.SideStroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Item)
+
+    local Glow = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(8, 5),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+    }, Item)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Glow)
+    Tab.SideGlowRing = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1, Thickness = 3 }, Glow)
+    Tab.SideGlow = Glow
 
     local Icon = InstanceUtility.Icon(Item, Tab.Icon, 20, UDim2.fromOffset(14, 10), Color3.fromRGB(150, 150, 158))
     local Name = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.fromRGB(195, 195, 201), UDim2.fromOffset(44, 10))
@@ -2417,10 +2425,11 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
 
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(240, 240, 240)),
-            ColorSequenceKeypoint.new(0.38, Color3.fromRGB(205, 205, 205)),
-            ColorSequenceKeypoint.new(0.56, Color3.fromRGB(28, 28, 28)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 8, 8)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(245, 245, 245)),
+            ColorSequenceKeypoint.new(0.22, Color3.fromRGB(190, 190, 190)),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(92, 92, 92)),
+            ColorSequenceKeypoint.new(0.68, Color3.fromRGB(30, 30, 30)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 6, 6)),
         }),
         Rotation = 50,
     }, Base)
