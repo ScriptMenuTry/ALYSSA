@@ -602,25 +602,24 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     Window.RailTarget = 0
     Window.RailDrag = nil
 
-    -- dotted arc with a dot that travels along it as the tabs move
-    for Index = 0, 12 do
-        local d = (Index - 6) / 6
-        local Long = Index % 3 == 0
+    -- ruler on the left of the tabs: the marks slide with the tabs, the dot stays on the middle slot
+    Window.RailTicks = {}
 
-        InstanceUtility.Create("Frame", {
+    for Index = 1, 26 do
+        Window.RailTicks[Index] = InstanceUtility.Create("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.fromOffset(738 - (1 - d * d) * 34, 104 + 250 + d * 232),
-            Size = UDim2.fromOffset(Long and 9 or 5, 2),
+            Size = UDim2.fromOffset(5, 2),
             BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = Long and 0.55 or 0.8,
+            BackgroundTransparency = 0.8,
             BorderSizePixel = 0,
+            Visible = false,
             ZIndex = 6,
         }, Holder)
     end
 
     local Thumb = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromOffset(706, 354),
+        Position = UDim2.fromOffset(730, 354),
         Size = UDim2.fromOffset(10, 10),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
@@ -681,11 +680,10 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         local Drag = Window.ThumbDrag
 
         if Drag and (Input.UserInputType == Enum.UserInputType.MouseMovement or Input == Drag.Input) then
-            -- the track is about 464 px long and covers every tab
-            local Max = math.max(0, (#Window.Tabs - 1) * Step)
-            local Per = Max / math.max(1, Hit.AbsoluteSize.Y * 464 / 476)
+            -- the marks follow the finger one to one
+            local Scale = math.max(0.1, Hit.AbsoluteSize.Y / 476)
 
-            Window.RailOffset = Limit(Drag.Start + (Input.Position.Y - Drag.Y) * Per)
+            Window.RailOffset = Limit(Drag.Start - (Input.Position.Y - Drag.Y) / Scale)
             Window.RailTarget = Window.RailOffset
             PageUtility.Wheel(Window)
         end
@@ -776,11 +774,26 @@ end
 
 -- every item slides along an arc and fades the further it is from the middle slot
 PageUtility.Wheel = function(Window: { [string]: any })
-    if Window.RailThumb then
-        local Max = math.max(1, (#Window.Tabs - 1) * 46)
-        local t = math.clamp(Window.RailOffset / Max, 0, 1) * 2 - 1
+    if Window.RailTicks then
+        local First = math.floor(Window.RailOffset / 23) - 12
+        local Last = 2 * (#Window.Tabs - 1)
 
-        Window.RailThumb.Position = UDim2.fromOffset(740 - (1 - t * t) * 34, 354 + t * 232)
+        for Index, Tick in ipairs(Window.RailTicks) do
+            local n = First + Index
+            local y = 354 + n * 23 - Window.RailOffset
+            local d = (y - 354) / 250
+
+            if n < 0 or n > Last or math.abs(d) > 1 then
+                Tick.Visible = false
+            else
+                local Long = n % 2 == 0
+
+                Tick.Visible = true
+                Tick.Size = UDim2.fromOffset(Long and 9 or 5, 2)
+                Tick.BackgroundTransparency = (Long and 0.5 or 0.78) + math.abs(d) * 0.3
+                Tick.Position = UDim2.fromOffset(716 - (1 - d * d) * 34, y)
+            end
+        end
     end
 
     for _, Tab in ipairs(Window.Tabs) do
