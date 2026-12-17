@@ -430,15 +430,15 @@ end
 PageUtility.PaintItem = function(Window: { [string]: any }, Tab: { [string]: any }, Hover: boolean, Current: string?)
     local Active = (Current or Window.Current) == Tab.PageName
     local Item = Tab.SideItem
-    local Pink = Color3.fromRGB(238, 152, 190)
+    local Pink = Color3.new(1, 1, 1)
 
     Tab.SideActive = Active
 
     if Active then
-        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 52), BackgroundColor3 = Color3.fromRGB(40, 27, 36), BackgroundTransparency = 0.04 })
+        InstanceUtility.Tween(Item, 0.25, { Size = UDim2.fromOffset(164, 52), BackgroundColor3 = Color3.fromRGB(18, 18, 18), BackgroundTransparency = 0.04 })
         InstanceUtility.Tween(Tab.SideStroke, 0.25, { Color = Pink, Transparency = 0.35 })
         InstanceUtility.Tween(Tab.SideGlow, 0.25, { BackgroundColor3 = Pink, BackgroundTransparency = 0 })
-        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Color3.fromRGB(46, 22, 36) })
+        InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Color3.fromRGB(16, 16, 16) })
         InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Color3.new(1, 1, 1), Position = UDim2.new(0, 46, 0.5, -9) })
         InstanceUtility.Tween(Tab.SideNumber, 0.25, { Position = UDim2.new(1, -14, 0.5, -9) })
         Tab.SideSub.TextTransparency = 0.15
@@ -2106,7 +2106,7 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     Tab.SideNumber = Number
 
     -- short description, only shown on the selected tab
-    local Sub = InstanceUtility.Text(Item, Tab.Desc or "", 11, Fonts.Medium, Color3.fromRGB(205, 195, 200), UDim2.fromOffset(46, 0))
+    local Sub = InstanceUtility.Text(Item, Tab.Desc or "", 11, Fonts.Medium, Color3.fromRGB(190, 190, 195), UDim2.fromOffset(46, 0))
     Sub.AutomaticSize = Enum.AutomaticSize.None
     Sub.AnchorPoint = Vector2.new(0, 0.5)
     Sub.Position = UDim2.new(0, 46, 0.5, 9)
