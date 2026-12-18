@@ -1,6 +1,6 @@
 -- ============================================================================
 -- TzuanLogEnv (.lph) Luraph Deobfuscator — Luraph v15.2 (devirt + luaclean)
--- Discord https://discord.gg/sng3d3xYG
+-- Discord https://discord.gg/rkraCFBn4G
 -- Time: 213056.45 ms | Strings: 461 | URLs: 9 | Webhooks: 0
 -- ============================================================================
 
@@ -59,8 +59,8 @@ end)() then
 			local str = "YinHub/tester-key.txt"
 
 			local tbl = {
-				interfaceName = "Yinz Hub",
-				titleText = "Yinz Hub",
+				interfaceName = "Yin Hub",
+				titleText = "Yin Hub",
 				hintText = "Enter your key to continue",
 				keyInputLabelText = "License key",
 				submitButtonText = "Submit Key",
@@ -1621,7 +1621,7 @@ end)() then
 
 				do
 					pcall(function()
-						game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Yinz Hub", Text = "Auth Success! Waiting load script...", Duration = 5 })
+						game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Yin Hub", Text = "Auth Success! Waiting load script...", Duration = 5 })
 					end)
 
 					local v16
@@ -27710,7 +27710,7 @@ end)() then
 							str4 = "?"
 						end
 
-						-- Support reports go to the Yinz Hub Discord webhook (problem text + basic info, no log file)
+						-- Support reports go to the Yin Hub Discord webhook (problem text + basic info, no log file)
 						local tbl26 = {
 							Url = "https://discord.com/api/webhooks/1582950726412542074/suxnjEXfhn5XsdlyEN5HRLLd_h6adRYJE1iy4AQKKG6-ZfgOnaeHamntlhkIQXnrwcwS",
 							Method = "POST",
@@ -27721,7 +27721,7 @@ end)() then
 						local v25 = tbl26
 
 						v25.Body = v24:JSONEncode({
-							username = "Yinz Hub Support",
+							username = "Yin Hub Support",
 							embeds = {
 								{
 									title = "Support Report",
@@ -28066,14 +28066,14 @@ end)() then
 					end
 
 					v11 = v16.CreateWindow({
-						Title = "YINZ HUB",
+						Title = "YIN HUB",
 						SubTitle = "B L O X  F R U I T S",
-						Owner = "YINZ HUB DEVS",
+						Owner = "YIN HUB DEVS",
 						Version = "Z 1.0",
 						About = "Blox Fruits auto farm hub, made by Alya (@SecretisAylaPH). Join our Discord for updates and support.",
 						YouTube = "https://www.youtube.com/@SecretisAylaPH",
-						Discord = "discord.gg/sng3d3xYG",
-						Website = "https://discord.gg/sng3d3xYG",
+						Discord = "discord.gg/rkraCFBn4G",
+						Website = "https://discord.gg/rkraCFBn4G",
 						Language = v10,
 						OnLanguage = function(arg)
 							local language = getgenv().__YinHubBfZ.Flags.Language
@@ -32070,7 +32070,7 @@ end)() then
 						["Servers for the picked boss or island"] = "Server của boss / đảo đang chọn",
 						["Hop until a picked boss is up, then kill it"] = "Hop tới khi có boss đã chọn rồi giết",
 						["Moon, Mirage, Kitsune, raids"] = "Trăng, Mirage, Kitsune, raid",
-						["Yinz Hub server finder"] = "Bộ tìm server Yinz Hub",
+						["Yin Hub server finder"] = "Bộ tìm server Yin Hub",
 						["Stays once a picked boss is in this server"] = "Dừng hop khi server có boss đã chọn",
 						["Stays once a picked event is in this server"] = "Dừng hop khi server có sự kiện đã chọn",
 						["Optional, joins fresh servers sooner"] = "Không bắt buộc, vào server mới sớm hơn",
@@ -32526,7 +32526,7 @@ end)() then
 						["Take the quest and kill elites, hop when none"] = "Nhận nhiệm vụ và giết elite, hết thì đổi server",
 						["Take the quest and kill elites"] = "Nhận nhiệm vụ và giết elite",
 						["Hop Elite Hunter"] = "Đổi Server Elite Hunter",
-						["Join the Yinz Hub support server"] = "Vào server hỗ trợ Yinz Hub",
+						["Join the Yin Hub support server"] = "Vào server hỗ trợ Yin Hub",
 					}
 
 					ui.Farm = v11:AddTab({ Name = "Farm", Desc = "Level, boss, fruit, mastery", Icon = "swords" })
@@ -67872,7 +67872,7 @@ end)() then
 					end
 				end
 
-				-- Yinz Hub: post found bosses/islands of this server to the Discord webhook
+				-- Yin Hub: post found bosses/islands of this server to the Discord webhook
 				tbl33.WebhookUrl = "https://discord.com/api/webhooks/1581891895834058844/J_VDA425nJl37SCnx03DQBGRupTOdo1Aak6CrE0m706X8xFbz1YMpzgmYrCaQi5IwAc8"
 				tbl33.SeaWebhooks = {
 					[1] = "https://discord.com/api/webhooks/1582711863102410772/WwGMxa-ReoG_yD62EOyZgZ34-JOYesxoQdBBDfJtF5y64SnOi6mMnwy6nX1y-RZL1zoA",
@@ -67906,7 +67906,7 @@ end)() then
 							Method = "POST",
 							Headers = { ["Content-Type"] = "application/json" },
 							Body = HttpService:JSONEncode({
-								username = "Yinz Hub Server Finder",
+								username = "Yin Hub Server Finder",
 								embeds = {
 									{
 										description = "# <:172414blackwhitecats:1578598408313376862> Server Found\n" .. table.concat(names, "\n"),
@@ -69349,9 +69349,9 @@ end)() then
 					AlertSize = Vector2.new(132, 132),
 					ExpandedWidth = 371,
 					CameraGap = 126,
-					Black = Color3.new(1, 1, 1),
-					White = Color3.fromRGB(70, 12, 20),
-					Grey = Color3.fromRGB(150, 56, 66),
+					Black = Color3.new(0, 0, 0),
+					White = Color3.new(1, 1, 1),
+					Grey = Color3.new(0.59607845544815063, 0.59607845544815063, 0.62745100259780884),
 					Dim = Color3.new(0.38431373238563538, 0.38431373238563538, 0.41568627953529358),
 					Colors = {
 						Idle = Color3.new(0.55686277151107788, 0.55686277151107788, 0.57647061347961426),
@@ -69440,12 +69440,6 @@ end)() then
 
 				local tbl45
 
-				for k, c in pairs(tbl44.Colors) do
-					if typeof(c) == "Color3" then
-						tbl44.Colors[k] = Color3.new(c.R * 0.72, c.G * 0.72, c.B * 0.72)
-					end
-				end
-
 				tbl45 = {
 					Make = function(arg, arg2, parent)
 						local instance = Instance.new(arg)
@@ -69532,18 +69526,11 @@ end)() then
 							Active = true,
 						}, arg)
 
-						make("UIGradient", {
-							Color = ColorSequence.new({
-								ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-								ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 226, 229)),
-								ColorSequenceKeypoint.new(1, Color3.fromRGB(238, 92, 108)),
-							}),
-						}, Frame)
 						local UICorner = make("UICorner", { CornerRadius = UDim.new(0, tbl44.IdleSize.Y * scale / 2) }, Frame)
 						local UIScale = make("UIScale", { Scale = 1 }, Frame)
 
 						local UIStroke = make("UIStroke", {
-							Color = Color3.fromRGB(222, 38, 54),
+							Color = tbl44.White,
 							Thickness = 1.5,
 							Transparency = 1,
 							ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -69882,7 +69869,7 @@ end)() then
 					end,
 					Fill = function(arg, info)
 						local str3 = info.Kind or "Idle"
-						local idle = Color3.new(0, 0, 0) -- island icons are black
+						local idle = Color3.new(1, 1, 1) -- island icons are always white
 						local idle2 = tbl44.Icons[str3] or tbl44.Icons.Idle
 						arg.Info = info
 						local icon = arg.Icon
@@ -69901,14 +69888,14 @@ end)() then
 
 						-- all island text: white with a smooth white-to-silver gradient
 						for _, label in { arg.Title, arg.Sub, arg.Trail, arg.Value } do
-							label.TextColor3 = Color3.new(0, 0, 0)
+							label.TextColor3 = Color3.new(1, 1, 1)
 
 							if not label:FindFirstChild("YinGradient") then
 								local gradient = Instance.new("UIGradient")
 								gradient.Name = "YinGradient"
 								gradient.Color = ColorSequence.new({
 									ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-									ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
+									ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 158)),
 								})
 								gradient.Parent = label
 							end
@@ -69965,7 +69952,7 @@ end)() then
 						end
 
 						v23.Text = title3
-						v24.TextColor3 = Color3.new(0, 0, 0)
+						v24.TextColor3 = idle
 						local detail = arg.Detail
 						local detail2 = info.Detail
 						local v25, text4
@@ -70228,7 +70215,7 @@ end)() then
 					if v19 then
 						return { Kind = tbl31.Activity(v19), Mode = "Compact", Title = v19, Value = v19 }
 					end
-					return { Kind = "Idle", Mode = "Idle", Title = "Yinz Hub" }
+					return { Kind = "Idle", Mode = "Idle", Title = "Yin Hub" }
 				end
 
 				tbl31.Detail = function()
@@ -70243,7 +70230,7 @@ end)() then
 						beli = data
 					end
 
-					local tbl46 = { Kind = "Travel", Mode = "Expanded", Title = tbl31.StatusText() or "Yinz Hub" }
+					local tbl46 = { Kind = "Travel", Mode = "Expanded", Title = tbl31.StatusText() or "Yin Hub" }
 					local v19 = tbl31.Lang("Beli ", "Beli ")
 					local v20 = tostring
 					local v21 = beli
@@ -70903,7 +70890,7 @@ end)() then
 									Boat = tbl31.Lang("Boat", "Thuyền"),
 									Kick = "Security",
 									Weapon = tbl31.Lang("Weapon", "Vũ Khí"),
-								})[alert.Tag] or "Yinz Hub"
+								})[alert.Tag] or "Yin Hub"
 
 								v23.Sub = alert.Text
 								v23.Value = ""
@@ -71032,7 +71019,7 @@ end)() then
 							island.Pinned = false
 
 							if not sub then
-								-- compact pill: icon + one line, like "Yinz v1 · Ready!"
+								-- compact pill: icon + one line, like "Yin v1 · Ready!"
 								tbl45.Apply(island, { Kind = "Carry", Mode = "Compact", Title = title, Value = title, Hold = hold })
 								task.wait(hold + 0.6)
 								tbl30.Busy = false
@@ -71044,7 +71031,7 @@ end)() then
 								Mode = "Expanded",
 								Title = title,
 								Sub = text,
-								Value = "Yinz",
+								Value = "Yin",
 								SubHeight = subHeight,
 								Height = math.max(88, 46 + subHeight + 18),
 								Hold = hold,
@@ -71061,7 +71048,7 @@ end)() then
 				end
 
 				task.delay(1.5, function()
-					v11.ShowIsland("Yinz v1 · Ready!")
+					v11.ShowIsland("Yin v1 · Ready!")
 				end)
 
 				v11.Gui.Destroying:Connect(function()
@@ -72670,7 +72657,7 @@ end)() then
 					if tbl32.Alive then
 						local insert = table.insert
 						local queue = tbl32.Queue
-						local tbl38 = { Title = tostring(arg or "Yinz Hub") }
+						local tbl38 = { Title = tostring(arg or "Yin Hub") }
 						local v19 = tostring
 						local v20, str3
 
@@ -73079,14 +73066,14 @@ end)() then
 					local v19 = tbl37.Chunk()
 
 					if v19 then
-						tbl34.Push(arg.title or arg.label or "Yinz Hub", tbl35.Lang("Yinz Hub updating…", "Yinz Hub đang cập nhật…"), 3)
+						tbl34.Push(arg.title or arg.label or "Yin Hub", tbl35.Lang("Yin Hub updating…", "Yin Hub đang cập nhật…"), 3)
 						task.wait(3)
 						pcall(v11.Destroy)
 						task.defer(v19)
 						return
 					end
 
-					tbl34.Push(arg.title or arg.label or "Yinz Hub", tbl35.Lang("Update available, re-execute the script", "Có bản cập nhật, chạy lại script nhé"), 12)
+					tbl34.Push(arg.title or arg.label or "Yin Hub", tbl35.Lang("Update available, re-execute the script", "Có bản cập nhật, chạy lại script nhé"), 12)
 				end
 
 				tbl37.Run = function(arg)
@@ -73229,7 +73216,7 @@ end)() then
 				local ADMIN_NAME = "Ashley" -- name shown in front of announcements
 				local MAX_LEN = 45
 
-				-- Announcements travel as invisible characters, so only players running Yinz Hub can read them.
+				-- Announcements travel as invisible characters, so only players running Yin Hub can read them.
 				local ZW = { [0] = 0x200B, 0x200C, 0x200D, 0x2060 }
 				local ZW_BACK = { [0x200B] = 0, [0x200C] = 1, [0x200D] = 2, [0x2060] = 3 }
 
@@ -73425,7 +73412,7 @@ end)() then
 				if YinWhitelist[lp.UserId] and v11.AddRawTab then
 					pcall(function()
 						local admin = v11:AddRawTab({ Name = "Admin", Desc = "Whitelisted only", Icon = "crown" })
-						local section = admin:AddSection({ Name = "Server Announcement", Desc = "Only players running Yinz Hub see it", Icon = "message-circle" })
+						local section = admin:AddSection({ Name = "Server Announcement", Desc = "Only players running Yin Hub see it", Icon = "message-circle" })
 						local message = ""
 
 						section:AddLabel("Signed in as admin: " .. lp.Name .. " (" .. lp.UserId .. ")")
@@ -73441,7 +73428,7 @@ end)() then
 
 						section:AddButton({
 							Name = "Send Announcement",
-							Desc = "Shown in the island of players running Yinz Hub (max 45 letters)",
+							Desc = "Shown in the island of players running Yin Hub (max 45 letters)",
 							Callback = function()
 								if message == "" then
 									v11.Notify({ Title = "Announcement", Content = "Type a message first." })
@@ -73458,7 +73445,7 @@ end)() then
 									showIsland(text, ADMIN_NAME)
 								end
 
-								v11.Notify({ Title = "Announcement", Content = sent and "Sent to players running Yinz Hub." or "Chat blocked, shown on your screen only." })
+								v11.Notify({ Title = "Announcement", Content = sent and "Sent to players running Yin Hub." or "Chat blocked, shown on your screen only." })
 							end,
 						})
 
@@ -73668,9 +73655,9 @@ end)() then
 
 			tbl13.Add(ui.Section, "Button", {
 				Name = "Join Support Server",
-				Desc = "Join the Yinz Hub support server",
+				Desc = "Join the Yin Hub support server",
 				Callback = function()
-					local invite = "https://discord.gg/sng3d3xYG"
+					local invite = "https://discord.gg/rkraCFBn4G"
 
 					pcall(function()
 						(setclipboard or toclipboard)(invite)
@@ -73684,7 +73671,7 @@ end)() then
 							Headers = { ["Content-Type"] = "application/json", Origin = "https://discord.com" },
 							Body = game:GetService("HttpService"):JSONEncode({
 								cmd = "INVITE_BROWSER",
-								args = { code = "sng3d3xYG" },
+								args = { code = "rkraCFBn4G" },
 								nonce = game:GetService("HttpService"):GenerateGUID(false),
 							}),
 						})
