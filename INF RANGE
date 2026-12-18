@@ -48,7 +48,7 @@ local STRINGS = {
         start = "Start", stop = "Stop", pos_short = "Position", back_short = "Back", cafe_short = "Cafe",
         note = "Note: you need Gravity fruit and Dragonheart in your inventory.",
         position = "Position", player_stats = "Player stats", health = "Health", ping = "Ping", session = "Session",
-        currency = "Currency", hop = "Server hop", hop_searching = "Finding a server...", hop_none = "No open server found", hop_error = "Server list unavailable",
+        bounty = "Total bounty", hop = "Server hop", hop_searching = "Finding a server...", hop_none = "No open server found", hop_error = "Server list unavailable",
         tab_main = "Main", tab_config = "Config", language = "Language",
     },
     vi = {
@@ -62,7 +62,7 @@ local STRINGS = {
         start = "Bắt đầu", stop = "Dừng", pos_short = "Vị trí", back_short = "Về", cafe_short = "Cafe",
         note = "Lưu ý: bạn cần có trái Gravity và Dragonheart trong túi đồ.",
         position = "Vị trí", player_stats = "Chỉ số người chơi", health = "Máu", ping = "Ping", session = "Phiên",
-        currency = "Tiền tệ", hop = "Đổi server", hop_searching = "Đang tìm server...", hop_none = "Không tìm thấy server trống", hop_error = "Không tải được danh sách server",
+        bounty = "Tổng bounty", hop = "Đổi server", hop_searching = "Đang tìm server...", hop_none = "Không tìm thấy server trống", hop_error = "Không tải được danh sách server",
         tab_main = "Chính", tab_config = "Cấu hình", language = "Ngôn ngữ",
     },
 }
@@ -883,8 +883,7 @@ stepWaves()
 -- ===== PLAYER STATS + SHOP CARDS =====
 -- Unset (nil) build-dependent sources show "--". Fill these in, never guess.
 local CARDS = {
-    CurrencyLabel = nil,  -- optional fixed text; unset uses the translated "Currency"
-    CurrencyPath = nil,   -- unset. List of child names walked from LocalPlayer to a ValueBase, e.g. { "Folder", "Value" }
+    BountyPath = nil,     -- unset: auto-detect a leaderstats value whose name contains "bounty". Or a list of child names from LocalPlayer to a ValueBase
     ExtraStats = {},      -- optional rows: { { label = "Level", path = { "Folder", "Value" } } }
 }
 
@@ -982,15 +981,60 @@ local hopCard = make("CanvasGroup", gui, {
 round(hopCard, 18)
 waves(hopCard, 0.45, hopCard)
 make("UIStroke", hopCard, { Color = RIM, Thickness = 1.2, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-local currencyLabel = textLabel(hopCard, {
-    Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 14), TextSize = 12, TextColor3 = TEXT_DIM,
-    Text = CARDS.CurrencyLabel or "", TextTruncate = Enum.TextTruncate.AtEnd,
+loc(textLabel(hopCard, {
+    Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 14), TextSize = 12, TextColor3 = TEXT_DIM,
+    Text = "", TextTruncate = Enum.TextTruncate.AtEnd,
+}), "bounty")
+local bountyText = textLabel(hopCard, {
+    Position = UDim2.fromOffset(10, 19), Size = UDim2.new(1, -20, 0, 22), Font = Enum.Font.BuilderSansExtraBold,
+    TextSize = 18, Text = "--", TextTruncate = Enum.TextTruncate.AtEnd,
 })
-if not CARDS.CurrencyLabel then loc(currencyLabel, "currency") end
-local currency = textLabel(hopCard, {
-    Position = UDim2.fromOffset(10, 22), Size = UDim2.new(1, -20, 0, 26), Font = Enum.Font.BuilderSansExtraBold,
-    TextSize = 20, Text = "--", TextTruncate = Enum.TextTruncate.AtEnd,
+local gainText = textLabel(hopCard, {
+    Position = UDim2.fromOffset(10, 40), Size = UDim2.new(1, -20, 0, 14), TextSize = 12, TextColor3 = ACCENT,
+    Font = Enum.Font.BuilderSansMedium, Text = "", TextTruncate = Enum.TextTruncate.AtEnd,
 })
+
+local function formatGain(delta)
+    return (delta < 0 and "-" or "+") .. formatNumber(math.abs(delta))
+end
+local bountyValue, bountyStart, bountyWarned = nil, nil, false
+local bountySince = os.clock()
+local function findBounty()
+    if bountyValue and bountyValue.Parent then return bountyValue end
+    bountyValue, bountyStart = nil, nil
+    if CARDS.BountyPath then
+        local obj = player
+        for _, name in ipairs(CARDS.BountyPath) do obj = obj and obj:FindFirstChild(name) end
+        if obj and obj:IsA("ValueBase") then bountyValue = obj end
+    else
+        local stats = player:FindFirstChild("leaderstats")
+        for _, child in ipairs(stats and stats:GetChildren() or {}) do
+            if child:IsA("ValueBase") and child.Name:lower():find("bounty", 1, true) then
+                bountyValue = child
+                break
+            end
+        end
+    end
+    if not bountyValue and not bountyWarned and os.clock() - bountySince > 10 then
+        bountyWarned = true
+        local names = {}
+        local stats = player:FindFirstChild("leaderstats")
+        for _, child in ipairs(stats and stats:GetChildren() or {}) do names[#names + 1] = child.Name end
+        warn("[DH Z] bounty value not found. leaderstats: " .. (#names > 0 and table.concat(names, ", ") or "(none)") .. " - set CARDS.BountyPath")
+    end
+    return bountyValue
+end
+local function updateBounty()
+    local value = findBounty()
+    local amount = value and value.Value
+    if type(amount) ~= "number" or amount ~= amount then
+        bountyText.Text, gainText.Text = value and "--" or "n/a", ""
+        return
+    end
+    bountyStart = bountyStart or amount
+    bountyText.Text = formatNumber(amount)
+    gainText.Text = formatGain(amount - bountyStart)
+end
 local function pickServer(servers, currentJobId)
     local open = {}
     for _, server in ipairs(servers) do
@@ -1036,7 +1080,7 @@ local function serverHop()
         hopping = false
     end)
 end
-local hopBtn = button(hopCard, "Hop", serverHop, { Position = UDim2.fromOffset(8, 54), Size = UDim2.new(1, -16, 0, 30), TextSize = 14 })
+local hopBtn = button(hopCard, "Hop", serverHop, { Position = UDim2.fromOffset(8, 58), Size = UDim2.new(1, -16, 0, 28), TextSize = 14 })
 loc(hopBtn, "hop")
 
 local CARD_GAP = 8
@@ -1057,7 +1101,7 @@ connect(RunService.Heartbeat, function()
         local ok, text = pcall(row.read)
         row.value.Text = ok and text or "--"
     end
-    currency.Text = readPath(CARDS.CurrencyPath)
+    updateBounty()
 end)
 placeCards()
 selectTab("main")
