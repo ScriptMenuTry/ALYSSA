@@ -6,6 +6,7 @@ local RETURN_POS = nil
 local ESCAPE_RANGE = 2000
 local SPOT_GAP = 100000
 local DEFAULT_LANGUAGE = "en"
+local DISCORD_URL = "https://discord.gg/rkraCFBn4G"
 
 -- ===== SERVICES =====
 if not game:IsLoaded() then game.Loaded:Wait() end
@@ -50,6 +51,8 @@ local STRINGS = {
         position = "Position", player_stats = "Player stats", health = "Health", ping = "Ping", session = "Session",
         bounty = "Total bounty", hop = "Server hop", hop_searching = "Finding a server...", hop_none = "No open server found", hop_error = "Server list unavailable",
         tab_main = "Main", tab_config = "Config", language = "Language",
+        tab_discord = "Discord", discord_join = "Join our Discord", discord_copy = "Copy invite",
+        discord_copied = "Invite copied", discord_nocopy = "Copy not supported, hold the link to copy it",
     },
     vi = {
         off = "Tắt", waiting_f = "Đang chờ F, %.1f giây", getting_ready = "Đang chuẩn bị", casting = "Đang dùng Z",
@@ -64,6 +67,8 @@ local STRINGS = {
         position = "Vị trí", player_stats = "Chỉ số người chơi", health = "Máu", ping = "Ping", session = "Phiên",
         bounty = "Tổng bounty", hop = "Đổi server", hop_searching = "Đang tìm server...", hop_none = "Không tìm thấy server trống", hop_error = "Không tải được danh sách server",
         tab_main = "Chính", tab_config = "Cấu hình", language = "Ngôn ngữ",
+        tab_discord = "Discord", discord_join = "Tham gia Discord của chúng tôi", discord_copy = "Sao chép lời mời",
+        discord_copied = "Đã sao chép lời mời", discord_nocopy = "Không hỗ trợ sao chép, hãy giữ link để sao chép",
     },
 }
 local lang = genv.__GZLang or DEFAULT_LANGUAGE or "en"
@@ -461,15 +466,17 @@ end
 -- ===== GUI =====
 local TextService = game:GetService("TextService")
 
-local INK = Color3.fromRGB(26, 14, 18)
-local TEXT = INK
-local TEXT_DIM = Color3.fromRGB(104, 78, 84)
+local LINE = Color3.fromRGB(255, 255, 255)
+local SHADE = Color3.fromRGB(8, 8, 10)
+local TEXT = Color3.fromRGB(246, 246, 248)
+local TEXT_DIM = Color3.fromRGB(178, 180, 188)
 local WHITE = Color3.new(1, 1, 1)
-local ACCENT = Color3.fromRGB(176, 24, 44)
-local RIM = Color3.fromRGB(214, 48, 64)
-local WAVE_RED = Color3.fromRGB(232, 72, 84)
-local WAVE_PINK = Color3.fromRGB(255, 226, 229)
-local ICON_ID = "rbxassetid://88323059557178"
+local ACCENT = Color3.fromRGB(240, 240, 244)
+local RIM = Color3.fromRGB(205, 205, 212)
+local WAVE_LIGHT = Color3.fromRGB(236, 236, 240)
+local WAVE_GREY = Color3.fromRGB(150, 150, 158)
+local WAVE_BLACK = Color3.fromRGB(0, 0, 0)
+local ICON_ID = "rbxassetid://112912821686427"
 local EASE = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local SPRING = TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local ISLAND_H, ISLAND_OPEN, ISLAND_IDLE = 42, Vector2.new(300, 100), 5
@@ -499,19 +506,22 @@ end
 
 -- white to red base with drifting translucent wave layers; the parent must be a CanvasGroup so the corners clip
 local WAVE_DEFS = {
-    { x = 90,  y = 34,  w = 620, h = 190, rot = 18,  color = WAVE_RED,  alpha = 0.78, speed = 0.50, phase = 0.0, drift = 16 },
-    { x = -70, y = 40,  w = 560, h = 170, rot = -12, color = WHITE,     alpha = 0.45, speed = 0.38, phase = 1.7, drift = 14 },
-    { x = 150, y = -34, w = 640, h = 210, rot = 9,   color = WAVE_RED,  alpha = 0.86, speed = 0.62, phase = 3.1, drift = 18 },
-    { x = -10, y = 70,  w = 700, h = 200, rot = -6,  color = WAVE_PINK, alpha = 0.40, speed = 0.45, phase = 4.4, drift = 12 },
+    { x = 90,  y = 34,  w = 620, h = 190, rot = 18,  color = WAVE_LIGHT, alpha = 0.84, speed = 0.50, phase = 0.0, drift = 16 },
+    { x = -70, y = 40,  w = 560, h = 170, rot = -12, color = WAVE_BLACK, alpha = 0.40, speed = 0.38, phase = 1.7, drift = 14 },
+    { x = 150, y = -34, w = 640, h = 210, rot = 9,   color = WAVE_GREY,  alpha = 0.80, speed = 0.62, phase = 3.1, drift = 18 },
+    { x = -10, y = 70,  w = 700, h = 200, rot = -6,  color = WAVE_BLACK, alpha = 0.55, speed = 0.45, phase = 4.4, drift = 12 },
 }
 local waveLayers = {}
-local function waves(parent, scale, host)
+local function waves(parent, scale, host, glow)
     local bg = make("Frame", parent, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 0 })
+    local g = glow or 0.25
+    local tail = Color3.fromRGB(math.floor(100 + g * 115), math.floor(100 + g * 115), math.floor(108 + g * 110))
     make("UIGradient", bg, {
+        Rotation = 40,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, WHITE),
-            ColorSequenceKeypoint.new(0.5, WAVE_PINK),
-            ColorSequenceKeypoint.new(1, WAVE_RED),
+            ColorSequenceKeypoint.new(0, WAVE_BLACK),
+            ColorSequenceKeypoint.new(0.6, Color3.fromRGB(28, 28, 32)),
+            ColorSequenceKeypoint.new(1, tail),
         }),
     })
     for _, def in ipairs(WAVE_DEFS) do
@@ -539,7 +549,7 @@ end
 
 local function button(parent, text, onClick, props)
     local all = {
-        AutoButtonColor = false, BackgroundColor3 = WHITE, BackgroundTransparency = 0.45, BorderSizePixel = 0,
+        AutoButtonColor = false, BackgroundColor3 = SHADE, BackgroundTransparency = 0.35, BorderSizePixel = 0,
         Font = Enum.Font.BuilderSansMedium, TextSize = 15, TextColor3 = TEXT, Text = text,
     }
     for key, value in pairs(props) do all[key] = value end
@@ -548,7 +558,7 @@ local function button(parent, text, onClick, props)
     connect(b.Activated, onClick)
     connect(b:GetPropertyChangedSignal("GuiState"), function()
         local state = b.GuiState
-        tween(b, { BackgroundTransparency = state == Enum.GuiState.Press and 0.1 or state == Enum.GuiState.Hover and 0.25 or 0.45 })
+        tween(b, { BackgroundTransparency = state == Enum.GuiState.Press and 0.05 or state == Enum.GuiState.Hover and 0.2 or 0.35 })
     end)
     return b
 end
@@ -566,7 +576,7 @@ local panel = make("CanvasGroup", gui, {
     BackgroundTransparency = 1, BorderSizePixel = 0, Active = true,
 })
 round(panel, 24)
-waves(panel, 1, panel)
+waves(panel, 1, panel, 0.8)
 make("UIStroke", panel, { Color = RIM, Thickness = 1.2, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 
 local btn = make("TextButton", panel, { Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Text = "" })
@@ -576,7 +586,7 @@ local function label(y, height, size, font, color, text)
         Font = font, TextSize = size, TextColor3 = color, Text = text, TextXAlignment = Enum.TextXAlignment.Left,
     })
 end
-label(12, 20, 17, Enum.Font.BuilderSansMedium, TEXT, "Yinz Hub ( Inf Range )")
+label(12, 20, 17, Enum.Font.BuilderSansMedium, TEXT, "Yin Hub ( Inf Range )")
 local status = label(32, 16, 14, Enum.Font.BuilderSans, TEXT_DIM, "Off")
 
 local minimizeBtn = make("TextButton", panel, {
@@ -588,7 +598,7 @@ round(make("Frame", minimizeBtn, {
 
 local switch = make("Frame", btn, {
     Position = UDim2.new(1, -60, 0, 20), Size = UDim2.fromOffset(44, 24),
-    BackgroundColor3 = INK, BackgroundTransparency = 0.82, BorderSizePixel = 0,
+    BackgroundColor3 = LINE, BackgroundTransparency = 0.82, BorderSizePixel = 0,
 })
 glass(switch, 12, 0.9, RIM)
 local knob = make("Frame", switch, {
@@ -598,7 +608,7 @@ round(knob, 10)
 
 local track = make("Frame", panel, {
     Position = UDim2.fromOffset(16, 60), Size = UDim2.new(1, -32, 0, 4),
-    BackgroundColor3 = INK, BackgroundTransparency = 0.88, BorderSizePixel = 0,
+    BackgroundColor3 = LINE, BackgroundTransparency = 0.88, BorderSizePixel = 0,
 })
 round(track, 2)
 local fill = make("Frame", track, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = ACCENT, BorderSizePixel = 0 })
@@ -636,6 +646,7 @@ loc(make("TextLabel", configPage, {
     Font = Enum.Font.BuilderSans, TextSize = 13, TextColor3 = TEXT_DIM, TextXAlignment = Enum.TextXAlignment.Left, Text = "",
 }), "language")
 local LANGUAGES = { { code = "en", name = "English" }, { code = "vi", name = "Tiếng Việt" } }
+local pages = { config = configPage }
 local langButtons = {}
 local function setLanguage(code)
     if not STRINGS[code] then return end
@@ -651,10 +662,38 @@ end
 function applyLanguage()
     for _, entry in ipairs(localized) do entry.inst.Text = tr(entry.key) end
     for code, b in pairs(langButtons) do
-        b.TextColor3 = code == lang and ACCENT or TEXT
+        b.TextColor3 = code == lang and ACCENT or TEXT_DIM
         b.Font = code == lang and Enum.Font.BuilderSansExtraBold or Enum.Font.BuilderSansMedium
     end
     refresh()
+end
+
+-- ===== DISCORD TAB =====
+do
+    local page = make("Frame", panel, {
+        Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 160), BackgroundTransparency = 1, Visible = false,
+    })
+    pages.discord = page
+    loc(make("TextLabel", page, {
+        Position = UDim2.fromOffset(16, 4), Size = UDim2.new(1, -32, 0, 18), BackgroundTransparency = 1,
+        Font = Enum.Font.BuilderSans, TextSize = 13, TextColor3 = TEXT_DIM, TextXAlignment = Enum.TextXAlignment.Left, Text = "",
+    }), "discord_join")
+    local box = make("TextBox", page, {
+        Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -24, 0, 34), BackgroundColor3 = SHADE,
+        BackgroundTransparency = 0.45, BorderSizePixel = 0, Font = Enum.Font.BuilderSans, TextSize = 14,
+        TextColor3 = TEXT, Text = DISCORD_URL, TextEditable = false, ClearTextOnFocus = false,
+    })
+    round(box, 10)
+    make("UIStroke", box, { Color = RIM, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+    local copy = button(page, "", function()
+        local setClip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
+        if setClip and pcall(setClip, DISCORD_URL) then
+            notify(tr("discord_copied"))
+        else
+            notify(tr("discord_nocopy"))
+        end
+    end, { Position = UDim2.fromOffset(12, 72), Size = UDim2.new(1, -24, 0, 40) })
+    loc(copy, "discord_copy")
 end
 
 local tabRow = make("Frame", panel, {
@@ -665,16 +704,16 @@ local tabs = {}
 local function selectTab(name)
     local isMain = name == "main"
     for _, item in ipairs(mainItems) do item.Visible = isMain end
-    configPage.Visible = not isMain
+    for key, page in pairs(pages) do page.Visible = key == name end
     for key, tab in pairs(tabs) do
         tab.TextColor3 = key == name and ACCENT or TEXT_DIM
-        tab.BackgroundTransparency = key == name and 0.2 or 0.7
+        tab.BackgroundTransparency = key == name and 0.1 or 0.6
     end
 end
-for order, entry in ipairs({ { "main", "tab_main" }, { "config", "tab_config" } }) do
+for order, entry in ipairs({ { "main", "tab_main" }, { "config", "tab_config" }, { "discord", "tab_discord" } }) do
     local tab = loc(make("TextButton", tabRow, {
-        Size = UDim2.new(0.5, -3, 1, 0), LayoutOrder = order, AutoButtonColor = false, BackgroundColor3 = WHITE,
-        BackgroundTransparency = 0.7, BorderSizePixel = 0, Font = Enum.Font.BuilderSansMedium, TextSize = 13, Text = "",
+        Size = UDim2.new(1 / 3, -4, 1, 0), LayoutOrder = order, AutoButtonColor = false, BackgroundColor3 = SHADE,
+        BackgroundTransparency = 0.6, BorderSizePixel = 0, Font = Enum.Font.BuilderSansMedium, TextSize = 13, Text = "",
     }), entry[2])
     round(tab, 10)
     tabs[entry[1]] = tab
@@ -719,7 +758,7 @@ local islandStatus = make("TextLabel", island, {
 })
 local islandTrack = make("Frame", island, {
     Position = UDim2.fromOffset(16, 35), Size = UDim2.new(1, -32, 0, 3),
-    BackgroundColor3 = INK, BackgroundTransparency = 0.88, BorderSizePixel = 0,
+    BackgroundColor3 = LINE, BackgroundTransparency = 0.88, BorderSizePixel = 0,
 })
 round(islandTrack, 2)
 local islandFill = make("Frame", islandTrack, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = ACCENT, BorderSizePixel = 0 })
@@ -790,8 +829,8 @@ connect(minimizeBtn.Activated, function() setMinimized(true) end)
 function refresh()
     tween(faceStroke, { Color = running and ACCENT or RIM, Transparency = running and 0 or 0.55 })
     tween(islandStroke, { Color = running and ACCENT or RIM, Transparency = running and 0 or 0.55 })
-    tween(switch, { BackgroundColor3 = running and ACCENT or INK, BackgroundTransparency = running and 0.05 or 0.82 })
-    tween(knob, { Position = UDim2.fromOffset(running and 22 or 2, 2) })
+    tween(switch, { BackgroundColor3 = running and ACCENT or LINE, BackgroundTransparency = running and 0.05 or 0.82 })
+    tween(knob, { Position = UDim2.fromOffset(running and 22 or 2, 2), BackgroundColor3 = running and SHADE or WHITE })
     local cafe = not RETURN_POS and inSecondSea()
     backBtn.Text = tr(cafe and "tp_cafe" or "tp_back")
     backBtn.TextTransparency = busy and 0.45 or 0
@@ -962,7 +1001,7 @@ for i, row in ipairs(statRows) do
     local y = 58 + (i - 1) * ROW_H
     make("Frame", statsCard, {
         Position = UDim2.fromOffset(10, y), Size = UDim2.new(1, -20, 0, 1),
-        BackgroundColor3 = INK, BackgroundTransparency = 0.85, BorderSizePixel = 0,
+        BackgroundColor3 = LINE, BackgroundTransparency = 0.85, BorderSizePixel = 0,
     })
     local rowLabel = textLabel(statsCard, { Position = UDim2.fromOffset(10, y + 3), Size = UDim2.new(0.5, -10, 0, 16), TextSize = 12, TextColor3 = TEXT_DIM, Text = row.label or "" })
     if row.key then loc(rowLabel, row.key) end
