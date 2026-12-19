@@ -73645,11 +73645,6 @@ end)() then
 
 					local secret = decodeSecret(text)
 
-					-- Chat Lives lines (prefix \1) are handled by the UI library
-					if secret and string.byte(secret, 1) == 1 then
-						return
-					end
-
 					if secret then
 						-- only whitelisted admins can announce
 						if userId and YinWhitelist[userId] then
