@@ -112,7 +112,6 @@ local DeviceUtility = {}
 local LanguageUtility = { Dropdowns = setmetatable({}, { __mode = "k" }) }
 local ConfigUtility = {}
 local SearchUtility = {}
-local ThemeUtility = {}
 
 InstanceUtility.Junk = function()
     local Chars = {}
@@ -870,25 +869,43 @@ SearchUtility.Refresh = function(Window: { [string]: any })
 end
 
 SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
+    -- soft glow behind the search pill
+    local SearchHalo = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(584, 146),
+        Size = UDim2.fromOffset(352, 52),
+        BackgroundTransparency = 1,
+    }, Page)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, SearchHalo)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(130, 135, 185), Transparency = 0.88, Thickness = 5 }, SearchHalo)
+
     Window.SearchBox = InstanceUtility.Create("TextBox", {
         Position = UDim2.fromOffset(590, 152),
         Size = UDim2.fromOffset(340, 40),
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.fromRGB(12, 12, 16),
         BackgroundTransparency = 0,
         FontFace = NightZSettings.Fonts.Medium,
         PlaceholderText = "Search any feature...",
-        PlaceholderColor3 = Color3.fromRGB(120, 120, 128),
+        PlaceholderColor3 = Color3.fromRGB(140, 140, 156),
         Text = "",
-        TextSize = 14,
+        TextSize = 15,
         TextColor3 = NightZSettings.White,
         TextXAlignment = Enum.TextXAlignment.Left,
         ClearTextOnFocus = false,
     }, Page)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Window.SearchBox)
-    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, 18) }, Window.SearchBox)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
-    InstanceUtility.Icon(Window.SearchBox, "eye", 16, UDim2.new(0, -30, 0.5, -8), Color3.fromRGB(140, 140, 148))
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Window.SearchBox)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 62), PaddingRight = UDim.new(0, 20) }, Window.SearchBox)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.15, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
+    InstanceUtility.Icon(Window.SearchBox, "eye", 18, UDim2.new(0, -44, 0.5, -9), Color3.fromRGB(205, 205, 216))
+
+    -- thin divider between the icon and the text
+    InstanceUtility.Create("Frame", {
+        Position = UDim2.new(0, -18, 0.5, -10),
+        Size = UDim2.fromOffset(1, 20),
+        BackgroundColor3 = Color3.fromRGB(110, 112, 130),
+        BorderSizePixel = 0,
+    }, Window.SearchBox)
 
     Window.Results = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -2722,72 +2739,6 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
 
     task.delay(0.2, WindowUtility.MovePill, Window, "Home")
 
-    -- Theme drop-down (Yin Yang / Christmas)
-    local Drop = InstanceUtility.Create("TextButton", {
-        Position = UDim2.fromOffset(420, 31),
-        Size = UDim2.fromOffset(190, 42),
-        BackgroundColor3 = Color3.fromRGB(10, 10, 13),
-        AutoButtonColor = false,
-        Text = "",
-        ZIndex = 20,
-    }, Top)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Drop)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.15, Thickness = 1.5 }, Drop)
-
-    local DropLabel = InstanceUtility.Text(Drop, "Theme:", 14, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(18, 12))
-    DropLabel.ZIndex = 21
-    Window.ThemeCurrent = InstanceUtility.Text(Drop, "Yin Yang", 13, Fonts.Medium, Color3.fromRGB(186, 184, 204), UDim2.fromOffset(74, 13))
-    Window.ThemeCurrent.ZIndex = 21
-
-    local Arrow = InstanceUtility.Icon(Drop, "chevron-right", 18, UDim2.new(1, -34, 0.5, -9), NightZSettings.White)
-    Arrow.Rotation = 90
-    Arrow.ZIndex = 21
-
-    local List = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(420, 80),
-        Size = UDim2.fromOffset(190, 92),
-        BackgroundColor3 = Color3.fromRGB(14, 14, 18),
-        Visible = false,
-        ZIndex = 30,
-    }, Top)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, List)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.15, Thickness = 1.5 }, List)
-    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, List)
-    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, List)
-
-    Window.ThemeOptions = {}
-
-    for Order, Theme in ipairs(ThemeUtility.Names) do
-        local Option = InstanceUtility.Create("TextButton", {
-            Size = UDim2.new(1, 0, 0, 36),
-            BackgroundColor3 = Color3.fromRGB(38, 39, 48),
-            BackgroundTransparency = 0.5,
-            AutoButtonColor = false,
-            FontFace = Fonts.Medium,
-            Text = Theme.Label,
-            TextSize = 14,
-            TextColor3 = NightZSettings.White,
-            LayoutOrder = Order,
-            ZIndex = 31,
-        }, List)
-
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Option)
-        Window.ThemeOptions[Theme.Key] = Option
-
-        Option.MouseButton1Click:Connect(function()
-            List.Visible = false
-            InstanceUtility.Tween(Arrow, 0.2, { Rotation = 90 })
-            ThemeUtility.Set(Window, Theme.Key)
-        end)
-    end
-
-    Drop.MouseButton1Click:Connect(function()
-        List.Visible = not List.Visible
-        InstanceUtility.Tween(Arrow, 0.2, { Rotation = List.Visible and 270 or 90 })
-    end)
-
     local origin
     local start
 
@@ -3111,468 +3062,6 @@ IntroUtility.Play = function(Window: { [string]: any })
     IntroUtility.Finish(Window)
 end
 
--- ===== Themes: Yin Yang (default look) and Christmas =====
-ThemeUtility.Orig = setmetatable({}, { __mode = "k" })
-ThemeUtility.Last = setmetatable({}, { __mode = "k" })
-ThemeUtility.Seen = setmetatable({}, { __mode = "k" })
-ThemeUtility.File = "YinZ/Theme.txt"
-
-ThemeUtility.Names = {
-    { Key = "Yin", Label = "Yin Yang Theme" },
-    { Key = "Christmas", Label = "Christmas Theme" },
-}
-
-ThemeUtility.Palette = function(Color: Color3)
-    local Max = math.max(Color.R, Color.G, Color.B)
-    local Min = math.min(Color.R, Color.G, Color.B)
-    if Max - Min > 0.28 then return Color end
-
-    local Lum = 0.299 * Color.R + 0.587 * Color.G + 0.114 * Color.B
-    if Lum < 0.12 then return Color3.fromRGB(12, 38, 28) end
-    if Lum < 0.35 then return Color3.fromRGB(24, 76, 52) end
-    if Lum < 0.6 then return Color3.fromRGB(120, 26, 36) end
-
-    return Color3.fromRGB(196, 34, 48)
-end
-
-ThemeUtility.Christmas = function(Object: Instance, Prop: string, Color: Color3)
-    if Object:IsA("UIStroke") then
-        return Color3.fromRGB(232, 190, 92)
-    end
-
-    local Max = math.max(Color.R, Color.G, Color.B)
-    local Min = math.min(Color.R, Color.G, Color.B)
-    if Max - Min > 0.28 then return Color end
-
-    if Prop == "BackgroundColor3" then
-        -- white base colors under a gradient are tinted by the gradient instead
-        local Gradient = Object:FindFirstChildOfClass("UIGradient")
-
-        if Gradient then
-            -- the gradient carries the colors, so the base must be white or it darkens them to black
-            local Source = ThemeUtility.Orig[Gradient] and ThemeUtility.Orig[Gradient].Color or Gradient.Color
-            local Neutral = true
-
-            for _, Point in ipairs(Source.Keypoints) do
-                local Value = Point.Value
-                if Value.R < 0.97 or Value.G < 0.97 or Value.B < 0.97 then Neutral = false end
-            end
-
-            if not Neutral then return Color3.new(1, 1, 1) end
-
-            return Color
-        end
-
-        return ThemeUtility.Palette(Color)
-    end
-
-    local Lum = 0.299 * Color.R + 0.587 * Color.G + 0.114 * Color.B
-    if Lum > 0.8 then return Color3.fromRGB(255, 250, 244) end
-    if Lum > 0.5 then return Color3.fromRGB(206, 236, 218) end
-
-    return Color3.new(1, 1, 1)
-end
-
-ThemeUtility.MapSequence = function(Sequence: ColorSequence)
-    local Points = {}
-    local Neutral = true
-
-    for _, Point in ipairs(Sequence.Keypoints) do
-        local Value = Point.Value
-        if Value.R < 0.97 or Value.G < 0.97 or Value.B < 0.97 then Neutral = false end
-        table.insert(Points, ColorSequenceKeypoint.new(Point.Time, ThemeUtility.Palette(Value)))
-    end
-
-    if Neutral then return Sequence end
-
-    return ColorSequence.new(Points)
-end
-
-ThemeUtility.GetProps = function(Object: Instance)
-    if Object:IsA("UIStroke") then return { "Color" } end
-    if not Object:IsA("GuiObject") then return nil end
-
-    local List = { "BackgroundColor3" }
-
-    if Object:IsA("TextLabel") or Object:IsA("TextButton") or Object:IsA("TextBox") then
-        table.insert(List, "TextColor3")
-    end
-
-    if Object:IsA("ImageLabel") or Object:IsA("ImageButton") then
-        table.insert(List, "ImageColor3")
-    end
-
-    return List
-end
-
-ThemeUtility.Skip = function(Object: Instance)
-    return Object.Name == "ThemeFX" or Object:FindFirstAncestor("ThemeFX") ~= nil
-end
-
-ThemeUtility.Write = function(Window: { [string]: any }, Object: Instance, Prop: string, Original: Color3)
-    local New = Original
-
-    if Window.Theme == "Christmas" then
-        New = ThemeUtility.Christmas(Object, Prop, Original)
-    end
-
-    ThemeUtility.Last[Object] = ThemeUtility.Last[Object] or {}
-    ThemeUtility.Last[Object][Prop] = New
-
-    if Object[Prop] ~= New then
-        Object[Prop] = New
-    end
-end
-
-ThemeUtility.Track = function(Window: { [string]: any }, Object: Instance)
-    if ThemeUtility.Seen[Object] then return end
-    if ThemeUtility.Skip(Object) then return end
-
-    if Object:IsA("UIGradient") then
-        ThemeUtility.Seen[Object] = true
-        ThemeUtility.Orig[Object] = { Color = Object.Color }
-
-        if Window.Theme == "Christmas" then
-            Object.Color = ThemeUtility.MapSequence(Object.Color)
-        end
-
-        return
-    end
-
-    local Props = ThemeUtility.GetProps(Object)
-    if not Props then return end
-
-    ThemeUtility.Seen[Object] = true
-    ThemeUtility.Orig[Object] = {}
-    ThemeUtility.Last[Object] = {}
-
-    for _, Prop in ipairs(Props) do
-        ThemeUtility.Orig[Object][Prop] = Object[Prop]
-        ThemeUtility.Last[Object][Prop] = Object[Prop]
-
-        Object:GetPropertyChangedSignal(Prop):Connect(function()
-            local Value = Object[Prop]
-            if Value == ThemeUtility.Last[Object][Prop] then return end
-
-            ThemeUtility.Orig[Object][Prop] = Value
-            ThemeUtility.Write(Window, Object, Prop, Value)
-        end)
-
-        if Window.Theme == "Christmas" then
-            ThemeUtility.Write(Window, Object, Prop, Object[Prop])
-        end
-    end
-end
-
-ThemeUtility.BuildFX = function(Window: { [string]: any })
-    local Main = Window.Main
-    local Random = Random.new(7)
-
-    -- soft colored bokeh + snow behind the panels
-    local Back = InstanceUtility.Create("Frame", {
-        Name = "ThemeFX",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        ClipsDescendants = true,
-        ZIndex = 5,
-        Visible = false,
-    }, Main)
-
-    -- lights, snow pile on top of everything
-    local Front = InstanceUtility.Create("Frame", {
-        Name = "ThemeFX",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        ZIndex = 14,
-        Active = false,
-        Visible = false,
-    }, Main)
-
-    local Bokeh = {}
-    local BokehColors = { Color3.fromRGB(255, 205, 110), Color3.fromRGB(255, 90, 100), Color3.fromRGB(120, 230, 160), Color3.fromRGB(130, 200, 255) }
-
-    for Index = 1, 10 do
-        local Size = Random:NextInteger(46, 120)
-        local Dot = InstanceUtility.Create("Frame", {
-            Size = UDim2.fromOffset(Size, Size),
-            Position = UDim2.fromOffset(Random:NextInteger(0, 900), Random:NextInteger(0, 600)),
-            BackgroundColor3 = BokehColors[(Index % #BokehColors) + 1],
-            BackgroundTransparency = Random:NextNumber(0.86, 0.93),
-            BorderSizePixel = 0,
-        }, Back)
-
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Dot)
-        table.insert(Bokeh, { Dot = Dot, Speed = Random:NextNumber(4, 12), Phase = Random:NextNumber(0, 6) })
-    end
-
-    local Flakes = {}
-
-    for _ = 1, 46 do
-        local Size = Random:NextInteger(2, 5)
-        local Flake = InstanceUtility.Create("Frame", {
-            Size = UDim2.fromOffset(Size, Size),
-            Position = UDim2.fromOffset(Random:NextInteger(0, 960), Random:NextInteger(-20, 660)),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = Random:NextNumber(0.15, 0.55),
-            BorderSizePixel = 0,
-        }, Back)
-
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Flake)
-        table.insert(Flakes, { Flake = Flake, X = Flake.Position.X.Offset, Y = Flake.Position.Y.Offset, Speed = Random:NextNumber(22, 62), Sway = Random:NextNumber(6, 18), Phase = Random:NextNumber(0, 6) })
-    end
-
-    -- string of lights across the top edge
-    local Bulbs = {}
-    local BulbColors = { Color3.fromRGB(255, 70, 80), Color3.fromRGB(255, 205, 90), Color3.fromRGB(90, 220, 140), Color3.fromRGB(100, 180, 255) }
-
-    InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(0, 2),
-        Size = UDim2.new(1, 0, 0, 2),
-        BackgroundColor3 = Color3.fromRGB(20, 60, 40),
-        BorderSizePixel = 0,
-    }, Front)
-
-    for Index = 0, 17 do
-        local X = 22 + Index * 52
-        local Drop = math.sin(((Index % 2) * 0.5 + 0.25) * math.pi) * 8
-        local Bulb = InstanceUtility.Create("Frame", {
-            Position = UDim2.fromOffset(X, 4 + Drop),
-            Size = UDim2.fromOffset(9, 13),
-            BackgroundColor3 = BulbColors[(Index % #BulbColors) + 1],
-            BorderSizePixel = 0,
-        }, Front)
-
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Bulb)
-        table.insert(Bulbs, Bulb)
-    end
-
-    -- snow along the bottom edge
-    for Index = 0, 6 do
-        local Pile = InstanceUtility.Create("Frame", {
-            Position = UDim2.fromOffset(Index * 150 - 30, 638 + (Index % 3) * 5),
-            Size = UDim2.fromOffset(190 + (Index % 2) * 30, 46),
-            BackgroundColor3 = Color3.fromRGB(246, 250, 255),
-            BackgroundTransparency = 0.04,
-            BorderSizePixel = 0,
-        }, Front)
-
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Pile)
-    end
-
-    -- Christmas background picture (sits under the pages, over the dark dim layer)
-    local Bg = InstanceUtility.Create("Frame", {
-        Name = "ThemeFX",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        ClipsDescendants = true,
-        ZIndex = 4,
-        Visible = false,
-    }, Main)
-
-    InstanceUtility.Create("ImageLabel", {
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = "rbxassetid://103408728513020",
-        ScaleType = Enum.ScaleType.Crop,
-    }, Bg)
-
-    InstanceUtility.Create("Frame", {
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Color3.fromRGB(6, 18, 30),
-        BackgroundTransparency = 0.5,
-        BorderSizePixel = 0,
-    }, Bg)
-
-    -- frost along the edges + twinkling ice sparkles
-    local Frost = Color3.fromRGB(214, 238, 255)
-
-    for _, Edge in ipairs({
-        { UDim2.new(1, 0, 0, 56), UDim2.fromOffset(0, 0), 90 },
-        { UDim2.new(1, 0, 0, 64), UDim2.new(0, 0, 1, -64), -90 },
-        { UDim2.new(0, 46, 1, 0), UDim2.fromOffset(0, 0), 0 },
-        { UDim2.new(0, 46, 1, 0), UDim2.new(1, -46, 0, 0), 180 },
-    }) do
-        local Layer = InstanceUtility.Create("Frame", {
-            Size = Edge[1],
-            Position = Edge[2],
-            BackgroundColor3 = Frost,
-            BorderSizePixel = 0,
-        }, Front)
-
-        InstanceUtility.Create("UIGradient", {
-            Rotation = Edge[3],
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.55),
-                NumberSequenceKeypoint.new(1, 1),
-            }),
-        }, Layer)
-    end
-
-    local Sparks = {}
-
-    for _ = 1, 16 do
-        local Spark = InstanceUtility.Create("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromOffset(Random:NextInteger(20, 940), Random:NextInteger(20, 640)),
-            Size = UDim2.fromOffset(7, 7),
-            Rotation = 45,
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0.4,
-            BorderSizePixel = 0,
-        }, Front)
-
-        table.insert(Sparks, { Spark = Spark, Phase = Random:NextNumber(0, 6), Rate = Random:NextNumber(1.2, 3) })
-    end
-
-    -- candy-cane line that runs around the window edge
-    local Ring = InstanceUtility.Create("Frame", {
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-    }, Front)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Ring)
-
-    InstanceUtility.Create("UIStroke", {
-        Color = Color3.new(1, 1, 1),
-        Thickness = 3,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-    }, Ring)
-
-    local RingColors = { Color3.fromRGB(230, 40, 56), Color3.fromRGB(255, 252, 248), Color3.fromRGB(30, 160, 90), Color3.fromRGB(255, 205, 90) }
-    local Stripes = {}
-    local Count = #RingColors * 2 -- a color sequence holds at most 20 keypoints
-
-    for Index = 0, Count - 1 do
-        local Color = RingColors[(Index % #RingColors) + 1]
-        table.insert(Stripes, ColorSequenceKeypoint.new(Index / Count, Color))
-        table.insert(Stripes, ColorSequenceKeypoint.new((Index + 0.999) / Count, Color))
-    end
-
-    -- a color sequence has to end exactly at 1
-    table.insert(Stripes, ColorSequenceKeypoint.new(1, RingColors[((Count - 1) % #RingColors) + 1]))
-
-    local RingGradient = InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Stripes) }, Ring:FindFirstChildOfClass("UIStroke"))
-
-    Window.FX = { Back = Back, Front = Front, Bg = Bg }
-
-    table.insert(Window.Connections, RunService.RenderStepped:Connect(function(dt: number)
-        if Window.Theme ~= "Christmas" or not Window.Open then return end
-
-        local Time = os.clock()
-
-        for _, Item in ipairs(Flakes) do
-            Item.Y += Item.Speed * dt
-
-            if Item.Y > 670 then
-                Item.Y = -10
-            end
-
-            Item.Flake.Position = UDim2.fromOffset(Item.X + math.sin(Time * 0.8 + Item.Phase) * Item.Sway, Item.Y)
-        end
-
-        for _, Item in ipairs(Bokeh) do
-            local Pos = Item.Dot.Position
-            Item.Dot.Position = UDim2.fromOffset(Pos.X.Offset + math.sin(Time * 0.3 + Item.Phase) * dt * 14, (Pos.Y.Offset - Item.Speed * dt + 140) % 800 - 140)
-        end
-
-        RingGradient.Rotation = (Time * 70) % 360
-
-        for _, Item in ipairs(Sparks) do
-            local Glow = (math.sin(Time * Item.Rate + Item.Phase) + 1) / 2
-            Item.Spark.BackgroundTransparency = 1 - Glow * 0.85
-            Item.Spark.Size = UDim2.fromOffset(3 + Glow * 6, 3 + Glow * 6)
-        end
-
-        for Index, Bulb in ipairs(Bulbs) do
-            local Lit = (math.floor(Time * 2) + Index) % 3 ~= 0
-            Bulb.BackgroundTransparency = Lit and 0 or 0.6
-        end
-    end))
-end
-
-ThemeUtility.Set = function(Window: { [string]: any }, Name: string, NoSave: boolean?)
-    Window.Theme = Name
-
-    -- copy first so nothing changes while we loop; gradients go first, each object is isolated
-    local Objects = {}
-
-    for Object, Props in pairs(ThemeUtility.Orig) do
-        table.insert(Objects, { Object = Object, Props = Props })
-    end
-
-    for _, Entry in ipairs(Objects) do
-        local Object = Entry.Object
-
-        if Object:IsA("UIGradient") then
-            pcall(function()
-                Object.Color = if Name == "Christmas" then ThemeUtility.MapSequence(Entry.Props.Color) else Entry.Props.Color
-            end)
-        end
-    end
-
-    for _, Entry in ipairs(Objects) do
-        local Object = Entry.Object
-
-        if not Object:IsA("UIGradient") then
-            for Prop, Value in pairs(Entry.Props) do
-                pcall(ThemeUtility.Write, Window, Object, Prop, Value)
-            end
-        end
-    end
-
-    local Christmas = Name == "Christmas"
-
-    if Window.FX then
-        Window.FX.Back.Visible = Christmas
-        Window.FX.Front.Visible = Christmas
-        Window.FX.Bg.Visible = Christmas
-    end
-
-    if Window.SubLabel then
-        Window.SubLabel.Text = if Christmas then "M E R R Y   C H R I S T M A S" else Window.SubOriginal
-    end
-
-    if Window.ThemeOptions then
-        for Key, Option in pairs(Window.ThemeOptions) do
-            Option.FontFace = if Key == Name then NightZSettings.Fonts.Heavy else NightZSettings.Fonts.Medium
-        end
-    end
-
-    if Window.ThemeCurrent then
-        Window.ThemeCurrent.Text = if Christmas then "Christmas" else "Yin Yang"
-    end
-
-    if not NoSave then
-        pcall(function()
-            pcall(makefolder, "YinZ")
-            writefile(ThemeUtility.File, Name)
-        end)
-    end
-end
-
-ThemeUtility.Init = function(Window: { [string]: any })
-    Window.Theme = "Yin"
-    ThemeUtility.BuildFX(Window)
-
-    for _, Object in ipairs(Window.Gui:GetDescendants()) do
-        ThemeUtility.Track(Window, Object)
-    end
-
-    table.insert(Window.Connections, Window.Gui.DescendantAdded:Connect(function(Object: Instance)
-        ThemeUtility.Track(Window, Object)
-    end))
-
-    local ok, Saved = pcall(function()
-        if isfile and isfile(ThemeUtility.File) then
-            return readfile(ThemeUtility.File)
-        end
-    end)
-
-    if ok and Saved == "Christmas" then
-        ThemeUtility.Set(Window, "Christmas", true)
-    end
-end
-
 NightZ.CreateWindow = function(Config: { [string]: any })
     local Window = {
         Pages = {},
@@ -3669,8 +3158,6 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     PageUtility.BuildPage(Window)
     PageUtility.BuildAbout(Window, Config)
     WindowUtility.BuildTop(Window, Config)
-    local ThemeOk, ThemeError = pcall(ThemeUtility.Init, Window)
-    if not ThemeOk then warn("[Yin Hub] theme setup failed: " .. tostring(ThemeError)) end
 
     local device = "Weak" -- car removed: skip the device question
     Window.Lite = true
