@@ -3216,6 +3216,7 @@ ThemeUtility.Write = function(Window: { [string]: any }, Object: Instance, Prop:
         New = ThemeUtility.Christmas(Object, Prop, Original)
     end
 
+    ThemeUtility.Last[Object] = ThemeUtility.Last[Object] or {}
     ThemeUtility.Last[Object][Prop] = New
 
     if Object[Prop] ~= New then
@@ -3489,14 +3490,29 @@ end
 ThemeUtility.Set = function(Window: { [string]: any }, Name: string, NoSave: boolean?)
     Window.Theme = Name
 
+    -- copy first so nothing changes while we loop; gradients go first, each object is isolated
+    local Objects = {}
+
     for Object, Props in pairs(ThemeUtility.Orig) do
-        if Object.Parent then
-            if Object:IsA("UIGradient") then
-                Object.Color = if Name == "Christmas" then ThemeUtility.MapSequence(Props.Color) else Props.Color
-            else
-                for Prop, Value in pairs(Props) do
-                    ThemeUtility.Write(Window, Object, Prop, Value)
-                end
+        table.insert(Objects, { Object = Object, Props = Props })
+    end
+
+    for _, Entry in ipairs(Objects) do
+        local Object = Entry.Object
+
+        if Object:IsA("UIGradient") then
+            pcall(function()
+                Object.Color = if Name == "Christmas" then ThemeUtility.MapSequence(Entry.Props.Color) else Entry.Props.Color
+            end)
+        end
+    end
+
+    for _, Entry in ipairs(Objects) do
+        local Object = Entry.Object
+
+        if not Object:IsA("UIGradient") then
+            for Prop, Value in pairs(Entry.Props) do
+                pcall(ThemeUtility.Write, Window, Object, Prop, Value)
             end
         end
     end
