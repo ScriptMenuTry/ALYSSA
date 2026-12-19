@@ -52122,6 +52122,56 @@ end)() then
 					Callback = nightZHub.Set(tbl8, "DodgeMobs"),
 				})
 
+				-- Farm self ESP: while Auto Farm is on, your own body glows white and see-through
+				do
+					local selfEsp = { On = true, Highlight = nil }
+
+					nightZHub.Add(v24, "Toggle", {
+						Name = "Farm Body ESP",
+						Vietnamese = "ESP Thân Khi Farm",
+						Desc = "Your own character shows as a white see-through body while Auto Farm is on",
+						Flag = "ZFFarmBodyEsp",
+						Default = true,
+						Callback = function(on)
+							selfEsp.On = on == true
+						end,
+					})
+
+					local function clear()
+						if selfEsp.Highlight then
+							selfEsp.Highlight:Destroy()
+							selfEsp.Highlight = nil
+						end
+					end
+
+					nightZHub.Every(1, function()
+						local character = game:GetService("Players").LocalPlayer.Character
+						local farming = getgenv().__NuBfFarm ~= nil
+
+						if not (selfEsp.On and farming and character) then
+							clear()
+							return
+						end
+
+						local highlight = selfEsp.Highlight
+
+						if highlight and highlight.Parent == character then
+							return
+						end
+
+						clear()
+						highlight = Instance.new("Highlight")
+						highlight.Name = "YinFarmBody"
+						highlight.FillColor = Color3.new(1, 1, 1)
+						highlight.FillTransparency = 0.55
+						highlight.OutlineColor = Color3.new(1, 1, 1)
+						highlight.OutlineTransparency = 0.2
+						highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+						highlight.Parent = character
+						selfEsp.Highlight = highlight
+					end)
+				end
+
 				-- Gun Aura: shoots every living mob in range with the gun you are holding
 				do
 					local aura = { Token = 0, Range = 150 }
