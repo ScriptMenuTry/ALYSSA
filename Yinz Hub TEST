@@ -460,7 +460,7 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
     InstanceUtility.Tween(Window.GlowImage, 0.45, { GroupTransparency = Name == "Home" and 0.35 or 0.6 })
 
     for Key, Button in pairs(Window.NavButtons) do
-        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and NightZSettings.White or NightZSettings.Muted })
+        InstanceUtility.Tween(Button, 0.3, { TextColor3 = Key == Section and NightZSettings.White or Color3.fromRGB(186, 184, 204) })
     end
 
     for _, Tab in ipairs(Window.Tabs) do
@@ -2635,7 +2635,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Top)
 
     local Nav = InstanceUtility.Create("Frame", {
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.fromRGB(10, 10, 13),
         BackgroundTransparency = 0,
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -40, 0, 31),
@@ -2643,16 +2643,28 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
         AutomaticSize = Enum.AutomaticSize.X,
     }, Top)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Nav)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92 }, Nav)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Nav)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.15, Thickness = 1.5 }, Nav)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, Nav)
+
+    -- soft glow around the pill
+    local Halo = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.new(1, 12, 1, 12),
+        BackgroundTransparency = 1,
+        ZIndex = 0,
+    }, Nav)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Halo)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(130, 135, 185), Transparency = 0.88, Thickness = 5 }, Halo)
 
     Window.NavPill = InstanceUtility.Create("Frame", {
         Size = UDim2.fromOffset(0, 34),
-        BackgroundColor3 = Color3.fromRGB(56, 56, 62),
+        BackgroundColor3 = Color3.fromRGB(38, 39, 48),
     }, Nav)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Window.NavPill)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 15) }, Window.NavPill)
 
     Window.NavList = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
@@ -2672,7 +2684,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
             FontFace = Fonts.Bold,
             Text = Name,
             TextSize = 15,
-            TextColor3 = Name == "Home" and NightZSettings.White or NightZSettings.Muted,
+            TextColor3 = Name == "Home" and NightZSettings.White or Color3.fromRGB(186, 184, 204),
             LayoutOrder = Order,
         }, Window.NavList)
 
