@@ -66833,7 +66833,7 @@ end)() then
 						{ Name = "Legendary Haki", Api = "Legendary Haki" },
 						{ Name = "Pirate Raid", Api = "Pirate Raid", Raid = true },
 						{ Name = "Fruit", Api = "Fruit", Fruit = true },
-						{ Name = "Berry", Api = "Berry" },
+						{ Name = "Berry", Api = "Berry", Berry = true },
 					},
 					Joined = {},
 					Pending = {},
@@ -67384,6 +67384,18 @@ end)() then
 						end
 
 						return flag4
+					end
+
+					if arg.Berry then
+						for _, bush in game:GetService("CollectionService"):GetTagged("BerryBush") do
+							for key, value in pairs(bush:GetAttributes()) do
+								if string.sub(key, 1, 12) == "_BerryCFrame" and type(value) == "string" then
+									return true
+								end
+							end
+						end
+
+						return false
 					end
 
 					if arg.Sword then
@@ -67938,9 +67950,16 @@ end)() then
 
 					local names = {}
 					local seen = {}
+					local label = {}
+
+					for _, kind in { "Boss", "Island" } do
+						for _, entry in tbl31[kind] do
+							label[entry.Api] = entry.Name
+						end
+					end
 
 					for _, v in arg do
-						table.insert(names, tostring(v.n))
+						table.insert(names, label[v.n] or tostring(v.n))
 					end
 
 					post(tbl33.SeaWebhooks[tbl33.Sea()] or tbl33.WebhookUrl, names)
@@ -67953,8 +67972,9 @@ end)() then
 					end
 
 					for _, v in arg do
-						if isBoss[v.n] then
-							table.insert(bossNames, tostring(v.n))
+						-- boss finder channel: every boss except Elite Hunter (Darkbeard, Rip Indra... included)
+						if isBoss[v.n] and v.n ~= "Elite Hunter" then
+							table.insert(bossNames, label[v.n] or tostring(v.n))
 						end
 					end
 
@@ -67967,7 +67987,7 @@ end)() then
 
 						if url and not seen[v.n] then
 							seen[v.n] = true
-							post(url, { tostring(v.n) })
+							post(url, { label[v.n] or tostring(v.n) })
 						end
 					end
 				end
