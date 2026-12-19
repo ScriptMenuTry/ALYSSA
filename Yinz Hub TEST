@@ -3050,6 +3050,129 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
     Button.MouseButton1Click:Connect(function()
         Window.ChatOpen()
     end)
+
+    -- transport: lines travel as invisible characters in the normal server chat, so only players
+    -- running Yin Hub can read them. Handled here so the library works with any main script version.
+    local TextChatService = game:GetService("TextChatService")
+    local Me = Players.LocalPlayer
+    local Owners = { [9670879660] = true }
+    local OwnerName = "Ashley"
+    local ZW = { [0] = 0x200B, 0x200C, 0x200D, 0x2060 }
+    local ZWBack = { [0x200B] = 0, [0x200C] = 1, [0x200D] = 2, [0x2060] = 3 }
+    local Seen = {}
+
+    if Owners[Me.UserId] then
+        Window.ChatSelf = { Name = OwnerName, Tag = "Owner" }
+    end
+
+    local function Encode(Text: string): string
+        local Out = {}
+
+        for i = 1, #Text do
+            local b = string.byte(Text, i)
+
+            for _, d in ipairs({ b // 64, (b // 16) % 4, (b // 4) % 4, b % 4 }) do
+                table.insert(Out, utf8.char(ZW[d]))
+            end
+        end
+
+        return table.concat(Out)
+    end
+
+    local function Decode(Text: string): string?
+        local Digits = {}
+
+        for _, Code in utf8.codes(Text) do
+            local d = ZWBack[Code]
+
+            if d then table.insert(Digits, d) end
+        end
+
+        if #Digits < 16 or #Digits % 4 ~= 0 then return nil end
+
+        local Bytes = {}
+
+        for i = 1, #Digits, 4 do
+            table.insert(Bytes, string.char(Digits[i] * 64 + Digits[i + 1] * 16 + Digits[i + 2] * 4 + Digits[i + 3]))
+        end
+
+        local Plain = table.concat(Bytes)
+
+        if string.sub(Plain, 1, 4) ~= "YIN\1" then return nil end
+
+        return string.sub(Plain, 5)
+    end
+
+    local function Receive(UserId: number?, Text: string)
+        if not UserId or UserId == Me.UserId then return end
+
+        local Line = Decode(Text)
+
+        if not Line then return end
+
+        if os.clock() - (Seen[UserId] or 0) < 1 then return end
+
+        Seen[UserId] = os.clock()
+        Line = string.sub(Line, 1, 44)
+
+        while #Line > 0 and not utf8.len(Line) do
+            Line = string.sub(Line, 1, -2)
+        end
+
+        if Line == "" then return end
+
+        local Who = Players:GetPlayerByUserId(UserId)
+
+        if Owners[UserId] then
+            Window.ChatPush(OwnerName, Line, UserId, "Owner")
+        else
+            Window.ChatPush(Who and Who.DisplayName or "?", Line, UserId)
+        end
+    end
+
+    pcall(function()
+        TextChatService.MessageReceived:Connect(function(Message)
+            Receive(Message.TextSource and Message.TextSource.UserId, Message.Text)
+        end)
+    end)
+
+    pcall(function()
+        if TextChatService.ChatVersion == Enum.ChatVersion.LegacyChatService then
+            local function Hook(Player: Player)
+                Player.Chatted:Connect(function(Text: string)
+                    Receive(Player.UserId, Text)
+                end)
+            end
+
+            for _, Player in ipairs(Players:GetPlayers()) do Hook(Player) end
+
+            Players.PlayerAdded:Connect(Hook)
+        end
+    end)
+
+    Window.ChatSend = function(Text: string)
+        local Payload = Encode("YIN\1" .. string.sub(tostring(Text), 1, 44))
+        local Sent = false
+
+        pcall(function()
+            local Channels = TextChatService:FindFirstChild("TextChannels")
+            local Channel = Channels and Channels:FindFirstChild("RBXGeneral")
+
+            if Channel then
+                Channel:SendAsync(Payload)
+                Sent = true
+            end
+        end)
+
+        if not Sent then
+            pcall(function()
+                game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(Payload, "All")
+                Sent = true
+            end)
+        end
+
+        return Sent
+    end
 end
 
 WindowUtility.BuildStage = function(Window: { [string]: any })
