@@ -2764,6 +2764,417 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     end)
 end
 
+-- Chat Lives: a button in the top bar that opens a small chat for players running Yin Hub.
+-- The transport lives in the main script: it sets Window.ChatSend(text) and calls Window.ChatPush(name, text).
+WindowUtility.BuildChat = function(Window: { [string]: any })
+    local Fonts = NightZSettings.Fonts
+    local Top = Window.Main:FindFirstChild("Top")
+
+    if not Top then return end
+
+    local Unread = 0
+    local Muted = false
+    local LastSend = 0
+
+    local Button = InstanceUtility.Create("TextButton", {
+        Name = "ChatButton",
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -40, 0, 31),
+        Size = UDim2.fromOffset(42, 42),
+        BackgroundColor3 = Color3.fromRGB(10, 10, 13),
+        AutoButtonColor = false,
+        Text = "",
+        ZIndex = 13,
+    }, Top)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.15, Thickness = 1.5 }, Button)
+
+    local Icon = InstanceUtility.Icon(Button, "message-circle", 22, UDim2.fromOffset(10, 10), NightZSettings.White)
+    Icon.ZIndex = 14
+
+    local Badge = InstanceUtility.Create("TextLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(1, -2, 0, 4),
+        Size = UDim2.fromOffset(18, 18),
+        BackgroundColor3 = Color3.fromRGB(226, 60, 60),
+        FontFace = Fonts.Bold,
+        Text = "0",
+        TextSize = 11,
+        TextColor3 = Color3.new(1, 1, 1),
+        Visible = false,
+        ZIndex = 15,
+    }, Button)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Badge)
+
+    -- make room: the Home / Page / About pill moves left of the chat button
+    for _, Child in ipairs(Top:GetChildren()) do
+        if Child:IsA("Frame") and Child.AnchorPoint == Vector2.new(1, 0) and Child.Position.X.Offset == -40 then
+            Child.Position = UDim2.new(1, -94, 0, 31)
+        end
+    end
+
+    local Panel = InstanceUtility.Create("Frame", {
+        Name = "ChatPanel",
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -40, 0, 86),
+        Size = UDim2.fromOffset(470, 560),
+        BackgroundColor3 = Color3.fromRGB(14, 14, 18),
+        Visible = false,
+        ZIndex = 40,
+    }, Window.Main)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 18) }, Panel)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.2, Thickness = 1.5 }, Panel)
+
+    local Title = InstanceUtility.Text(Panel, "Chat Lives", 22, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 14))
+    Title.ZIndex = 41
+    local Sub = InstanceUtility.Text(Panel, "Only players running Yin Hub see this", 12, Fonts.Medium, Color3.fromRGB(150, 150, 164), UDim2.fromOffset(20, 44))
+    Sub.ZIndex = 41
+
+    local Bell = InstanceUtility.Create("TextButton", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -16, 0, 16),
+        Size = UDim2.fromOffset(88, 30),
+        BackgroundColor3 = Color3.fromRGB(38, 39, 48),
+        AutoButtonColor = false,
+        FontFace = Fonts.Bold,
+        Text = "Alerts On",
+        TextSize = 13,
+        TextColor3 = NightZSettings.White,
+        ZIndex = 41,
+    }, Panel)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Bell)
+
+    local List = InstanceUtility.Create("ScrollingFrame", {
+        Position = UDim2.fromOffset(14, 78),
+        Size = UDim2.new(1, -28, 1, -148),
+        BackgroundColor3 = Color3.fromRGB(8, 8, 11),
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        CanvasSize = UDim2.new(),
+        ZIndex = 41,
+    }, Panel)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, List)
+    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, List)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, List)
+
+    local Box = InstanceUtility.Create("TextBox", {
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 14, 1, -14),
+        Size = UDim2.new(1, -116, 0, 44),
+        BackgroundColor3 = Color3.fromRGB(12, 12, 16),
+        FontFace = Fonts.Medium,
+        Text = "",
+        PlaceholderText = "Message (max 44 letters)",
+        PlaceholderColor3 = Color3.fromRGB(140, 140, 156),
+        TextColor3 = NightZSettings.White,
+        TextSize = 16,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ClearTextOnFocus = false,
+        ZIndex = 41,
+    }, Panel)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Box)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.2, Thickness = 1 }, Box)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, Box)
+
+    local Send = InstanceUtility.Create("TextButton", {
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -14, 1, -14),
+        Size = UDim2.fromOffset(88, 44),
+        BackgroundColor3 = Color3.fromRGB(226, 226, 232),
+        AutoButtonColor = false,
+        FontFace = Fonts.Bold,
+        Text = "Send",
+        TextSize = 16,
+        TextColor3 = Color3.fromRGB(12, 12, 16),
+        ZIndex = 41,
+    }, Panel)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Send)
+
+    local Order = 0
+
+    local function Escape(Text: string): string
+        return (string.gsub(string.gsub(string.gsub(Text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
+    end
+
+    local function NameColor(Name: string): string
+        local Sum = 0
+
+        for i = 1, #Name do Sum += string.byte(Name, i) end
+
+        local Colors = { "#7fd0ff", "#ffb36b", "#9af0a3", "#f59ad0", "#c8a6ff", "#ffe27a" }
+
+        return Colors[Sum % #Colors + 1]
+    end
+
+    local function AddLine(Name: string, Text: string, Own: boolean?, UserId: number?, Tag: string?)
+        Order += 1
+
+        local Row = InstanceUtility.Create("Frame", {
+            Name = "ChatLine",
+            Size = UDim2.new(1, 0, 0, 44),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            LayoutOrder = Order,
+            ZIndex = 42,
+        }, List)
+
+        local Avatar = InstanceUtility.Create("ImageLabel", {
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromOffset(42, 42),
+            BackgroundColor3 = Color3.fromRGB(30, 30, 38),
+            Image = UserId and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", UserId) or (NightZSettings.Logo or ""),
+            ZIndex = 43,
+        }, Row)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Avatar)
+        InstanceUtility.Create("UIStroke", { Color = Tag and Color3.fromRGB(255, 207, 74) or (Own and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(92, 94, 116)), Transparency = Tag and 0 or 0.3, Thickness = Tag and 2.5 or 1.5 }, Avatar)
+
+        InstanceUtility.Create("TextLabel", {
+            Position = UDim2.fromOffset(52, 0),
+            Size = UDim2.new(1, -52, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            FontFace = Fonts.Medium,
+            RichText = true,
+            Text = string.format("<font color=\"%s\"><b>%s</b></font>%s\n%s", Tag and "#ffcf4a" or (Own and "#ffffff" or NameColor(Name)), Escape(Name), Tag and string.format("  <font color=\"#ffcf4a\"><b>[%s]</b></font>", Escape(Tag)) or "", Escape(Text)),
+            TextSize = 15,
+            TextColor3 = Color3.fromRGB(214, 214, 224),
+            TextWrapped = true,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            ZIndex = 43,
+        }, Row)
+
+        local Lines = {}
+
+        for _, Child in ipairs(List:GetChildren()) do
+            if Child.Name == "ChatLine" then table.insert(Lines, Child) end
+        end
+
+        table.sort(Lines, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+
+        while #Lines > 60 do
+            table.remove(Lines, 1):Destroy()
+        end
+
+        task.defer(function()
+            List.CanvasPosition = Vector2.new(0, 1e6)
+        end)
+    end
+
+    local function SetUnread(Count: number)
+        Unread = Count
+        Badge.Visible = Count > 0
+        Badge.Text = Count > 9 and "9+" or tostring(Count)
+    end
+
+    AddLine("Yin Hub", "Chat Lives is on. Only players running Yin Hub in this server can read it.", false)
+
+    Window.ChatOpen = function(Open: boolean?)
+        if Open == nil then Open = not Panel.Visible end
+
+        Panel.Visible = Open
+
+        if Open then SetUnread(0) end
+    end
+
+    Window.ChatPush = function(Name: string, Text: string, UserId: number?, Tag: string?)
+        AddLine(Name, Text, false, UserId, Tag)
+
+        if Panel.Visible then return end
+
+        SetUnread(Unread + 1)
+
+        if not Muted then
+            Window.Notify({ Title = Tag and (Name .. " [" .. Tag .. "]") or Name, Content = string.sub(Text, 1, 80), Time = 4 })
+        end
+    end
+
+    local function Submit()
+        local Text = string.gsub(Box.Text, "^%s+", "")
+        Text = string.gsub(Text, "%s+$", "")
+
+        if Text == "" then return end
+
+        if os.clock() - LastSend < 2 then
+            AddLine("Yin Hub", "Slow down, wait 2 seconds between messages.", false)
+            return
+        end
+
+        if not Window.ChatSend then
+            AddLine("Yin Hub", "Chat is not ready yet.", false)
+            return
+        end
+
+        LastSend = os.clock()
+        -- chat lines travel as invisible characters and Roblox caps a message at 200 characters
+        Text = string.sub(Text, 1, 44)
+
+        while #Text > 0 and not utf8.len(Text) do
+            Text = string.sub(Text, 1, -2)
+        end
+
+        Box.Text = ""
+
+        local ok, sent = pcall(Window.ChatSend, Text)
+
+        local Self = Window.ChatSelf
+
+        AddLine(Self and Self.Name or "You", Text, true, Players.LocalPlayer.UserId, Self and Self.Tag)
+
+        if not ok or sent == false then
+            AddLine("Yin Hub", "Server chat blocked, nobody received that.", false)
+        end
+    end
+
+    Send.MouseButton1Click:Connect(Submit)
+
+    Box.FocusLost:Connect(function(Enter: boolean)
+        if Enter then Submit() end
+    end)
+
+    Bell.MouseButton1Click:Connect(function()
+        Muted = not Muted
+        Bell.Text = Muted and "Alerts Off" or "Alerts On"
+        Bell.BackgroundColor3 = Muted and Color3.fromRGB(70, 36, 36) or Color3.fromRGB(38, 39, 48)
+    end)
+
+    Button.MouseButton1Click:Connect(function()
+        Window.ChatOpen()
+    end)
+
+    -- transport: lines travel as invisible characters in the normal server chat, so only players
+    -- running Yin Hub can read them. Handled here so the library works with any main script version.
+    local TextChatService = game:GetService("TextChatService")
+    local Me = Players.LocalPlayer
+    local Owners = { [9670879660] = true }
+    local OwnerName = "Ashley"
+    local ZW = { [0] = 0x200B, 0x200C, 0x200D, 0x2060 }
+    local ZWBack = { [0x200B] = 0, [0x200C] = 1, [0x200D] = 2, [0x2060] = 3 }
+    local Seen = {}
+
+    if Owners[Me.UserId] then
+        Window.ChatSelf = { Name = OwnerName, Tag = "Owner" }
+    end
+
+    local function Encode(Text: string): string
+        local Out = {}
+
+        for i = 1, #Text do
+            local b = string.byte(Text, i)
+
+            for _, d in ipairs({ b // 64, (b // 16) % 4, (b // 4) % 4, b % 4 }) do
+                table.insert(Out, utf8.char(ZW[d]))
+            end
+        end
+
+        return table.concat(Out)
+    end
+
+    local function Decode(Text: string): string?
+        local Digits = {}
+
+        for _, Code in utf8.codes(Text) do
+            local d = ZWBack[Code]
+
+            if d then table.insert(Digits, d) end
+        end
+
+        if #Digits < 16 or #Digits % 4 ~= 0 then return nil end
+
+        local Bytes = {}
+
+        for i = 1, #Digits, 4 do
+            table.insert(Bytes, string.char(Digits[i] * 64 + Digits[i + 1] * 16 + Digits[i + 2] * 4 + Digits[i + 3]))
+        end
+
+        local Plain = table.concat(Bytes)
+
+        if string.sub(Plain, 1, 4) ~= "YIN\1" then return nil end
+
+        return string.sub(Plain, 5)
+    end
+
+    local function Receive(UserId: number?, Text: string)
+        if not UserId or UserId == Me.UserId then return end
+
+        local Line = Decode(Text)
+
+        if not Line then return end
+
+        if os.clock() - (Seen[UserId] or 0) < 1 then return end
+
+        Seen[UserId] = os.clock()
+        Line = string.sub(Line, 1, 44)
+
+        while #Line > 0 and not utf8.len(Line) do
+            Line = string.sub(Line, 1, -2)
+        end
+
+        if Line == "" then return end
+
+        local Who = Players:GetPlayerByUserId(UserId)
+
+        if Owners[UserId] then
+            Window.ChatPush(OwnerName, Line, UserId, "Owner")
+        else
+            Window.ChatPush(Who and Who.DisplayName or "?", Line, UserId)
+        end
+    end
+
+    pcall(function()
+        TextChatService.MessageReceived:Connect(function(Message)
+            Receive(Message.TextSource and Message.TextSource.UserId, Message.Text)
+        end)
+    end)
+
+    pcall(function()
+        if TextChatService.ChatVersion == Enum.ChatVersion.LegacyChatService then
+            local function Hook(Player: Player)
+                Player.Chatted:Connect(function(Text: string)
+                    Receive(Player.UserId, Text)
+                end)
+            end
+
+            for _, Player in ipairs(Players:GetPlayers()) do Hook(Player) end
+
+            Players.PlayerAdded:Connect(Hook)
+        end
+    end)
+
+    Window.ChatSend = function(Text: string)
+        local Payload = Encode("YIN\1" .. string.sub(tostring(Text), 1, 44))
+        local Sent = false
+
+        pcall(function()
+            local Channels = TextChatService:FindFirstChild("TextChannels")
+            local Channel = Channels and Channels:FindFirstChild("RBXGeneral")
+
+            if Channel then
+                Channel:SendAsync(Payload)
+                Sent = true
+            end
+        end)
+
+        if not Sent then
+            pcall(function()
+                game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(Payload, "All")
+                Sent = true
+            end)
+        end
+
+        return Sent
+    end
+end
+
 WindowUtility.BuildStage = function(Window: { [string]: any })
     local Main = Window.Main
 
@@ -3166,6 +3577,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     PageUtility.BuildPage(Window)
     PageUtility.BuildAbout(Window, Config)
     WindowUtility.BuildTop(Window, Config)
+    pcall(WindowUtility.BuildChat, Window)
 
     local device = "Weak" -- car removed: skip the device question
     Window.Lite = true
