@@ -3445,8 +3445,11 @@ ThemeUtility.BuildFX = function(Window: { [string]: any })
     for Index = 0, Count - 1 do
         local Color = RingColors[(Index % #RingColors) + 1]
         table.insert(Stripes, ColorSequenceKeypoint.new(Index / Count, Color))
-        table.insert(Stripes, ColorSequenceKeypoint.new(math.min(1, (Index + 0.999) / Count), Color))
+        table.insert(Stripes, ColorSequenceKeypoint.new((Index + 0.999) / Count, Color))
     end
+
+    -- a color sequence has to end exactly at 1
+    table.insert(Stripes, ColorSequenceKeypoint.new(1, RingColors[((Count - 1) % #RingColors) + 1]))
 
     local RingGradient = InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Stripes) }, Ring:FindFirstChildOfClass("UIStroke"))
 
@@ -3666,7 +3669,8 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     PageUtility.BuildPage(Window)
     PageUtility.BuildAbout(Window, Config)
     WindowUtility.BuildTop(Window, Config)
-    ThemeUtility.Init(Window)
+    local ThemeOk, ThemeError = pcall(ThemeUtility.Init, Window)
+    if not ThemeOk then warn("[Yin Hub] theme setup failed: " .. tostring(ThemeError)) end
 
     local device = "Weak" -- car removed: skip the device question
     Window.Lite = true
