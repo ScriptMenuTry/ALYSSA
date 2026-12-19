@@ -3146,7 +3146,22 @@ ThemeUtility.Christmas = function(Object: Instance, Prop: string, Color: Color3)
 
     if Prop == "BackgroundColor3" then
         -- white base colors under a gradient are tinted by the gradient instead
-        if Object:FindFirstChildOfClass("UIGradient") then return Color end
+        local Gradient = Object:FindFirstChildOfClass("UIGradient")
+
+        if Gradient then
+            -- the gradient carries the colors, so the base must be white or it darkens them to black
+            local Source = ThemeUtility.Orig[Gradient] and ThemeUtility.Orig[Gradient].Color or Gradient.Color
+            local Neutral = true
+
+            for _, Point in ipairs(Source.Keypoints) do
+                local Value = Point.Value
+                if Value.R < 0.97 or Value.G < 0.97 or Value.B < 0.97 then Neutral = false end
+            end
+
+            if not Neutral then return Color3.new(1, 1, 1) end
+
+            return Color
+        end
 
         return ThemeUtility.Palette(Color)
     end
@@ -3333,8 +3348,8 @@ ThemeUtility.BuildFX = function(Window: { [string]: any })
     -- snow along the bottom edge
     for Index = 0, 6 do
         local Pile = InstanceUtility.Create("Frame", {
-            Position = UDim2.fromOffset(Index * 150 - 30, 646),
-            Size = UDim2.fromOffset(200, 40),
+            Position = UDim2.fromOffset(Index * 150 - 30, 638 + (Index % 3) * 5),
+            Size = UDim2.fromOffset(190 + (Index % 2) * 30, 46),
             BackgroundColor3 = Color3.fromRGB(246, 250, 255),
             BackgroundTransparency = 0.04,
             BorderSizePixel = 0,
@@ -3408,6 +3423,32 @@ ThemeUtility.BuildFX = function(Window: { [string]: any })
         table.insert(Sparks, { Spark = Spark, Phase = Random:NextNumber(0, 6), Rate = Random:NextNumber(1.2, 3) })
     end
 
+    -- candy-cane line that runs around the window edge
+    local Ring = InstanceUtility.Create("Frame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+    }, Front)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Ring)
+
+    InstanceUtility.Create("UIStroke", {
+        Color = Color3.new(1, 1, 1),
+        Thickness = 3,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    }, Ring)
+
+    local RingColors = { Color3.fromRGB(230, 40, 56), Color3.fromRGB(255, 252, 248), Color3.fromRGB(30, 160, 90), Color3.fromRGB(255, 205, 90) }
+    local Stripes = {}
+    local Count = #RingColors * 3
+
+    for Index = 0, Count - 1 do
+        local Color = RingColors[(Index % #RingColors) + 1]
+        table.insert(Stripes, ColorSequenceKeypoint.new(Index / Count, Color))
+        table.insert(Stripes, ColorSequenceKeypoint.new(math.min(1, (Index + 0.999) / Count), Color))
+    end
+
+    local RingGradient = InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Stripes) }, Ring:FindFirstChildOfClass("UIStroke"))
+
     Window.FX = { Back = Back, Front = Front, Bg = Bg }
 
     table.insert(Window.Connections, RunService.RenderStepped:Connect(function(dt: number)
@@ -3429,6 +3470,8 @@ ThemeUtility.BuildFX = function(Window: { [string]: any })
             local Pos = Item.Dot.Position
             Item.Dot.Position = UDim2.fromOffset(Pos.X.Offset + math.sin(Time * 0.3 + Item.Phase) * dt * 14, (Pos.Y.Offset - Item.Speed * dt + 140) % 800 - 140)
         end
+
+        RingGradient.Rotation = (Time * 70) % 360
 
         for _, Item in ipairs(Sparks) do
             local Glow = (math.sin(Time * Item.Rate + Item.Phase) + 1) / 2
