@@ -6037,6 +6037,23 @@ end)() then
 					tbl24.Active = 0
 					tbl24.Ignore = { ["8349216001"] = true, ["8349203203"] = true }
 
+					-- continuous dodge height: rise at once, come back down smoothly instead of snapping
+					tbl24.Smooth = function(target)
+						local now = os.clock()
+						local dt = math.min(now - (tbl24.HeightAt or now), 0.2)
+						tbl24.HeightAt = now
+						local current = tbl24.Height or target
+
+						if target >= current then
+							current = target
+						else
+							current = math.max(target, current - dt * 90)
+						end
+
+						tbl24.Height = current
+						return current
+					end
+
 					tbl24.Lift = function()
 						local mobDodgeUntil = tbl24.MobDodgeUntil
 						local n2
@@ -6174,10 +6191,10 @@ end)() then
 									n2 = tbl24.Offset(arg) + tbl24.Lift()
 								end
 
-								return fn30(arg, { Height = n2, SmoothTime = 0 })
+								return fn30(arg, { Height = tbl24.Smooth(n2), SmoothTime = 0 })
 							end
 
-							return fn30(arg, { Height = tbl24.Offset(arg) + tbl24.Lift(), SmoothTime = 0 })
+							return fn30(arg, { Height = tbl24.Smooth(tbl24.Offset(arg) + tbl24.Lift()), SmoothTime = 0 })
 						end
 					end
 
@@ -12786,6 +12803,18 @@ end)() then
 							return 0.2
 						end
 
+						-- weapons used on sea beasts: the dropdown plus the independent Dragonstorm M1 toggle
+						tbl.BeastList = function()
+							local list = {}
+							for _, v in ipairs(tbl.BeastAttack or { "Skill" }) do
+								table.insert(list, v)
+							end
+							if tbl.DragonM1 and not table.find(list, "Dragonstorm") then
+								table.insert(list, "Dragonstorm")
+							end
+							return list
+						end
+
 						tbl.UseDragonstorm = function(arg)
 							if v15 then
 								return false
@@ -12794,7 +12823,7 @@ end)() then
 							if arg == "Mob" then
 								return false
 							end
-							return table.find(tbl.BeastAttack or {}, "Dragonstorm") ~= nil
+							return table.find(tbl.BeastList(), "Dragonstorm") ~= nil
 						end
 
 						tbl.SpawnCycle = { Index = 1, At = 0 }
@@ -31353,6 +31382,7 @@ end)() then
 								["Auto Choose Gear"] = "Race/V4/Gear & Train",
 								["Auto Train Race"] = "Race/V4/Gear & Train",
 								["Auto Volcanic Magnet"] = "Prehistoric//Island",
+								["Auto Blaze Ember"] = "Prehistoric//Island",
 								["Auto Prehistoric"] = "Prehistoric//Island",
 							},
 							Real = {},
@@ -31922,8 +31952,10 @@ end)() then
 						["Instant kill raid mobs from island 3"] = "Giết ngay quái raid từ đảo 3",
 						["Unlock awakened skills"] = "Mở khóa skill thức tỉnh",
 						["Stop Raid At Fragments"] = "Dừng Raid Khi Đủ Fragments",
+						["Auto Stop Raid When Fragments Reach Cap"] = "Tự Dừng Raid Khi Fragments Đạt Mức",
 						["Turns Auto Raid off at the cap below"] = "Tắt Auto Raid khi chạm mức bên dưới",
 						["Fragment Cap"] = "Mức Fragment",
+						["Fragment Cap (1k - 1M+)"] = "Mức Fragment (1k - 1M+)",
 						DUNGEON = "HẦM NGỤC",
 						["Simulation Hub dungeons"] = "Hầm ngục Simulation Hub",
 						["Dungeon Difficulty"] = "Độ Khó Hầm Ngục",
@@ -38537,7 +38569,7 @@ end)() then
 					end
 
 					local v, v16, v17, v18 = shipStand(arg, arg3)
-					local beastAttack = tbl.BeastAttack or { "Skill" }
+					local beastAttack = tbl.BeastList()
 					tbl.LeaveSeat(arg2)
 					fn36(v16)
 					local v19, v20
@@ -44346,6 +44378,10 @@ end)() then
 										arg.Fails = 0
 										tbl24.Start(arg)
 									else
+										if tbl20.AutoBuyChip == false then
+											return "No chip, Auto Raid Also Buys Chip is off"
+										end
+
 										fails = arg.Fails
 
 										if fails then
@@ -44387,6 +44423,10 @@ end)() then
 								arg.Fails = 0
 								tbl24.Start(arg)
 							else
+								if tbl20.AutoBuyChip == false then
+									return "No chip, Auto Raid Also Buys Chip is off"
+								end
+
 								fails = arg.Fails
 
 								if fails then
@@ -44970,6 +45010,35 @@ end)() then
 					Desc = "Buy chip, start and clear",
 					Run = tbl24.Run,
 					Lock = tbl24.Lock,
+				})
+
+				nightZHub.Add(v, "Toggle", {
+					Name = "Auto Raid Also Buys Chip",
+					Vietnamese = "Auto Raid Tự Mua Chip",
+					Desc = "Off: Auto Raid only starts with a chip you already own",
+					Flag = "ZRaidAlsoBuysChip",
+					Default = true,
+					Callback = hunt.Set(tbl20, "AutoBuyChip"),
+				})
+
+				tbl22.Toggle(v, {
+					Job = "RaidBuyChip",
+					Name = "Auto Buy Raid Chip",
+					Vietnamese = "Tự Động Mua Chip Raid",
+					Desc = "Buys the selected chip whenever you have none, separate from Auto Raid",
+					Run = function(arg)
+						if tbl24.InRaid() then
+							return "In raid"
+						end
+
+						if nightZHub.FindTool("Special Microchip") then
+							return "Chip ready"
+						end
+
+						arg.Log("Buy Chip " .. tbl20.Chip)
+						nightZHub.Invoke("RaidsNpc", "Select", tbl20.Chip)
+						nightZHub.Wait(arg, 3)
+					end,
 				})
 
 				nightZHub.Add(v, "Toggle", {
@@ -47613,7 +47682,7 @@ end)() then
 						In = "Islands",
 						Name = "Auto Volcanic Magnet",
 						Vietnamese = "Tự Động Volcanic Magnet",
-						Desc = "Scrap Metal, Blaze Ember, craft",
+						Desc = "Collects Scrap Metal drops and Blaze Ember from the ground, then crafts",
 						Sea = "Sea3",
 						Run = tbl27.Magnet,
 						Ready = function()
@@ -47623,6 +47692,21 @@ end)() then
 								end
 							end
 
+							return 50
+						end,
+					}
+
+					local tbl50 = {
+						In = "Islands",
+						Name = "Auto Blaze Ember",
+						Vietnamese = "Tự Động Blaze Ember",
+						Desc = "Picks up Blaze Ember drops, takes the Dragon Hunter quest and burns the trees for more",
+						Sea = "Sea3",
+						Run = function(arg)
+							arg.Log("Blaze Ember " .. nightZHub.CountMaterial("Blaze Ember"))
+							return tbl27.BlazeEmber(arg)
+						end,
+						Ready = function()
 							return 50
 						end,
 					}
@@ -47695,6 +47779,7 @@ end)() then
 					autos[18] = tbl47
 					autos[19] = tbl48
 					autos[20] = tbl49
+					autos[21] = tbl50
 					tbl29.Autos = autos
 				end
 
@@ -52037,6 +52122,93 @@ end)() then
 					Callback = nightZHub.Set(tbl8, "DodgeMobs"),
 				})
 
+				-- Gun Aura: shoots every living mob in range with the gun you are holding
+				do
+					local aura = { Token = 0, Range = 150 }
+
+					nightZHub.Add(v24, "Toggle", {
+						Name = "Gun Aura",
+						Vietnamese = "Aura Súng",
+						Desc = "Holds your gun and shoots every mob within 150 studs",
+						Flag = "ZFGunAura",
+						Default = false,
+						Callback = function(on)
+							aura.Token = aura.Token + 1
+							local token = aura.Token
+
+							if not on then
+								return
+							end
+
+							task.spawn(function()
+								while aura.Token == token do
+									local wait = 0.2
+									local player = game:GetService("Players").LocalPlayer
+									local character = player.Character
+									local hum = character and character:FindFirstChildOfClass("Humanoid")
+									local root = character and character:FindFirstChild("HumanoidRootPart")
+
+									if hum and root and hum.Health > 0 then
+										local gun = character:FindFirstChildOfClass("Tool")
+
+										if not gun or gun.ToolTip ~= "Gun" then
+											local owned = nil
+											for _, container in ipairs({ character, player:FindFirstChildOfClass("Backpack") }) do
+												for _, tool in ipairs(container and container:GetChildren() or {}) do
+													if tool:IsA("Tool") and tool.ToolTip == "Gun" then
+														owned = tool
+														break
+													end
+												end
+												if owned then
+													break
+												end
+											end
+
+											if owned then
+												pcall(hum.EquipTool, hum, owned)
+												gun = owned
+												task.wait(0.2)
+											else
+												gun = nil
+											end
+										end
+
+										local enemies = workspace:FindFirstChild("Enemies")
+
+										if gun and gun.Parent == character and enemies then
+											local shots = 0
+
+											for _, mob in ipairs(enemies:GetChildren()) do
+												local mobHum = mob:FindFirstChildOfClass("Humanoid")
+												local mobRoot = mob:FindFirstChild("HumanoidRootPart")
+
+												if mobHum and mobRoot and mobHum.Health > 0 and (mobRoot.Position - root.Position).Magnitude <= aura.Range then
+													local ok, cooldown = pcall(tbl.FireGun, gun, mobRoot)
+
+													if ok and type(cooldown) == "number" then
+														wait = math.max(wait, cooldown)
+													end
+
+													shots += 1
+
+													if shots >= 6 then
+														break
+													end
+
+													task.wait(0.05)
+												end
+											end
+										end
+									end
+
+									task.wait(wait)
+								end
+							end)
+						end,
+					})
+				end
+
 				nightZHub.Add(v24, "Slider", {
 					Name = "Attack Delay",
 					Vietnamese = "Độ Trễ Đánh",
@@ -52070,6 +52242,78 @@ end)() then
 					Default = { "Skill" },
 					Callback = nightZHub.Set(tbl, "BeastAttack"),
 				})
+
+				nightZHub.Add(v15:AddSection({ Name = "Dragonstorm Gun", Desc = "Sea beasts", Icon = "crosshair" }), "Toggle", {
+					Name = "Dragonstorm Gun M1 - Sea Beasts",
+					Vietnamese = "Súng Dragonstorm M1 - Quái Biển",
+					Desc = "Shoots sea beasts with the Dragonstorm gun (M1), independent of the weapon list",
+					Flag = "ZFDragonM1",
+					Default = false,
+					Callback = nightZHub.Set(tbl, "DragonM1"),
+				})
+
+				-- Sea Event notifications: one toast per new sea beast, shark or enemy ship
+				do
+					local seaNotify = { On = false, Seen = setmetatable({}, { __mode = "k" }) }
+					local watchNames = { "Terrorshark", "Piranha", "Shark", "Haunted", "Leviathan", "Ghost" }
+
+					local function announce(inst, label)
+						if seaNotify.Seen[inst] then
+							return
+						end
+						seaNotify.Seen[inst] = true
+
+						local character = game:GetService("Players").LocalPlayer.Character
+						local root = character and character:FindFirstChild("HumanoidRootPart")
+						local part = inst:FindFirstChild("HumanoidRootPart") or inst:FindFirstChildWhichIsA("BasePart", true)
+						local text = label
+
+						if root and part then
+							text = text .. " " .. math.floor((part.Position - root.Position).Magnitude) .. " studs away"
+						end
+
+						nightZHub.Notify("Sea Event", text)
+					end
+
+					nightZHub.Add(v15:AddSection({ Name = "Sea Events", Desc = "Alerts", Icon = "eye" }), "Toggle", {
+						Name = "Sea Event Notifications",
+						Vietnamese = "Thông Báo Sự Kiện Biển",
+						Desc = "Toast when a sea beast, shark, Terrorshark or enemy ship shows up",
+						Flag = "ZFSeaNotify",
+						Default = false,
+						Callback = function(on)
+							seaNotify.On = on == true
+						end,
+					})
+
+					nightZHub.Every(4, function()
+						if not seaNotify.On then
+							return
+						end
+
+						local beasts = workspace:FindFirstChild("SeaBeasts")
+						for _, v in ipairs(beasts and beasts:GetChildren() or {}) do
+							announce(v, "Sea Beast: " .. v.Name)
+						end
+
+						local enemies = workspace:FindFirstChild("Enemies")
+						for _, v in ipairs(enemies and enemies:GetChildren() or {}) do
+							for _, name in ipairs(watchNames) do
+								if string.find(v.Name, name, 1, true) then
+									announce(v, v.Name)
+									break
+								end
+							end
+						end
+
+						local boats = workspace:FindFirstChild("Boats")
+						for _, v in ipairs(boats and boats:GetChildren() or {}) do
+							if not v:FindFirstChild("Owner") then
+								announce(v, "Enemy Ship: " .. v.Name)
+							end
+						end
+					end)
+				end
 
 				local v25 = v15:AddSection({ Name = "Movement", Desc = "Travel speed", Icon = "globe" })
 
@@ -53023,6 +53267,7 @@ end)() then
 						Hop = false,
 						Bosses = hunt.Data.Elites,
 						Quest = true,
+						Route = "Elite",
 					},
 				}
 
@@ -56677,6 +56922,78 @@ end)() then
 					v15("Bring Fruit", str3)
 				end)
 
+				tbl22.Button(tbl21.Ui.Dealer, "Unstore Fruits Below 1M", "Takes stored fruits worth under 1M Beli out of storage", function()
+					task.spawn(function()
+						-- built-in Beli prices, used when the item metadata has no price field
+						local known = {
+							Rocket = 5000, Spin = 7500, Blade = 30000, Spring = 60000, Bomb = 80000, Smoke = 100000,
+							Spike = 180000, Flame = 250000, Ice = 350000, Sand = 420000, Dark = 500000, Eagle = 550000,
+							Diamond = 600000, Light = 650000, Rubber = 750000, Ghost = 940000, Magma = 960000,
+							Quake = 1000000, Buddha = 1200000, Love = 1300000, Creation = 1400000, Spider = 1500000,
+							Sound = 1700000, Phoenix = 1800000, Portal = 1900000, Rumble = 2100000, Pain = 2300000,
+							Blizzard = 2400000, Gravity = 2500000, Mammoth = 2700000, ["T-Rex"] = 2700000,
+							Dough = 2800000, Shadow = 2900000, Venom = 3000000, Control = 3200000, Spirit = 3400000,
+							Dragon = 3500000, Leopard = 5000000, Kitsune = 8000000,
+						}
+
+						local function metaPrice(node, depth, seen)
+							if type(node) ~= "table" or depth > 3 or seen[node] then
+								return nil
+							end
+							seen[node] = true
+							for key, value in pairs(node) do
+								if type(key) == "string" and type(value) == "number" then
+									local lower = string.lower(key)
+									if string.find(lower, "price", 1, true) or string.find(lower, "cost", 1, true) then
+										return value
+									end
+								end
+							end
+							for _, value in pairs(node) do
+								local found = metaPrice(value, depth + 1, seen)
+								if found then
+									return found
+								end
+							end
+							return nil
+						end
+
+						local ok, err = pcall(function()
+							local replication = fn3(ReplicatedStorage.ItemReplicationService)
+							local config = fn3(ReplicatedStorage.ItemConfig)
+							local loaded, skipped = 0, 0
+
+							for _, item in pairs(replication:GetItems(replication.KEYS.IS_OWNED)) do
+								local okInfo, info = pcall(function()
+									return config.match(item.ItemId):unwrap()
+								end)
+
+								if okInfo and info and info.Index and info.Display and info.Display.Category == "Blox Fruit" then
+									local key = info.Index.StorageKey
+									local base = string.match(key, "^(.-)%-") or key
+									local price = metaPrice(info, 0, {}) or known[base]
+
+									if type(price) == "number" and price < 1000000 then
+										nightZHub.Invoke("LoadFruit", key)
+										loaded += 1
+										task.wait(1)
+									else
+										skipped += 1
+									end
+								end
+							end
+
+							nightZHub.Inventory.At = 0
+							nightZHub.Notify("Unstore Fruits", "Unstored " .. loaded .. ", kept " .. skipped .. " (1M or unknown price)")
+						end)
+
+						if not ok then
+							nightZHub.Notify("Unstore Fruits", "Failed, see console")
+							warn("[Yin Unstore] " .. tostring(err))
+						end
+					end)
+				end)
+
 				tbl22.Button(tbl21.Ui.Dealer, "Next Fruit Spawn", "Minutes until the next world fruit", function()
 					local n
 
@@ -56690,12 +57007,12 @@ end)() then
 				end)
 
 				shared.Toggle(tbl21.Ui.Raid, {
-					Name = "Stop Raid At Fragments",
+					Name = "Auto Stop Raid When Fragments Reach Cap",
 					Desc = "Turns Auto Raid off at the cap below",
 					Flag = "ZGearStopRaidAtFragments",
 				}, 5, tbl22.CapRaid)
 
-				tbl22.Slider(tbl21.Ui.Raid, "Fragment Cap", "FragLimit", 1000, 100000, 20000, 1000)
+				tbl22.Slider(tbl21.Ui.Raid, "Fragment Cap (1k - 1M+)", "FragLimit", 1000, 1000000, 20000, 1000)
 				tbl22.Pick(tbl21.Ui.Dungeon, "Dungeon Difficulty", { "Normal", "Hard", "Challenge" }, "Normal", "Difficulty")
 				tbl22.Pick(tbl21.Ui.Dungeon, "Card Priority", tbl21.Cards, {}, "Cards", true)
 
@@ -57686,19 +58003,68 @@ end)() then
 			end
 
 			nightZHub.Esp.Kind("ESP Boat", Color3.new(0.35294118523597717, 0.86274510622024536, 1), function(arg)
-				local v, v15, v16 = ipairs(workspace.Boats:GetChildren())
+				for _, boat in ipairs(workspace.Boats:GetChildren()) do
+					local seat = boat:FindFirstChildWhichIsA("VehicleSeat", true) or boat:FindFirstChildWhichIsA("BasePart", true)
 
-				for _, v19 in v, v15, v16 do
-					local owner = v19:FindFirstChild("Owner")
+					if seat then
+						local owner = boat:FindFirstChild("Owner")
+						local ownerPlayer = owner and owner.Value
+						local who
 
-					if owner then
-						local v23 = owner
-
-						if v23.Value == Players3.LocalPlayer then
-							local str3 = "My " .. v19.Name
-							nightZHub.Esp.Add(arg, v19:FindFirstChildWhichIsA("VehicleSeat", true), str3)
+						if ownerPlayer == Players3.LocalPlayer then
+							who = "My"
+						elseif typeof(ownerPlayer) == "Instance" then
+							who = ownerPlayer.Name .. "'s"
+						elseif owner and tostring(owner.Value) ~= "" then
+							who = tostring(owner.Value) .. "'s"
 						else
+							who = "Enemy"
 						end
+
+						local text = who .. " " .. boat.Name
+						-- health can live in a value object, an attribute or a Humanoid depending on the boat
+						local hp, maxHp
+						local humanoid = boat:FindFirstChildWhichIsA("Humanoid", true)
+
+						if humanoid then
+							hp, maxHp = humanoid.Health, humanoid.MaxHealth
+						end
+
+						if not hp then
+							for _, name in ipairs({ "Health", "HP", "BoatHealth", "CurrentHealth" }) do
+								local valueObject = boat:FindFirstChild(name, true)
+								if valueObject and valueObject:IsA("ValueBase") and tonumber(valueObject.Value) then
+									hp = tonumber(valueObject.Value)
+									break
+								end
+								local attribute = tonumber(boat:GetAttribute(name))
+								if attribute then
+									hp = attribute
+									break
+								end
+							end
+						end
+
+						if not maxHp then
+							for _, name in ipairs({ "MaxHealth", "MaxHP", "BoatMaxHealth" }) do
+								local valueObject = boat:FindFirstChild(name, true)
+								if valueObject and valueObject:IsA("ValueBase") and tonumber(valueObject.Value) then
+									maxHp = tonumber(valueObject.Value)
+									break
+								end
+								local attribute = tonumber(boat:GetAttribute(name))
+								if attribute then
+									maxHp = attribute
+									break
+								end
+							end
+						end
+
+						if hp then
+							text = text .. " | HP " .. math.floor(hp) .. (maxHp and maxHp > 0 and ("/" .. math.floor(maxHp)) or "")
+						end
+
+						nightZHub.Esp.Add(arg, seat, text)
 					end
 				end
 			end)
@@ -58118,7 +58484,9 @@ end)() then
 						local n = (tonumber(arg2) or 0) - 2
 						local n2 = tonumber(arg2) or 0
 
-						return "Ancient One: " .. (({
+						local gearStep = (arg == 2 or arg == 4 or arg == 7) and "Gear purchase, " or ""
+
+						return "Ancient One: " .. gearStep .. (({
 							[0] = "You're ready for the next trial.",
 							"There may be a way to gather energy quicker, but you need to train first.",
 							"I have something you could use to improve your limits. I'll sell it to you for " .. tostring(arg3) .. " Fragments.",
@@ -69349,7 +69717,7 @@ end)() then
 					end,
 					StormIdle = function()
 						if tbl31.SeaFight() then
-							if table.find(tbl.BeastAttack or {}, "Dragonstorm") then
+							if table.find(tbl.BeastList(), "Dragonstorm") then
 								return false
 							end
 							return nightZHub.HasItem("Dragonstorm")
