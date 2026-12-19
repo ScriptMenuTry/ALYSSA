@@ -31174,6 +31174,7 @@ end)() then
 									Icon = "server",
 									Sections = {
 										{ "Server", "Hop, rejoin, job id", "server" },
+										{ "How To Join Server Id", "Find and use a Job Id", "message-circle" },
 										{
 											"Hop Islands / Events",
 											"Hop until the island or moon is up",
@@ -31220,6 +31221,7 @@ end)() then
 							Routes = {
 								["Boss/Hop"] = "Boss//Hop",
 								["Travel/Server"] = "Hop Server//Server",
+								["Travel/How To Join Server Id"] = "Hop Server//How To Join Server Id",
 								["Farm/Fruit/Stock"] = "Fruit//Shop",
 								["Fruit/Dealer"] = "Fruit//Shop",
 								["Player/Server Status"] = "Status//Server Status",
@@ -57734,6 +57736,30 @@ end)() then
 			})
 
 			nightZHub.Button(v18, "Join Job Id", "Vào Job Id", "Retries 5 times if full", tbl21.Spam)
+
+			-- how to join a server from a Job Id posted in the Discord server finder
+			local howTo = pvp.TravelTab:AddSection({ Name = "How To Join Server Id", Desc = "Find and use a Job Id", Icon = "message-circle" })
+			local howInvite = "https://discord.gg/rkraCFBn4G"
+
+			nightZHub.Button(howTo, "1. Join our Discord", "1. Vào Discord", "Tap to copy the invite: " .. howInvite, function()
+				pcall(function()
+					(setclipboard or toclipboard)(howInvite)
+				end)
+
+				nightZHub.Notify("Discord", "Invite copied: " .. howInvite)
+			end)
+
+			nightZHub.Button(howTo, "2. Open a finder channel", "2. Mở kênh tìm server", "Boss, island, fruit, berry, moon, sword", function()
+				nightZHub.Notify("Server Id", "In Discord open the finder channel you want (Boss, Mirage, Fruit...)")
+			end)
+
+			nightZHub.Button(howTo, "3. Copy the Job Id", "3. Chép Job Id", "Copy the Job Id from the post (Mobile Copy on phone)", function()
+				nightZHub.Notify("Server Id", "Copy the Job Id from the post")
+			end)
+
+			nightZHub.Button(howTo, "4. Paste and join", "4. Dán và vào", "Paste it in the Job Id box above, then press Join Job Id", function()
+				nightZHub.Notify("Server Id", "Paste it in the Job Id box, then press Join Job Id")
+			end)
 			nightZHub.Every(5, tbl20.Refresh)
 
 			nightZHub.Every(0.5, tbl23.Watch, function()
@@ -67328,13 +67354,46 @@ end)() then
 							tbl32.SwordAt = os.clock()
 							local v19 = tbl32
 							local swordUp
+							local dealer = nightZHub.Invoke("LegendarySwordDealer", "1")
 
-							if nightZHub.Invoke("LegendarySwordDealer", "1") then
+							if dealer then
 								swordUp = true
 							else
 								swordUp = false
 							end
 
+							-- which sword is for sale (Shisui / Saddi / Wando), read from whatever the dealer returns
+							local found = {}
+							local wanted = { "Shisui", "Saddi", "Wando" }
+
+							local function look(value, depth)
+								if depth > 3 then return end
+
+								if type(value) == "string" then
+									for _, name in wanted do
+										if string.find(string.lower(value), string.lower(name), 1, true) then
+											found[name] = true
+										end
+									end
+								elseif type(value) == "table" then
+									for k, v in value do
+										look(k, depth + 1)
+										look(v, depth + 1)
+									end
+								end
+							end
+
+							look(dealer, 0)
+
+							local list = {}
+
+							for _, name in wanted do
+								if found[name] then
+									table.insert(list, name)
+								end
+							end
+
+							tbl32.SwordName = #list > 0 and table.concat(list, ", ") or nil
 							v19.SwordUp = swordUp
 						end
 
@@ -67415,6 +67474,26 @@ end)() then
 					end
 
 					return false
+				end
+
+				tbl32.BerryNames = function()
+					local names = {}
+					local seen = {}
+
+					for _, bush in game:GetService("CollectionService"):GetTagged("BerryBush") do
+						for key, value in pairs(bush:GetAttributes()) do
+							if string.sub(key, 1, 12) == "_BerryCFrame" and type(value) == "string" and not seen[value] then
+								seen[value] = true
+								table.insert(names, value)
+							end
+						end
+					end
+
+					table.sort(names)
+
+					local text = string.sub(string.gsub(table.concat(names, ", "), "[^%w ',&%.%-]", ""), 1, 60)
+
+					return text ~= "" and text or "Alive"
 				end
 
 				tbl32.FruitNames = function()
@@ -67859,6 +67938,16 @@ end)() then
 									v26 = tbl36
 
 									s = tbl32.FruitNames()
+								elseif v24.Berry then
+									v25 = insert
+									v26 = tbl36
+
+									s = tbl32.BerryNames()
+								elseif v24.Sword then
+									v25 = insert
+									v26 = tbl36
+
+									s = tbl32.SwordName or "Alive"
 								else
 									v25 = insert
 									v26 = tbl36
@@ -67958,8 +68047,18 @@ end)() then
 						end
 					end
 
+					local detailOf = function(v)
+						local text = label[v.n] or tostring(v.n)
+
+						if (v.n == "Fruit" or v.n == "Berry" or v.n == "Legendary Sword") and v.s and v.s ~= "Alive" then
+							text = text .. ": " .. v.s
+						end
+
+						return text
+					end
+
 					for _, v in arg do
-						table.insert(names, label[v.n] or tostring(v.n))
+						table.insert(names, detailOf(v))
 					end
 
 					post(tbl33.SeaWebhooks[tbl33.Sea()] or tbl33.WebhookUrl, names)
@@ -67987,7 +68086,7 @@ end)() then
 
 						if url and not seen[v.n] then
 							seen[v.n] = true
-							post(url, { label[v.n] or tostring(v.n) })
+							post(url, { detailOf(v) })
 						end
 					end
 				end
