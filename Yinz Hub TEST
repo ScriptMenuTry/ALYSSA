@@ -2819,7 +2819,7 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
         Name = "ChatPanel",
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -40, 0, 86),
-        Size = UDim2.fromOffset(340, 400),
+        Size = UDim2.fromOffset(470, 560),
         BackgroundColor3 = Color3.fromRGB(14, 14, 18),
         Visible = false,
         ZIndex = 40,
@@ -2828,20 +2828,20 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 18) }, Panel)
     InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.2, Thickness = 1.5 }, Panel)
 
-    local Title = InstanceUtility.Text(Panel, "Chat Lives", 16, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(18, 12))
+    local Title = InstanceUtility.Text(Panel, "Chat Lives", 22, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 14))
     Title.ZIndex = 41
-    local Sub = InstanceUtility.Text(Panel, "Only players running Yin Hub see this", 11, Fonts.Medium, Color3.fromRGB(150, 150, 164), UDim2.fromOffset(18, 34))
+    local Sub = InstanceUtility.Text(Panel, "Only players running Yin Hub see this", 12, Fonts.Medium, Color3.fromRGB(150, 150, 164), UDim2.fromOffset(20, 44))
     Sub.ZIndex = 41
 
     local Bell = InstanceUtility.Create("TextButton", {
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -14, 0, 12),
-        Size = UDim2.fromOffset(74, 26),
+        Position = UDim2.new(1, -16, 0, 16),
+        Size = UDim2.fromOffset(88, 30),
         BackgroundColor3 = Color3.fromRGB(38, 39, 48),
         AutoButtonColor = false,
         FontFace = Fonts.Bold,
         Text = "Alerts On",
-        TextSize = 12,
+        TextSize = 13,
         TextColor3 = NightZSettings.White,
         ZIndex = 41,
     }, Panel)
@@ -2849,8 +2849,8 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Bell)
 
     local List = InstanceUtility.Create("ScrollingFrame", {
-        Position = UDim2.fromOffset(12, 62),
-        Size = UDim2.new(1, -24, 1, -126),
+        Position = UDim2.fromOffset(14, 78),
+        Size = UDim2.new(1, -28, 1, -148),
         BackgroundColor3 = Color3.fromRGB(8, 8, 11),
         BorderSizePixel = 0,
         ScrollBarThickness = 3,
@@ -2860,20 +2860,20 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
     }, Panel)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, List)
-    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, List)
+    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, List)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, List)
 
     local Box = InstanceUtility.Create("TextBox", {
         AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, 12, 1, -12),
-        Size = UDim2.new(1, -104, 0, 38),
+        Position = UDim2.new(0, 14, 1, -14),
+        Size = UDim2.new(1, -116, 0, 44),
         BackgroundColor3 = Color3.fromRGB(12, 12, 16),
         FontFace = Fonts.Medium,
         Text = "",
         PlaceholderText = "Message (max 44 letters)",
         PlaceholderColor3 = Color3.fromRGB(140, 140, 156),
         TextColor3 = NightZSettings.White,
-        TextSize = 14,
+        TextSize = 16,
         TextXAlignment = Enum.TextXAlignment.Left,
         ClearTextOnFocus = false,
         ZIndex = 41,
@@ -2885,13 +2885,13 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
 
     local Send = InstanceUtility.Create("TextButton", {
         AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, -12, 1, -12),
-        Size = UDim2.fromOffset(80, 38),
+        Position = UDim2.new(1, -14, 1, -14),
+        Size = UDim2.fromOffset(88, 44),
         BackgroundColor3 = Color3.fromRGB(226, 226, 232),
         AutoButtonColor = false,
         FontFace = Fonts.Bold,
         Text = "Send",
-        TextSize = 14,
+        TextSize = 16,
         TextColor3 = Color3.fromRGB(12, 12, 16),
         ZIndex = 41,
     }, Panel)
@@ -2914,28 +2914,49 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
         return Colors[Sum % #Colors + 1]
     end
 
-    local function AddLine(Name: string, Text: string, Own: boolean?)
+    local function AddLine(Name: string, Text: string, Own: boolean?, UserId: number?, Tag: string?)
         Order += 1
 
-        local Line = InstanceUtility.Create("TextLabel", {
-            Size = UDim2.new(1, 0, 0, 0),
+        local Row = InstanceUtility.Create("Frame", {
+            Name = "ChatLine",
+            Size = UDim2.new(1, 0, 0, 44),
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
-            FontFace = Fonts.Medium,
-            RichText = true,
-            Text = string.format("<font color=\"%s\"><b>%s</b></font>  %s", Own and "#ffffff" or NameColor(Name), Escape(Name), Escape(Text)),
-            TextSize = 13,
-            TextColor3 = Color3.fromRGB(214, 214, 224),
-            TextWrapped = true,
-            TextXAlignment = Enum.TextXAlignment.Left,
             LayoutOrder = Order,
             ZIndex = 42,
         }, List)
 
+        local Avatar = InstanceUtility.Create("ImageLabel", {
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromOffset(42, 42),
+            BackgroundColor3 = Color3.fromRGB(30, 30, 38),
+            Image = UserId and string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", UserId) or (NightZSettings.Logo or ""),
+            ZIndex = 43,
+        }, Row)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Avatar)
+        InstanceUtility.Create("UIStroke", { Color = Tag and Color3.fromRGB(255, 207, 74) or (Own and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(92, 94, 116)), Transparency = Tag and 0 or 0.3, Thickness = Tag and 2.5 or 1.5 }, Avatar)
+
+        InstanceUtility.Create("TextLabel", {
+            Position = UDim2.fromOffset(52, 0),
+            Size = UDim2.new(1, -52, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            FontFace = Fonts.Medium,
+            RichText = true,
+            Text = string.format("<font color=\"%s\"><b>%s</b></font>%s\n%s", Tag and "#ffcf4a" or (Own and "#ffffff" or NameColor(Name)), Escape(Name), Tag and string.format("  <font color=\"#ffcf4a\"><b>[%s]</b></font>", Escape(Tag)) or "", Escape(Text)),
+            TextSize = 15,
+            TextColor3 = Color3.fromRGB(214, 214, 224),
+            TextWrapped = true,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            ZIndex = 43,
+        }, Row)
+
         local Lines = {}
 
         for _, Child in ipairs(List:GetChildren()) do
-            if Child:IsA("TextLabel") then table.insert(Lines, Child) end
+            if Child.Name == "ChatLine" then table.insert(Lines, Child) end
         end
 
         table.sort(Lines, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
@@ -2965,15 +2986,15 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
         if Open then SetUnread(0) end
     end
 
-    Window.ChatPush = function(Name: string, Text: string)
-        AddLine(Name, Text, false)
+    Window.ChatPush = function(Name: string, Text: string, UserId: number?, Tag: string?)
+        AddLine(Name, Text, false, UserId, Tag)
 
         if Panel.Visible then return end
 
         SetUnread(Unread + 1)
 
         if not Muted then
-            Window.Notify({ Title = Name, Content = string.sub(Text, 1, 80), Time = 4 })
+            Window.Notify({ Title = Tag and (Name .. " [" .. Tag .. "]") or Name, Content = string.sub(Text, 1, 80), Time = 4 })
         end
     end
 
@@ -3005,7 +3026,9 @@ WindowUtility.BuildChat = function(Window: { [string]: any })
 
         local ok, sent = pcall(Window.ChatSend, Text)
 
-        AddLine("You", Text, true)
+        local Self = Window.ChatSelf
+
+        AddLine(Self and Self.Name or "You", Text, true, Players.LocalPlayer.UserId, Self and Self.Tag)
 
         if not ok or sent == false then
             AddLine("Yin Hub", "Server chat blocked, nobody received that.", false)
