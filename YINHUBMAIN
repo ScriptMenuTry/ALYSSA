@@ -6546,14 +6546,71 @@ end)() then
 					do
 						local tbl25 = {}
 
+						local buyBusy, buyAt, buyToken = false, 0, 0
+
 						fn50 = function(arg, arg2)
-							local BuyBoat, v, v23 = tbl.Invoke("BuyBoat", arg)
+							-- duplicate protection: one purchase request at a time
+							if buyBusy and os.clock() - buyAt < 10 then
+								return false
+							end
+
+							-- retry cooldown: no repeated purchase requests
+							local cooldown = (tbl25[arg] or 0) > 0 and 4 or 2
+							if os.clock() - buyAt < cooldown then
+								return false
+							end
+
+							buyBusy = true
+							buyAt = os.clock()
+							buyToken = buyToken + 1
+							local token = buyToken
+							local done, BuyBoat, v, v23 = false
+
+							task.spawn(function()
+								local ok, r1, r2, r3 = pcall(tbl.Invoke, "BuyBoat", arg)
+								if ok then
+									BuyBoat, v, v23 = r1, r2, r3
+								end
+								done = true
+							end)
+
+							-- 8 second timeout
+							while not done and os.clock() - buyAt < 8 do
+								task.wait(0.05)
+							end
+
+							if token == buyToken then
+								buyBusy = false
+							end
+
 							local v24 = log
+
+							if not done then
+								v23 = "Timeout 8s"
+								v = nil
+								BuyBoat = false
+							end
+
 							local str4 = ("[Boat] Buy %* At %* -> %*"):format(arg, fn2(arg2), v23)
 							v24(str4)
 
+							-- failure tracking (fn53 falls back to Dinghy after 2 failures)
 							if v ~= 1 then
 								tbl25[arg] = (tbl25[arg] or 0) + 1
+							else
+								tbl25[arg] = nil
+							end
+
+							-- recovery: alive but not seated after a failed buy
+							if v ~= 1 then
+								pcall(function()
+									local character = game:GetService("Players").LocalPlayer.Character
+									local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+									if humanoid and humanoid.Health > 0 and not humanoid.SeatPart then
+										humanoid.Sit = false
+										buyAt = os.clock() - cooldown + 1
+									end
+								end)
 							end
 
 							return BuyBoat, v
@@ -36172,18 +36229,34 @@ end)() then
 							end)
 
 							task.wait(1)
-							return
+							return true
 						end
 					end
 
 					tbl21.Boat = function(arg)
-						for _, v in tbl21.BoatDealers do
+						local count = #tbl21.BoatDealers
+						local start = (arg.BoatIndex or 0) % count
+						local talked = false
+
+						for i = 1, count do
+							local idx = (start + i - 1) % count + 1
+							local v = tbl21.BoatDealers[idx]
 							if nightZHub.MoveTo(arg, v, "Luxury Boat Dealer", 15) then
-								tbl21.TalkDealer()
+								if tbl21.TalkDealer() then
+									talked = true
+									arg.BoatIndex = idx
+									break
+								end
+							end
+							if not nightZHub.IsActive(arg) then
+								return
 							end
 						end
 
-						nightZHub.Wait(arg, 2)
+						if not talked then
+							arg.BoatIndex = start + 1
+						end
+						nightZHub.Wait(arg, 3)
 					end
 
 					tbl21.Raid = function(arg)
