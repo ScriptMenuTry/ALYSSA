@@ -20362,14 +20362,15 @@ end)() then
 											local v40 = fn82
 											local str5 = ("Wait %* At Spawn %*"):format(v28, fn2(v39))
 											v40(str5)
-											fn30(v39 + Vector3.new(0, 30, 0), { Height = 0 })
+											-- waiting for the mob to spawn: fly there fast (fn30 caps the tween at 250)
+											v3(v39 + Vector3.new(0, 30, 0), { Height = 0, Speed = 600 })
 											task.wait(0.5)
 											return
 										elseif position2 then
 											local v39 = fn82
 											local str5 = ("Fly To %* Area %*"):format(v28, fn2(position2))
 											v39(str5)
-											fn30(position2 + Vector3.new(0, 40, 0), { Height = 0 })
+											v3(position2 + Vector3.new(0, 40, 0), { Height = 0, Speed = 600 })
 											task.wait(0.5)
 											return
 										else
