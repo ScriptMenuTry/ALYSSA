@@ -3440,7 +3440,7 @@ ThemeUtility.BuildFX = function(Window: { [string]: any })
 
     local RingColors = { Color3.fromRGB(230, 40, 56), Color3.fromRGB(255, 252, 248), Color3.fromRGB(30, 160, 90), Color3.fromRGB(255, 205, 90) }
     local Stripes = {}
-    local Count = #RingColors * 3
+    local Count = #RingColors * 2 -- a color sequence holds at most 20 keypoints
 
     for Index = 0, Count - 1 do
         local Color = RingColors[(Index % #RingColors) + 1]
