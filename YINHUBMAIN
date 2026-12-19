@@ -27712,7 +27712,7 @@ end)() then
 
 						-- Support reports go to the Yin Hub Discord webhook (problem text + basic info, no log file)
 						local tbl26 = {
-							Url = "https://discord.com/api/webhooks/1582950726412542074/suxnjEXfhn5XsdlyEN5HRLLd_h6adRYJE1iy4AQKKG6-ZfgOnaeHamntlhkIQXnrwcwS",
+							Url = "https://discord.com/api/webhooks/1583766006239862974/shAhVgkUS_B9K7ot_dmAQYz3TAQ80enHYbFb0VR4dh3UHon7mc6T_luWSU7Przz9r1wj",
 							Method = "POST",
 							Headers = { ["Content-Type"] = "application/json" },
 						}
@@ -67883,9 +67883,19 @@ end)() then
 				-- items that also get their own channel (second Legendary entry = Legendary Sword)
 				tbl33.ItemWebhooks = {
 					["Legendary Haki"] = "https://discord.com/api/webhooks/1582148981927059477/3kkhM--OebRzdpBQ8s5gx-n7i_z6MasjPRH3qZd7oowg_1497Qxfi1OdAiuyxqDMjYAW",
-					["Legendary Sword"] = "https://discord.com/api/webhooks/1582149148981862421/1v0j-3hC1CliV6WVp8NE-uFSvWY9wd7Gpdf79lmuVZ4sWoo6in2H5Z1bmBxeJy4IPG4N",
-					["Full Moon"] = "https://discord.com/api/webhooks/1582149292083388563/7BTtpL6ak-6l_CvGBvdjXJWAjD5zkXSeNqsdhpuHtHm5TG-Dn-8ttNkLuuvqE_EQBbxO",
+					["Legendary Sword"] = "https://discord.com/api/webhooks/1583766981427986592/HD6CH4FyQumfCX2UIEHu8vdG20zISCPpxARIfI7oJrTD-b9FvibCWPB1dAbdis-0k2-u",
+					["Full Moon"] = "https://discord.com/api/webhooks/1583766435933454417/uYn0TSWZx1Pca6uTc3VB3Qn3k0WFUBnAhW-YZENr8vnN6acxKVaVF65V7Z8S9ebIfu7r",
+					["Near Full Moon"] = "https://discord.com/api/webhooks/1583766546604359781/ZP2SD6TKfLyMm2TmCPVhXK2KveKnhYzBjQ7mI48qZrA9105JLArcfu7omlhIvK1i9jMf",
+					["Mirage Island"] = "https://discord.com/api/webhooks/1583766147759734894/HrzUpiNCyTNfN7DZX44vw8L6-RWFAAcYvMJqOQagNuhjjm80ai7_6J69YS56NKHPLfpZ",
+					["Prehistoric"] = "https://discord.com/api/webhooks/1583766644071727214/BRza5xzMHPjTgeIrd-gGZI7vGiTZruqa81SJa6jVK4YQyPcvcp2PAJiWtgVFksRQi513",
+					["Kitsune Island"] = "https://discord.com/api/webhooks/1583767094099583076/_UAij-mS3ukPoY8cl8okZVBLJu77z950x7QpKE3RUmKus9b55rmrk4QbnPNpr6gjn4XM",
+					["Elite Hunter"] = "https://discord.com/api/webhooks/1583767207320756355/YIDHH8Lsy7J7c_vgx5-bcwQmjYFUiykV2_TEiQIUwHt00mW-aVcHGppUOa-ueWBB4NIb",
+					["Fruit"] = "https://discord.com/api/webhooks/1583766320120340480/QWVQPGol6Mja35BCR7ShmkSZ3uaESnXX3YLsdZOVdmWCcHVRVibNp_behVVydut5M9A1",
+					["Berry"] = "https://discord.com/api/webhooks/1583766758068592650/1V5gQJu_G-0zy0qtxFyWrLUPTQRaUDO2dE-Lyd5GHfWyUpCX211Xi19gYPdKBTLH7D0O",
 				}
+
+				-- every boss found in a server also goes to the boss finder channel
+				tbl33.BossWebhook = "https://discord.com/api/webhooks/1583766748308570297/hUMYsHFTRZ7WYMxV31a6BdHOWjRirhORUvRSfjU1NnZ_iAQB_mjAiMXfSIoIz18Ny07a"
 
 				tbl33.Webhook = function(arg)
 					if not arg or #arg == 0 then
@@ -67912,7 +67922,7 @@ end)() then
 										description = "# <:172414blackwhitecats:1578598408313376862> Server Found\n" .. table.concat(names, "\n"),
 										color = 16777215,
 										thumbnail = { url = "https://cdn.discordapp.com/emojis/1578598408313376862.png?size=128" },
-										image = { url = "https://cdn.discordapp.com/attachments/1582633669393391699/1582710770964103318/Monochrome_Lilith_Server_Finder_Banner.png?ex=6b23bdc5&is=6b226c45&hm=39a69eabd59b98764e5be79337758bc3bf190af9747c64e6839206c880352fd6&" },
+										image = { url = "https://cdn.discordapp.com/attachments/1583428327715110963/1583767915197374494/271F71EB-4E11-4BA0-8C8C-331D1F9B52B6.png?ex=6b27964f&is=6b2644cf&hm=da86b53cf6ef1f549f72210b6db8aeac23fef2aea89a13a083d72bdebd64b43d&" },
 										fields = {
 											{ name = "Sea", value = tostring(tbl33.Sea()), inline = true },
 											{ name = "Players", value = #Players5:GetPlayers() .. "/" .. Players5.MaxPlayers, inline = true },
@@ -67934,6 +67944,23 @@ end)() then
 					end
 
 					post(tbl33.SeaWebhooks[tbl33.Sea()] or tbl33.WebhookUrl, names)
+
+					local bossNames = {}
+					local isBoss = {}
+
+					for _, b in tbl31.Boss do
+						isBoss[b.Api] = true
+					end
+
+					for _, v in arg do
+						if isBoss[v.n] then
+							table.insert(bossNames, tostring(v.n))
+						end
+					end
+
+					if #bossNames > 0 then
+						post(tbl33.BossWebhook, bossNames)
+					end
 
 					for _, v in arg do
 						local url = tbl33.ItemWebhooks[v.n]
