@@ -3123,17 +3123,25 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         }),
     }, Window.Main)
 
-    local FrameStroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0, Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
+    local FrameStroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0, Thickness = 2.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
 
-    -- lit edge: bright at the top-left, fading to dark at the bottom-right
-    InstanceUtility.Create("UIGradient", {
-        Rotation = 40,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.55),
-            NumberSequenceKeypoint.new(0.5, 0.9),
-            NumberSequenceKeypoint.new(1, 0.96),
+    -- white / black line that glides around the window edge
+    local FrameLine = InstanceUtility.Create("UIGradient", {
+        Rotation = 0,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.22, Color3.fromRGB(12, 12, 14)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.72, Color3.fromRGB(12, 12, 14)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
         }),
     }, FrameStroke)
+
+    table.insert(Window.Connections, RunService.Heartbeat:Connect(function()
+        if Window.Open then
+            FrameLine.Rotation = (os.clock() * 60) % 360
+        end
+    end))
 
     Window.Scale = InstanceUtility.Create("UIScale", { Scale = NightZSettings.Scale }, Window.Main)
     WindowUtility.Fit(Window)
