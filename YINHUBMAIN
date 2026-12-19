@@ -1682,6 +1682,15 @@ end)() then
 						end,
 						SendHits = function(arg, arg2, arg3)
 							tbl.FightAt = os.clock()
+
+							-- cap targets per packet: huge hit lists flood the server and get the client kicked
+							if type(arg3) == "table" and #arg3 > 8 then
+								local capped = {}
+								for i = 1, 8 do
+									capped[i] = arg3[i]
+								end
+								arg3 = capped
+							end
 							local globalModule = arg.globalModule
 							local hitSender
 
@@ -52600,7 +52609,57 @@ end)() then
 				return v16
 			end
 
+			-- skill / lag guard: fast attack spam while a skill plays (or while the client lags) freezes
+			-- the screen and gets the player kicked to the lobby, so pause hits around skills
+			do
+				local guardUis = game:GetService("UserInputService")
+				local skillKeyCodes = {
+					[Enum.KeyCode.Z] = true, [Enum.KeyCode.X] = true, [Enum.KeyCode.C] = true,
+					[Enum.KeyCode.V] = true, [Enum.KeyCode.F] = true,
+				}
+
+				tbl19.SkillAt = 0
+				tbl19.LagUntil = 0
+				tbl19.LastFast = 0
+
+				table.insert(v11.Connections, guardUis.InputBegan:Connect(function(input)
+					if skillKeyCodes[input.KeyCode] then
+						tbl19.SkillAt = os.clock()
+					end
+				end))
+
+				table.insert(v11.Connections, game:GetService("RunService").Heartbeat:Connect(function(dt)
+					if dt > 0.12 then
+						tbl19.LagUntil = os.clock() + 0.6
+					end
+				end))
+
+				tbl19.Guard = function()
+					local now = os.clock()
+					if now < tbl19.LagUntil then
+						return true
+					end
+					if now - tbl19.SkillAt < 0.45 then
+						return true
+					end
+					for key in pairs(skillKeyCodes) do
+						if guardUis:IsKeyDown(key) then
+							return true
+						end
+					end
+					if now - tbl19.LastFast < 0.05 then
+						return true
+					end
+					tbl19.LastFast = now
+					return false
+				end
+			end
+
 			tbl19.Fast = function()
+				if tbl19.Guard() then
+					return
+				end
+
 				local v, v15, v16 = nightZHub.GetBody()
 
 				if v then
@@ -57976,6 +58035,81 @@ end)() then
 				tbl25.Time = v21:AddLabel("Updated -")
 				nightZHub.Button(v21, "Refresh Stock", "Làm Mới Hàng", "Read every shop again", tbl25.Refresh)
 				nightZHub.Every(60, tbl25.Refresh)
+
+				-- Island status: what is spawned in this server right now
+				do
+					local isSec = v19:AddSection({ Name = "Island Status", Desc = "Spawned in this server", Icon = "globe" })
+					local UP, DOWN = "\u{1F7E2}", "\u{274C}"
+					local isList = {
+						{ "Mirage Island", "map", "MysticIsland" },
+						{ "Prehistoric Island", "map", "PrehistoricIsland" },
+						{ "Kitsune Island", "map", "KitsuneIsland" },
+						{ "Frozen Dimension", "loc", "Frozen Dimension", "LeviathanGate" },
+						{ "Haunted Shipwreck", "ship" },
+					}
+					local isRows = {}
+
+					for _, item in ipairs(isList) do
+						isRows[item[1]] = isSec:AddLabel(item[1] .. ": ...")
+					end
+
+					local function isFind(item)
+						local map = workspace:FindFirstChild("Map")
+						local origin = workspace:FindFirstChild("_WorldOrigin")
+						local locations = origin and origin:FindFirstChild("Locations")
+						local found
+
+						if item[2] == "map" then
+							found = (map and map:FindFirstChild(item[3])) or (locations and locations:FindFirstChild(item[1]))
+						elseif item[2] == "loc" then
+							found = (locations and locations:FindFirstChild(item[3])) or (map and map:FindFirstChild(item[4]))
+						else
+							for _, parent in { workspace:FindFirstChild("Enemies"), workspace:FindFirstChild("Boats"), map, locations } do
+								for _, v in ipairs(parent and parent:GetChildren() or {}) do
+									if string.find(v.Name, "Haunted", 1, true) or string.find(v.Name, "Shipwreck", 1, true) then
+										found = v
+										break
+									end
+								end
+								if found then
+									break
+								end
+							end
+						end
+
+						return found
+					end
+
+					local function isDistance(inst)
+						local character = game:GetService("Players").LocalPlayer.Character
+						local root = character and character:FindFirstChild("HumanoidRootPart")
+						if not root or not inst then
+							return nil
+						end
+						local ok, pivot = pcall(function()
+							return inst:GetPivot().Position
+						end)
+						return ok and math.floor((pivot - root.Position).Magnitude) or nil
+					end
+
+					local function isUpdate()
+						for _, item in ipairs(isList) do
+							local ok, text = pcall(function()
+								local inst = isFind(item)
+								if not inst then
+									return DOWN
+								end
+								local dist = isDistance(inst)
+								return dist and (UP .. " " .. dist .. " studs") or UP
+							end)
+							isRows[item[1]].Text = item[1] .. ": " .. (ok and text or "?")
+						end
+					end
+
+					nightZHub.Button(isSec, "Refresh Islands", "Làm Mới Đảo", "Check every island again", isUpdate)
+					nightZHub.Every(3, isUpdate)
+					task.defer(isUpdate)
+				end
 				local tbl27
 
 				tbl27 = {
@@ -73510,6 +73644,11 @@ end)() then
 					local name = player and player.DisplayName or "?"
 
 					local secret = decodeSecret(text)
+
+					-- Chat Lives lines (prefix \1) are handled by the UI library
+					if secret and string.byte(secret, 1) == 1 then
+						return
+					end
 
 					if secret then
 						-- only whitelisted admins can announce
