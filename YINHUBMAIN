@@ -52327,7 +52327,7 @@ end)() then
 					nightZHub.Add(v24, "Toggle", {
 						Name = "Gun Aura",
 						Vietnamese = "Aura Súng",
-						Desc = "Holds your gun and shoots every mob within 150 studs",
+						Desc = "Holds your gun and shoots every mob within the Gun Range slider (default 150 studs)",
 						Flag = "ZFGunAura",
 						Default = false,
 						Callback = function(on)
@@ -52381,7 +52381,7 @@ end)() then
 												local mobHum = mob:FindFirstChildOfClass("Humanoid")
 												local mobRoot = mob:FindFirstChild("HumanoidRootPart")
 
-												if mobHum and mobRoot and mobHum.Health > 0 and (mobRoot.Position - root.Position).Magnitude <= aura.Range then
+												if mobHum and mobRoot and mobHum.Health > 0 and (mobRoot.Position - root.Position).Magnitude <= (tbl.GunRange or aura.Range) then
 													local ok, cooldown = pcall(tbl.FireGun, gun, mobRoot)
 
 													if ok and type(cooldown) == "number" then
@@ -52395,6 +52395,100 @@ end)() then
 													end
 
 													task.wait(0.05)
+												end
+											end
+										end
+									end
+
+									task.wait(wait)
+								end
+							end)
+						end,
+					})
+				end
+
+				-- Range Gun: shoots sea beasts from far away with the Dragonstorm gun (range slider 1 - 1000)
+				do
+					tbl.GunRange = 150
+
+					nightZHub.Add(v24, "Slider", {
+						Name = "Dragonstorm Range (1 - 1000)",
+						Vietnamese = "Tầm Bắn Dragonstorm (1 - 1000)",
+						Desc = "Max distance in studs for Range Gun and Gun Aura",
+						Flag = "ZFGunRange",
+						Min = 1,
+						Max = 1000,
+						Step = 1,
+						Default = 150,
+						Callback = function(value)
+							tbl.GunRange = tonumber(value) or 150
+						end,
+					})
+
+					local rangeGun = { Token = 0 }
+
+					nightZHub.Add(v24, "Toggle", {
+						Name = "Range Gun - Dragonstorm",
+						Vietnamese = "Súng Tầm Xa - Dragonstorm",
+						Desc = "Equips Dragonstorm and shoots sea beasts, sharks and enemies inside the range slider",
+						Flag = "ZFRangeGun",
+						Default = false,
+						Callback = function(on)
+							rangeGun.Token = rangeGun.Token + 1
+							local token = rangeGun.Token
+
+							if not on then
+								return
+							end
+
+							task.spawn(function()
+								while rangeGun.Token == token do
+									local wait = 0.2
+									local player = game:GetService("Players").LocalPlayer
+									local character = player.Character
+									local hum = character and character:FindFirstChildOfClass("Humanoid")
+									local root = character and character:FindFirstChild("HumanoidRootPart")
+
+									if hum and root and hum.Health > 0 then
+										local gun = character:FindFirstChild("Dragonstorm")
+
+										if not gun then
+											local backpack = player:FindFirstChildOfClass("Backpack")
+											local owned = backpack and backpack:FindFirstChild("Dragonstorm")
+
+											if owned then
+												pcall(hum.EquipTool, hum, owned)
+												gun = owned
+												task.wait(0.2)
+											end
+										end
+
+										if gun and gun.Parent == character then
+											local range = tbl.GunRange or 150
+											local best, bestDist
+
+											for _, folderName in ipairs({ "SeaBeasts", "Enemies" }) do
+												local folder = workspace:FindFirstChild(folderName)
+
+												for _, mob in ipairs(folder and folder:GetChildren() or {}) do
+													local mobHum = mob:FindFirstChildOfClass("Humanoid")
+													local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart
+
+													if mobRoot and (not mobHum or mobHum.Health > 0) then
+														local dist = (mobRoot.Position - root.Position).Magnitude
+
+														if dist <= range and (not bestDist or dist < bestDist) then
+															best, bestDist = mobRoot, dist
+														end
+													end
+												end
+											end
+
+											if best then
+												local ok, cooldown = pcall(tbl.FireGun, gun, best)
+
+												if ok and type(cooldown) == "number" then
+													wait = math.max(wait, cooldown)
 												end
 											end
 										end
