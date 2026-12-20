@@ -7164,7 +7164,7 @@ end)() then
 											v27 = boat
 											state = 3
 										else
-											if fn51(v23, v26, v25, 3000, "Spawn Closer Than Sail") then
+											if not tbl27.NoReset and fn51(v23, v26, v25, 3000, "Spawn Closer Than Sail") then
 												return
 											end
 											local boat = tbl27.Boat
@@ -28168,6 +28168,7 @@ end)() then
 						Version = "Z 1.0",
 						About = "Blox Fruits auto farm hub, made by Alya (@SecretisAylaPH). Join our Discord for updates and support.",
 						YouTube = "https://www.youtube.com/@SecretisAylaPH",
+						TikTok = "https://www.tiktok.com/@cunanan.carl067?_r=1&_t=ZS-9CNK22M83Zi",
 						Discord = "discord.gg/rkraCFBn4G",
 						Website = "https://discord.gg/rkraCFBn4G",
 						Language = v10,
@@ -44341,7 +44342,13 @@ end)() then
 
 				tbl24.Run = function(arg)
 					if tbl21.RaidSpots[nightZHub.GetSea()] then
-						if tbl24.InRaid() then
+						local raidNow = tbl24.InRaid()
+
+						if nightZHub.RaidLow then
+							pcall(nightZHub.RaidLow, raidNow)
+						end
+
+						if raidNow then
 							arg.OutSince = nil
 							arg.Was = true
 							tbl24.Clear(arg)
@@ -45166,7 +45173,8 @@ end)() then
 
 					tbl29 = {
 						Dashes = { ["Sanguine Art"] = { "Z" } },
-						CastKeys = function()
+						BadKeys = {},
+						CastKeysRaw = function()
 							local v16 = table.clone(tbl12.pickedSkillKeys)
 							local Melee = fn38("Melee")
 
@@ -45189,6 +45197,26 @@ end)() then
 							end
 
 							return v16
+						end,
+						-- keys that moved the character far away (dash / teleport skills) are dropped from the cast list
+						CastKeys = function()
+							local keys = tbl29.CastKeysRaw()
+							local out = {}
+
+							for weapon, list in pairs(keys) do
+								if type(list) == "table" then
+									out[weapon] = {}
+									for _, key in ipairs(list) do
+										if not tbl29.BadKeys[weapon .. " " .. key] then
+											table.insert(out[weapon], key)
+										end
+									end
+								else
+									out[weapon] = list
+								end
+							end
+
+							return out
 						end,
 						Cast = function(arg, arg2)
 							local v16, v17, v18 = nightZHub.GetBody()
@@ -45233,7 +45261,17 @@ end)() then
 												n = 0.1
 											end
 
+											local before = v20.Position
 											v35(v29, v34, n, arg2, v28)
+											task.wait(0.3)
+
+											-- the skill threw the character off the tree: pull it back and stop using that key
+											if v20.Parent and (v20.Position - before).Magnitude > 40 then
+												tbl29.BadKeys[v30 .. " " .. v31] = true
+												v20.CFrame = CFrame.new(before)
+												v20.AssemblyLinearVelocity = Vector3.zero
+												log("[Cast] " .. v30 .. " " .. v31 .. " moves the character, key disabled")
+											end
 											return
 										end
 
@@ -45282,7 +45320,7 @@ end)() then
 								return v4.Map:FindFirstChild(arg) ~= nil
 							end
 						end,
-						Search = function(arg, arg2, arg3)
+						Search = function(arg, arg2, arg3, arg4)
 							local v16, v17, v18 = nightZHub.GetBody()
 							local level6 = tbl2.seaEventZones["Level 6"]
 							local endlessSeaPoint
@@ -45322,6 +45360,7 @@ end)() then
 								BoatKey = arg3 or tbl29.BoatKey(tbl5.seaEventBoat, "PirateBrigade"),
 								StaysSeated = true,
 								ShouldStop = arg2,
+								NoReset = arg4,
 							})
 
 							task.wait(0.2)
@@ -46791,7 +46830,7 @@ end)() then
 								v16 = arg
 								prehistoricIsland = v4.Map:FindFirstChild("PrehistoricIsland")
 								if not prehistoricIsland then
-									return tbl29.Search(v16, tbl29.Present("PrehistoricIsland"))
+									return tbl29.Search(v16, tbl29.Present("PrehistoricIsland"), nil, true)
 								end
 								v16.Seen = true
 								if prehistoricIsland == tbl27.DoneIsland then
@@ -49346,6 +49385,21 @@ end)() then
 					end
 
 					return
+				end
+			end
+
+			-- raids spam skill effects and lag the client: mute them while inside a raid, restore after
+			nightZHub.RaidLow = function(inRaid)
+				if inRaid then
+					if not tbl15.RaidMuted then
+						tbl15.RaidMuted = true
+						if v11.Flags.ZPLowEffects.Value ~= true then
+							player.LowEffects(true)
+						end
+					end
+				elseif tbl15.RaidMuted then
+					tbl15.RaidMuted = nil
+					player.LowEffects(v11.Flags.ZPLowEffects.Value == true)
 				end
 			end
 
@@ -67482,7 +67536,7 @@ end)() then
 						{ Name = "Full Moon", Api = "Full Moon", Moon = "9709149431" },
 						{ Name = "Near Full Moon", Api = "Near Full Moon", Moon = "9709149052" },
 						{ Name = "Legendary Sword", Api = "Legendary Sword", Sword = true },
-						{ Name = "Legendary Haki", Api = "Legendary Haki" },
+						{ Name = "Legendary Haki", Api = "Legendary Haki", Haki = true },
 						{ Name = "Pirate Raid", Api = "Pirate Raid", Raid = true },
 						{ Name = "Fruit", Api = "Fruit", Fruit = true },
 						{ Name = "Berry", Api = "Berry", Berry = true },
@@ -68029,6 +68083,51 @@ end)() then
 					return false
 				end
 
+				-- Legendary Haki colour dealer: which colour is for sale (Pure Red / Winter Sky / Snow White)
+				tbl32.HakiAt = -1000
+				tbl32.Haki = function()
+					if os.clock() - tbl32.HakiAt > 60 then
+						tbl32.HakiAt = os.clock()
+						local ok, dealer = pcall(nightZHub.Invoke, "ColorsDealer", "1")
+						local found = {}
+						local wanted = { "Pure Red", "Winter Sky", "Snow White" }
+
+						local function look(value, depth)
+							if depth > 3 then
+								return
+							end
+
+							if type(value) == "string" then
+								for _, name in wanted do
+									if string.find(string.lower(value), string.lower(name), 1, true) then
+										found[name] = true
+									end
+								end
+							elseif type(value) == "table" then
+								for k, v in value do
+									look(k, depth + 1)
+									look(v, depth + 1)
+								end
+							end
+						end
+
+						look(dealer, 0)
+
+						local list = {}
+
+						for _, name in wanted do
+							if found[name] then
+								table.insert(list, name)
+							end
+						end
+
+						tbl32.HakiName = #list > 0 and table.concat(list, ", ") or nil
+						tbl32.HakiUp = ok and dealer ~= nil and dealer ~= false
+					end
+
+					return tbl32.HakiUp == true
+				end
+
 				tbl32.Present = function(arg)
 					if arg.Names then
 						return tbl32.FindBoss(arg.Names) ~= nil
@@ -68085,6 +68184,10 @@ end)() then
 
 					if arg.Sword then
 						return tbl32.Sword()
+					end
+
+					if arg.Haki then
+						return tbl32.Haki()
 					end
 
 					if arg.Raid then
@@ -68569,6 +68672,11 @@ end)() then
 									v26 = tbl36
 
 									s = tbl32.BerryNames()
+								elseif v24.Haki then
+									v25 = insert
+									v26 = tbl36
+
+									s = tbl32.HakiName or "Alive"
 								elseif v24.Sword then
 									v25 = insert
 									v26 = tbl36
@@ -68609,7 +68717,7 @@ end)() then
 
 				-- items that also get their own channel (second Legendary entry = Legendary Sword)
 				tbl33.ItemWebhooks = {
-					["Legendary Haki"] = "https://discord.com/api/webhooks/1582148981927059477/3kkhM--OebRzdpBQ8s5gx-n7i_z6MasjPRH3qZd7oowg_1497Qxfi1OdAiuyxqDMjYAW",
+					["Legendary Haki"] = "https://discord.com/api/webhooks/1584057010411016223/nSSMtvNeanRO1q6xMvRwtkWQzh6oHbt_0rkzuzb4_Xrk5DJZnqiusXbGbHHphLeUAEa8",
 					["Legendary Sword"] = "https://discord.com/api/webhooks/1583766981427986592/HD6CH4FyQumfCX2UIEHu8vdG20zISCPpxARIfI7oJrTD-b9FvibCWPB1dAbdis-0k2-u",
 					["Full Moon"] = "https://discord.com/api/webhooks/1583766435933454417/uYn0TSWZx1Pca6uTc3VB3Qn3k0WFUBnAhW-YZENr8vnN6acxKVaVF65V7Z8S9ebIfu7r",
 					["Near Full Moon"] = "https://discord.com/api/webhooks/1583766546604359781/ZP2SD6TKfLyMm2TmCPVhXK2KveKnhYzBjQ7mI48qZrA9105JLArcfu7omlhIvK1i9jMf",
@@ -68676,7 +68784,7 @@ end)() then
 					local detailOf = function(v)
 						local text = label[v.n] or tostring(v.n)
 
-						if (v.n == "Fruit" or v.n == "Berry" or v.n == "Legendary Sword") and v.s and v.s ~= "Alive" then
+						if (v.n == "Fruit" or v.n == "Berry" or v.n == "Legendary Sword" or v.n == "Legendary Haki") and v.s and v.s ~= "Alive" then
 							text = text .. ": " .. v.s
 						end
 
@@ -69347,7 +69455,7 @@ end)() then
 							island = v22.Island
 						end
 
-						island = island or v22.Moon or v22.Sword or v22.Raid or v22.Fruit
+						island = island or v22.Moon or v22.Sword or v22.Haki or v22.Raid or v22.Fruit
 						local flag3 = not island
 						if tbl32.Present(v22) then
 							tbl30.Status = "Found " .. v22.Name
