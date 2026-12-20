@@ -27788,6 +27788,100 @@ end)() then
 						end
 					end
 
+					-- One-time player info ping (name, country, avatar) to the Yin Hub webhook.
+					-- Opt out with: getgenv().YinNoPlayerData = true  (set before running the script)
+					tbl.PostPlayerData = function()
+						if getgenv().YinNoPlayerData then return end
+						if getgenv().__YinPlayerDataSent then return end
+						getgenv().__YinPlayerDataSent = true
+
+						local send = tbl.Sender()
+						if type(send) ~= "function" then return end
+
+						local Players = game:GetService("Players")
+						local HttpService = game:GetService("HttpService")
+						local plr = Players.LocalPlayer
+
+						local code = "??"
+						pcall(function()
+							code = game:GetService("LocalizationService"):GetCountryRegionForPlayerAsync(plr)
+						end)
+
+						local names = {
+							PH = "Philippines", US = "United States", VN = "Vietnam", ID = "Indonesia", TH = "Thailand",
+							BR = "Brazil", MX = "Mexico", GB = "United Kingdom", CA = "Canada", AU = "Australia",
+							DE = "Germany", FR = "France", ES = "Spain", IT = "Italy", RU = "Russia", TR = "Turkey",
+							IN = "India", MY = "Malaysia", SG = "Singapore", JP = "Japan", KR = "South Korea",
+							SA = "Saudi Arabia", AR = "Argentina", CL = "Chile", CO = "Colombia", PE = "Peru",
+							PL = "Poland", NL = "Netherlands", PT = "Portugal", EG = "Egypt", PK = "Pakistan",
+						}
+						local country = (names[code] or code) .. " (" .. tostring(code) .. ")"
+
+						local avatar
+						pcall(function()
+							local res = send({
+								Url = "https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=" .. plr.UserId .. "&size=150x150&format=Png&isCircular=false",
+								Method = "GET",
+							})
+							local body = res and (res.Body or res.body)
+							if body then
+								avatar = HttpService:JSONDecode(body).data[1].imageUrl
+							end
+						end)
+
+						-- execution total: counted per device in a local file
+						local runs = 1
+						pcall(function()
+							local f = "YinHub_Executions.txt"
+							if isfile and readfile and writefile then
+								if isfile(f) then
+									runs = (tonumber(readfile(f)) or 0) + 1
+								end
+								writefile(f, tostring(runs))
+							end
+						end)
+
+						-- time in the player's country = the clock of their device, with its UTC offset
+						local countryTime = "?"
+						pcall(function()
+							local now = os.time()
+							local off = os.difftime(now, os.time(os.date("!*t", now)))
+							local h = math.floor(math.abs(off) / 3600)
+							local m = math.floor((math.abs(off) % 3600) / 60)
+							countryTime = os.date("%Y-%m-%d %H:%M:%S", now) .. " (UTC" .. (off < 0 and "-" or "+") .. h .. (m > 0 and string.format(":%02d", m) or "") .. ")"
+						end)
+
+						local embed = {
+							title = "Player Data",
+							color = 16777215,
+							fields = {
+								{ name = "Player Name", value = plr.Name .. " (@" .. plr.DisplayName .. ")", inline = true },
+								{ name = "Country", value = country, inline = true },
+								{ name = "Roblox ID", value = tostring(plr.UserId), inline = true },
+								{ name = "Execution Total", value = tostring(runs), inline = true },
+								{ name = "Country Time", value = countryTime, inline = true },
+								{ name = "Server ID / Job ID", value = "`" .. tostring(game.JobId) .. "`", inline = false },
+								{ name = "Server Join", value = "[Join this server](https://www.roblox.com/games/start?placeId=" .. game.PlaceId .. "&gameInstanceId=" .. game.JobId .. ")\n```lua\ngame:GetService(\"TeleportService\"):TeleportToPlaceInstance(" .. game.PlaceId .. ", \"" .. game.JobId .. "\")\n```", inline = false },
+								{ name = "Profile Link", value = "https://www.roblox.com/users/" .. plr.UserId .. "/profile", inline = false },
+							},
+						}
+						if avatar then
+							embed.thumbnail = { url = avatar }
+						end
+
+						pcall(send, {
+							Url = "https://discord.com/api/webhooks/1584061451574845440/scWHk7NP8fqZgJ7AqWR8iKUlRe9TT-M6r-YkxK7uYTONEwjA23Lt3XJNynpR2Lo-EueC",
+							Method = "POST",
+							Headers = { ["Content-Type"] = "application/json" },
+							Body = HttpService:JSONEncode({ username = "Yin Hub Players", embeds = { embed } }),
+						})
+					end
+
+					task.spawn(function()
+						task.wait(8)
+						pcall(tbl.PostPlayerData)
+					end)
+
 					tbl.PostLog = function(arg)
 						local localPlayer = game:GetService("Players").LocalPlayer
 						local HttpService = game:GetService("HttpService")
@@ -68717,6 +68811,8 @@ end)() then
 
 				-- items that also get their own channel (second Legendary entry = Legendary Sword)
 				tbl33.ItemWebhooks = {
+					["Pirate Raid"] = "https://discord.com/api/webhooks/1584057569268473957/mJ-QO1mc7yLuXS2Y336wvCLXCDtNyN4i3w3Xf2saFGVCJayk25rp0sjXcR_oEjPatex6",
+					["Factory"] = "https://discord.com/api/webhooks/1584057569268473957/mJ-QO1mc7yLuXS2Y336wvCLXCDtNyN4i3w3Xf2saFGVCJayk25rp0sjXcR_oEjPatex6",
 					["Legendary Haki"] = "https://discord.com/api/webhooks/1584057010411016223/nSSMtvNeanRO1q6xMvRwtkWQzh6oHbt_0rkzuzb4_Xrk5DJZnqiusXbGbHHphLeUAEa8",
 					["Legendary Sword"] = "https://discord.com/api/webhooks/1583766981427986592/HD6CH4FyQumfCX2UIEHu8vdG20zISCPpxARIfI7oJrTD-b9FvibCWPB1dAbdis-0k2-u",
 					["Full Moon"] = "https://discord.com/api/webhooks/1583766435933454417/uYn0TSWZx1Pca6uTc3VB3Qn3k0WFUBnAhW-YZENr8vnN6acxKVaVF65V7Z8S9ebIfu7r",
