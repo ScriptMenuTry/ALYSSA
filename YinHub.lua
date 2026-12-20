@@ -1084,6 +1084,86 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     PageUtility.AddInfo(Window, Page, 408, "user", "C R E A T O R", Config.Creator or "Alya  ·  @SecretisAylaPH")
     PageUtility.AddInfo(Window, Page, 494, "message-circle", "D I S C O R D", (string.gsub(Discord, "^https?://", "")), Discord)
 
+    -- social pill row (YouTube / TikTok / Discord) under the info cards
+    local TikTok = Config.TikTok or "https://www.tiktok.com/@cunanan.carl067?_r=1&_t=ZS-9CNK22M83Zi"
+
+    local function Pill(Index: number, Name: string, Link: string, Draw: (Frame) -> ())
+        local Button = InstanceUtility.Create("TextButton", {
+            Position = UDim2.fromOffset(558 + (Index - 1) * 124, 580),
+            Size = UDim2.fromOffset(114, 40),
+            BackgroundColor3 = Color3.fromRGB(26, 26, 30),
+            AutoButtonColor = false,
+            Text = "",
+        }, Page)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
+        InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, Thickness = 1 }, Button)
+
+        local IconHolder = InstanceUtility.Create("Frame", {
+            Position = UDim2.fromOffset(14, 9),
+            Size = UDim2.fromOffset(22, 22),
+            BackgroundTransparency = 1,
+        }, Button)
+
+        Draw(IconHolder)
+        InstanceUtility.Text(Button, Name, 14, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(44, 11))
+
+        Button.MouseEnter:Connect(function()
+            InstanceUtility.Tween(Button, 0.15, { BackgroundColor3 = Color3.fromRGB(40, 40, 46) })
+        end)
+        Button.MouseLeave:Connect(function()
+            InstanceUtility.Tween(Button, 0.15, { BackgroundColor3 = Color3.fromRGB(26, 26, 30) })
+        end)
+        Button.MouseButton1Click:Connect(function()
+            local ok = pcall(function()
+                (setclipboard or toclipboard)(Link)
+            end)
+
+            WindowUtility.Notify(Window, { Title = Name, Content = ok and "Link copied" or Link })
+        end)
+    end
+
+    local function Box(Parent: Instance, Color: Color3, Pos: UDim2, Size: UDim2, Round: boolean?, Rot: number?)
+        local F = InstanceUtility.Create("Frame", {
+            Position = Pos,
+            Size = Size,
+            BackgroundColor3 = Color,
+            BorderSizePixel = 0,
+            Rotation = Rot or 0,
+        }, Parent)
+
+        if Round then
+            InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, F)
+        end
+
+        return F
+    end
+
+    Pill(1, "YouTube", YouTube, function(Holder)
+        local Red = Box(Holder, Color3.fromRGB(255, 0, 0), UDim2.fromOffset(0, 3), UDim2.fromOffset(22, 16))
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 5) }, Red)
+        Box(Red, Color3.new(1, 1, 1), UDim2.fromOffset(7, 4), UDim2.fromOffset(8, 8), false, 45)
+        Box(Red, Color3.fromRGB(255, 0, 0), UDim2.fromOffset(2, 0), UDim2.fromOffset(7, 16))
+    end)
+
+    Pill(2, "TikTok", TikTok, function(Holder)
+        -- music note drawn with cyan / red offsets plus a white top layer
+        for _, Layer in ipairs({
+            { Color3.fromRGB(37, 244, 238), -1.5, 1 },
+            { Color3.fromRGB(254, 44, 85), 1.5, -1 },
+            { Color3.new(1, 1, 1), 0, 0 },
+        }) do
+            local dx, dy = Layer[2], Layer[3]
+            Box(Holder, Layer[1], UDim2.fromOffset(11 + dx, 2 + dy), UDim2.fromOffset(3, 13), false)
+            Box(Holder, Layer[1], UDim2.fromOffset(5 + dx, 12 + dy), UDim2.fromOffset(8, 8), true)
+            Box(Holder, Layer[1], UDim2.fromOffset(13 + dx, 2 + dy), UDim2.fromOffset(6, 3), false)
+        end
+    end)
+
+    Pill(3, "Discord", Discord, function(Holder)
+        InstanceUtility.Icon(Holder, "message-circle", 22, UDim2.fromOffset(0, 0), Color3.fromRGB(88, 101, 242))
+    end)
+
     -- big YouTube card on the left of the About page
     local Channel = CardUtility.Create(Page, UDim2.fromOffset(456, 508), UDim2.fromOffset(30, 118))
 
