@@ -20,8 +20,8 @@ Lib.Branding = {
 	Footer = "Premium",
 	Icon = "rbxassetid://112912821686427",
 	Subtitle = nil,
-	Studs = true, -- procedural stud dots on the window background
-	StudImage = nil, -- optional: a tileable stud texture asset id string; replaces the dots
+	Studs = true, -- classic stud texture on at startup; the header button toggles it
+	StudImage = nil, -- optional: a tileable stud texture asset id string; replaces the drawn studs
 }
 Lib.T = function(s)
 	return s
@@ -291,6 +291,12 @@ local ICONS = {
 		{ 13.5, 13.5, 1.8, 6, "fill", 1, -45 },
 	},
 	minimize = { { 9, 9, 10, 2, "fill", 1 } },
+	studs = {
+		{ 5, 5, 6, 6, "fill", "c" },
+		{ 13, 5, 6, 6, "fill", "c" },
+		{ 5, 13, 6, 6, "fill", "c" },
+		{ 13, 13, 6, 6, "fill", "c" },
+	},
 }
 
 local function makeIcon(parent, name, color, size)
@@ -367,9 +373,6 @@ local function buildStuds(parent, w, h)
 		Parent = parent,
 	})
 	local B = Lib.Branding
-	if not B.Studs then
-		return holder
-	end
 	if B.StudImage then
 		new("ImageLabel", {
 			BackgroundTransparency = 1,
@@ -382,19 +385,28 @@ local function buildStuds(parent, w, h)
 		})
 		return holder
 	end
+	-- classic stud: round bump on a square grid, lit from the top-left
 	local step = math.max(30, math.ceil(math.sqrt((w * h) / 450)))
-	local dot = math.clamp(math.floor(step * 0.4), 10, 16)
+	local dot = math.clamp(math.floor(step * 0.46), 11, 18)
 	local inset = math.floor((step - dot) / 2)
 	for r = 0, math.ceil(h / step) - 1 do
 		for c = 0, math.ceil(w / step) - 1 do
 			new("Frame", {
 				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = 0.955,
 				BorderSizePixel = 0,
 				Size = UDim2.fromOffset(dot, dot),
 				Position = UDim2.fromOffset(c * step + inset, r * step + inset),
 				Parent = holder,
-			}, { corner("c") })
+			}, {
+				corner("c"),
+				new("UIGradient", { Rotation = 45, Transparency = NumberSequence.new(0.82, 0.97) }),
+				new("UIStroke", {
+					Color = Color3.new(0, 0, 0),
+					Thickness = 1,
+					Transparency = 0.8,
+					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				}),
+			})
 		end
 	end
 	return holder
@@ -485,12 +497,13 @@ function Lib:Notify(cfg)
 		Parent = toast,
 	}, { pad(12, 14, 14, 12) })
 
-	local hasIcon = cfg.Icon ~= nil and tostring(cfg.Icon) ~= ""
+	local toastIcon = Lib.Branding.Icon
+	local hasIcon = toastIcon ~= nil and tostring(toastIcon) ~= ""
 	if hasIcon then
 		new("ImageLabel", {
 			BackgroundTransparency = 1,
 			Size = UDim2.fromOffset(28, 28),
-			Image = tostring(cfg.Icon),
+			Image = tostring(toastIcon),
 			Parent = inner,
 		}, { corner(7) })
 	end
@@ -1269,6 +1282,24 @@ function Window:ToggleVisible()
 	self:SetVisible(not self.Visible)
 end
 
+function Window:SetStuds(on)
+	on = on and true or false
+	if on and not self._studs then
+		self._studs = buildStuds(self._studHost, self._W, self._H)
+	end
+	if self._studs then
+		self._studs.Visible = on
+	end
+	self.StudsOn = on
+	if self._paintStud then
+		self._paintStud(on)
+	end
+end
+
+function Window:ToggleStuds()
+	self:SetStuds(not self.StudsOn)
+end
+
 function Window:SetToggleKey(keyCode)
 	self.MinimizeKey = keyCode
 end
@@ -1318,7 +1349,7 @@ function Lib:CreateWindow(cfg)
 	local sideW = math.clamp(cfg.SideBarWidth or 200, 150, 220)
 	sideW = math.max(120, math.min(sideW, math.floor(W * 0.34)))
 	local searchW = math.clamp(math.floor(W * 0.26), 110, 200)
-	local rightReserve = searchW + 8 + 34 + 12 + 12
+	local rightReserve = searchW + 8 + 34 + 8 + 34 + 24
 
 	local win = setmetatable({
 		Tabs = {},
@@ -1377,7 +1408,6 @@ function Lib:CreateWindow(cfg)
 		ClipsDescendants = true,
 		Parent = shell,
 	}, { corner(14), stroke(Theme.Stroke, 1) })
-	buildStuds(root, W, H)
 
 	-- sidebar
 	local sidebar = new("Frame", {
@@ -1621,9 +1651,38 @@ function Lib:CreateWindow(cfg)
 		tween(minBtn, 0.12, { BackgroundTransparency = 0 })
 	end)
 
-	local searchBox = new("Frame", {
+	local studGradient = gradient(Tints.Orange.Top, Tints.Orange.Bot, 90)
+	local studStroke = stroke(Tints.Orange.Line, 1, 0.3)
+	local studBtn = new("TextButton", {
+		Name = "StudsButton",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -54, 0.5, 0),
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Text = "",
+		AutoButtonColor = false,
+		Parent = header,
+	}, { corner(9), studStroke, studGradient })
+	local studIcon = makeIcon(studBtn, "studs", Color3.new(1, 1, 1), 18)
+	studIcon.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	studIcon.Frame.Position = UDim2.fromScale(0.5, 0.5)
+	win._paintStud = function(on)
+		studGradient.Color = on and ColorSequence.new(Tints.Orange.Top, Tints.Orange.Bot)
+			or ColorSequence.new(rgb(88, 62, 140), rgb(54, 34, 96))
+		studStroke.Color = on and Tints.Orange.Line or Theme.PurpleLine
+		studStroke.Transparency = on and 0.3 or 0.6
+		studIcon.SetColor(on and Color3.new(1, 1, 1) or rgb(214, 190, 245))
+	end
+	studBtn.MouseEnter:Connect(function()
+		tween(studBtn, 0.12, { BackgroundTransparency = 0.15 })
+	end)
+	studBtn.MouseLeave:Connect(function()
+		tween(studBtn, 0.12, { BackgroundTransparency = 0 })
+	end)
+
+	local searchBox = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -96, 0.5, 0),
 		Size = UDim2.fromOffset(searchW, 34),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 0.55,
@@ -1656,6 +1715,7 @@ function Lib:CreateWindow(cfg)
 	})
 
 	win.Gui, win.Root = gui, shell
+	win._studHost, win._W, win._H = root, W, H
 	win._scale = scale
 	win._ui = {
 		tabList = tabList,
@@ -1670,6 +1730,10 @@ function Lib:CreateWindow(cfg)
 	connect(minBtn.MouseButton1Click, function()
 		win:SetVisible(false)
 	end)
+	connect(studBtn.MouseButton1Click, function()
+		win:ToggleStuds()
+	end)
+	win:SetStuds(B.Studs and true or false)
 	connect(searchInput:GetPropertyChangedSignal("Text"), function()
 		local trimmed = searchInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
 		win._query = plain(trimmed)
