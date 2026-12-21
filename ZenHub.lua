@@ -468,11 +468,10 @@ Text(Header, Config.Name, 19, Fonts.Heavy, White, 82, 17)
 Text(Header, Config.Sub .. "  ·  " .. Config.Version, 11, Fonts.Medium, Muted, 83, 41)
 
 -- navigation pill
-local NavItems = { "Main", "Discord", "Settings" }
-local NavW = 100
+local NavItems = { "Main", "Discord", "Settings" } -- extra pages are added with Hub.AddPage
+local NavW = 84
 
-local Nav = Panel(Header, UDim2.fromOffset(#NavItems * NavW + 10, 44), UDim2.new(0.5, 0, 0, 16), 0.15, "Frame", 22)
-Nav.AnchorPoint = Vector2.new(0.5, 0)
+local Nav = Panel(Header, UDim2.fromOffset(#NavItems * NavW + 10, 44), UDim2.fromOffset(268, 16), 0.15, "Frame", 22)
 
 local Indicator = New("Frame", {
     Position = UDim2.fromOffset(5, 5),
@@ -601,7 +600,9 @@ local function Select(Name)
     end
 end
 
-for Index, Name in ipairs(NavItems) do
+local function AddNavButton(Name)
+    local Index = table.find(NavItems, Name)
+
     local Button = New("TextButton", {
         Position = UDim2.fromOffset(5 + (Index - 1) * NavW, 5),
         Size = UDim2.fromOffset(NavW, 34),
@@ -631,6 +632,25 @@ for Index, Name in ipairs(NavItems) do
     end)
 
     NavButtons[Name] = Button
+end
+
+for _, Name in ipairs(NavItems) do
+    AddNavButton(Name)
+end
+
+-- adds a new page plus its button on the navigation pill; returns the page frame
+local function AddPage(Name)
+    if Pages[Name] then
+        return Pages[Name]
+    end
+
+    local Page = NewPage(Name)
+
+    table.insert(NavItems, Name)
+    Tween(Nav, 0.4, { Size = UDim2.fromOffset(#NavItems * NavW + 10, 44) })
+    AddNavButton(Name)
+
+    return Page
 end
 
 ------------------------------------------------------------------
@@ -1354,6 +1374,28 @@ Unload.MouseLeave:Connect(function()
 end)
 
 ------------------------------------------------------------------
+-- NEW PAGE: Scripts
+------------------------------------------------------------------
+local ScriptsPage = AddPage("Scripts")
+
+local Empty = Panel(ScriptsPage, UDim2.fromOffset(PageW, 196), UDim2.new(), 0.28, "Frame", 20)
+
+local EmptyTile = New("Frame", {
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 36),
+    Size = UDim2.fromOffset(64, 64),
+    BackgroundColor3 = Accent,
+    BackgroundTransparency = 0.85,
+}, Empty)
+
+Corner(EmptyTile, 18)
+Stroke(EmptyTile, Accent, 0.5, 1.5)
+Icon(EmptyTile, "sliders-horizontal", 30, 17, 17, White)
+
+local EmptyTitle = Text(Empty, "New Page", 20, Fonts.Heavy, White, 0, 112, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Center })
+Text(Empty, "Add your own content here with Hub.AddPage(\"Name\")", 13, Fonts.Medium, Muted, 0, 144, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Center })
+
+------------------------------------------------------------------
 -- OPEN / CLOSE, DRAG, TOGGLE BUBBLE
 ------------------------------------------------------------------
 local function SetOpen(Open)
@@ -1543,6 +1585,7 @@ end))
 Hub.Notify = Notify
 Hub.SetOpen = SetOpen
 Hub.Select = Select
+Hub.AddPage = AddPage
 
 Hub.Destroy = function()
     for _, Connection in ipairs(Conns) do
