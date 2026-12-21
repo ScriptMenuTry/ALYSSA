@@ -474,11 +474,12 @@ local function ensureNotify()
 	return holder
 end
 
-local ToastTypes = {
-	info = { title = Color3.new(1, 1, 1), glow = Theme.PurpleMid },
-	success = { title = rgb(72, 232, 84), glow = rgb(60, 200, 80) },
-	warning = { title = rgb(255, 212, 64), glow = rgb(255, 190, 40) },
-	error = { title = rgb(255, 112, 112), glow = rgb(240, 70, 70) },
+local ToastRed = {
+	Top = rgb(255, 104, 104),
+	Bot = rgb(204, 40, 58),
+	Dark = rgb(100, 14, 26),
+	Line = rgb(255, 196, 196),
+	Sub = rgb(255, 234, 234),
 }
 
 function Lib:Notify(cfg)
@@ -489,101 +490,183 @@ function Lib:Notify(cfg)
 	end
 	Lib._notifyOrder = (Lib._notifyOrder or 0) + 1
 
-	local kind = tostring(cfg.Type or ""):lower()
-	if kind == "" then
-		kind = plain(cfg.Title):find("success", 1, true) and "success" or "info"
+	-- the toast wears the active tab's color and icon chip (falls back to the brand icon)
+	local win = genv().__YinUI_Window
+	if win and win.Destroyed then
+		win = nil
 	end
-	local style = ToastTypes[kind] or ToastTypes.info
+	local tab = win and win.Current
+	local kind = tostring(cfg.Type or ""):lower()
+	if kind == "" and plain(cfg.Title):find("success", 1, true) then
+		kind = "success"
+	end
+	local tint
+	if kind == "success" then
+		tint = Tints.Green
+	elseif kind == "warning" or kind == "warn" then
+		tint = Tints.Orange
+	elseif kind == "error" then
+		tint = ToastRed
+	else
+		tint = (tab and tab._tint) or Tints.Purple
+	end
+	local white = Color3.new(1, 1, 1)
 
 	local toast = new("CanvasGroup", {
 		LayoutOrder = Lib._notifyOrder,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 1,
 		GroupTransparency = 1,
 		Parent = holder,
-	}, {
-		corner(12),
-		stroke(rgb(70, 76, 90), 1.5, 0.25),
-		gradient(rgb(34, 37, 46), rgb(21, 23, 29), 90),
-	})
+	}, { corner(12) })
 	local scale = new("UIScale", { Scale = 0.92, Parent = toast })
+
+	-- chunky border (dark frame under an inset gradient fill), bevel, gloss
 	new("Frame", {
-		Position = UDim2.new(0, 12, 0, 1),
-		Size = UDim2.new(1, -24, 0, 1),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.88,
+		Name = "Border",
+		ZIndex = 1,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = tint.Dark,
 		BorderSizePixel = 0,
 		Parent = toast,
-	})
+	}, { corner(12) })
+	new("Frame", {
+		Name = "Fill",
+		ZIndex = 1,
+		Position = UDim2.fromOffset(3, 3),
+		Size = UDim2.new(1, -6, 1, -6),
+		BackgroundColor3 = white,
+		BorderSizePixel = 0,
+		Parent = toast,
+	}, { corner(9), gradient(tint.Top, tint.Bot, 90) })
+	new("Frame", {
+		Name = "Gloss",
+		ZIndex = 1,
+		Position = UDim2.fromOffset(3, 3),
+		Size = UDim2.new(1, -6, 1, -6),
+		BackgroundColor3 = white,
+		BorderSizePixel = 0,
+		Parent = toast,
+	}, { corner(9), glossGradient() })
+	new("Frame", {
+		Name = "Bevel",
+		ZIndex = 1,
+		Position = UDim2.fromOffset(5, 5),
+		Size = UDim2.new(1, -10, 1, -10),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = toast,
+	}, { corner(8), stroke(tint.Line, 2, 0.55) })
+	if Lib.Branding.Studs then
+		local studHost = new("Frame", {
+			Name = "Studs",
+			ZIndex = 1,
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			Position = UDim2.fromOffset(5, 5),
+			Size = UDim2.new(1, -10, 1, -10),
+			Parent = toast,
+		})
+		fillStuds(studHost, 330, 84, 20, 15, 0.62, 0.94, false)
+	end
+
 	local inner = new("Frame", {
+		ZIndex = 2,
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = toast,
-	}, { pad(12, 10, 12, 12), new("UISizeConstraint", { MinSize = Vector2.new(0, 58) }) })
+	}, { pad(13, 12, 13, 14), new("UISizeConstraint", { MinSize = Vector2.new(0, 62) }) })
 
-	-- icon with a soft colored glow
+	-- tab icon chip with glow
 	local iconBox = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.fromOffset(44, 44),
+		Size = UDim2.fromOffset(46, 46),
 		BackgroundTransparency = 1,
 		Parent = inner,
 	})
-	for _, g in ipairs({ { 56, 0.93 }, { 46, 0.87 }, { 38, 0.8 } }) do
+	for _, g in ipairs({ { 58, 0.92 }, { 48, 0.84 }, { 40, 0.72 } }) do
 		new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(g[1], g[1]),
-			BackgroundColor3 = style.glow,
+			BackgroundColor3 = white,
 			BackgroundTransparency = g[2],
 			BorderSizePixel = 0,
 			Parent = iconBox,
 		}, { corner("c") })
 	end
-	new("ImageLabel", {
+	local chip = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(32, 32),
-		BackgroundTransparency = 1,
-		Image = tostring(Lib.Branding.Icon),
+		Size = UDim2.fromOffset(36, 36),
+		BackgroundColor3 = white,
+		BorderSizePixel = 0,
 		Parent = iconBox,
-	}, { corner(8) })
+	}, { corner(10), gradient(tint.Top, tint.Bot, 90), stroke(white, 2, 0) })
+	new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = white,
+		BorderSizePixel = 0,
+		Parent = chip,
+	}, { corner(10), glossGradient() })
+	if Lib.Branding.Studs then
+		local chipStuds = new("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Parent = chip,
+		})
+		fillStuds(chipStuds, 36, 36, 18, 13, 0.45, 0.94, false)
+	end
+	local iconName = tab and tab.Icon or (tab == nil and Lib.Branding.Icon or nil)
+	local ic = makeIcon(chip, iconName, white, 20)
+	ic.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	ic.Frame.Position = UDim2.fromScale(0.5, 0.5)
 
 	-- text
 	local col = new("Frame", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(54, 0),
-		Size = UDim2.new(1, -92, 0, 0),
+		Position = UDim2.fromOffset(58, 0),
+		Size = UDim2.new(1, -96, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = inner,
 	}, { listLayout(2) })
-	label({
+	local titleLbl = label({
 		LayoutOrder = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 14,
-		TextColor3 = style.title,
 		Text = tostring(cfg.Title or ""),
 		Outline = true,
 		Parent = col,
 	})
 	local contentText = tostring(cfg.Content or "")
-	label({
+	local contentLbl = label({
 		LayoutOrder = 2,
+		Font = Enum.Font.GothamMedium,
 		TextSize = 12,
-		TextColor3 = Theme.Body,
+		TextColor3 = tint.Sub,
 		Text = contentText,
 		Visible = contentText ~= "",
+		Outline = true,
 		Parent = col,
 	})
+	for _, l in ipairs({ titleLbl, contentLbl }) do
+		local st = l:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = tint.Dark
+			st.Thickness = l == titleLbl and 1.6 or 1
+			st.Transparency = l == titleLbl and 0.1 or 0.35
+		end
+	end
 
 	-- red close button
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
 		Size = UDim2.fromOffset(28, 28),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = white,
 		Text = "",
 		AutoButtonColor = false,
 		Parent = inner,
@@ -594,7 +677,7 @@ function Lib:Notify(cfg)
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(14, 3),
 			Rotation = rot,
-			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundColor3 = white,
 			BorderSizePixel = 0,
 			Parent = close,
 		}, { corner(2) })
@@ -1324,6 +1407,7 @@ function Window:AddTab(cfg)
 		Index = index,
 		Title = tostring(cfg.Title or "Tab"),
 		Desc = cfg.Desc or cfg.Subtitle,
+		Icon = cfg.Icon,
 		Elements = {},
 		Selected = false,
 		Type = "Tab",
