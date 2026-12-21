@@ -2205,7 +2205,7 @@ TabUtility.PaintSide = function(Window: { [string]: any }, Tab: { [string]: any 
     InstanceUtility.Tween(Tab.SideItem, 0.25, { BackgroundTransparency = Active and 0.84 or (Hover and 0.88 or 0.94) })
     InstanceUtility.Tween(Tab.SideGlow, 0.25, { Transparency = Active and 0.3 or 1 })
     InstanceUtility.Tween(Tab.SideBar, 0.25, { BackgroundTransparency = 1 })
-    InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(190, 190, 196) })
+    InstanceUtility.Tween(Tab.SideIcon, 0.25, { ImageColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(235, 235, 240) })
     InstanceUtility.Tween(Tab.SideName, 0.25, { TextColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(225, 225, 230) })
     InstanceUtility.Tween(Tab.SideArrow, 0.25, {
         Position = UDim2.new(1, Hover and -8 or -12, 0.5, 0),
@@ -2241,7 +2241,7 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Tile)
 
-    Tab.SideIcon = InstanceUtility.Icon(Tile, Tab.Icon, 18, UDim2.fromOffset(9, 9), Color3.fromRGB(190, 190, 196))
+    Tab.SideIcon = InstanceUtility.Icon(Tile, Tab.Icon, 18, UDim2.fromOffset(9, 9), Color3.fromRGB(235, 235, 240))
 
     Tab.SideName = InstanceUtility.Text(Item, Tab.Title or Tab.Name, 14, Fonts.Bold, Color3.fromRGB(225, 225, 230), UDim2.fromOffset(58, 12))
     Tab.SideName.AutomaticSize = Enum.AutomaticSize.None
@@ -2603,23 +2603,23 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
         Size = UDim2.fromScale(1, 1),
         Image = NightZSettings.Thumbnail,
         ScaleType = Enum.ScaleType.Crop,
-        ImageTransparency = 0.4,
+        ImageTransparency = 0.55,
     }, Waves)
 
     -- soft blur: two rings of slightly offset, faint copies
-    for Ring = 1, 2 do
-        for Step = 0, 7 do
-            local Angle = Step / 8 * math.pi * 2 + Ring * 0.4
-            local Radius = Ring * 7
+    for Ring = 1, 3 do
+        for Step = 0, 9 do
+            local Angle = Step / 10 * math.pi * 2 + Ring * 0.4
+            local Radius = Ring * 9
 
             InstanceUtility.Create("ImageLabel", {
                 BackgroundTransparency = 1,
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 Position = UDim2.new(0.5, math.cos(Angle) * Radius, 0.5, math.sin(Angle) * Radius),
-                Size = UDim2.new(1, 50, 1, 50),
+                Size = UDim2.new(1, 70, 1, 70),
                 Image = NightZSettings.Thumbnail,
                 ScaleType = Enum.ScaleType.Crop,
-                ImageTransparency = 0.82,
+                ImageTransparency = 0.88,
             }, Waves)
         end
     end
@@ -2627,7 +2627,7 @@ WindowUtility.BuildWaves = function(Window: { [string]: any })
     local Overlay = InstanceUtility.Create("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.new(0, 0, 0),
-        BackgroundTransparency = 0.3,
+        BackgroundTransparency = 0.12,
         BorderSizePixel = 0,
     }, Waves)
 
@@ -2783,12 +2783,25 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
         ZIndex = 12,
     }, Window.Main)
 
-    InstanceUtility.Create("ImageLabel", {
-        BackgroundTransparency = 1,
-        Size = UDim2.fromOffset(48, 48),
+    local LogoGlow = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(30, 28),
-        Image = NightZSettings.Logo,
+        Size = UDim2.fromOffset(48, 48),
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.35,
     }, Top)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, LogoGlow)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.25, Thickness = 1.5 }, LogoGlow)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, Thickness = 7 }, LogoGlow)
+
+    InstanceUtility.Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(0.78, 0.78),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Image = NightZSettings.Logo,
+        ImageColor3 = Color3.new(1, 1, 1),
+    }, LogoGlow)
 
     InstanceUtility.Text(Top, Config.Title or "ZEN HUB", 20, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(92, 31))
     Window.SubOriginal = Config.SubTitle or "P R E M I U M   S C R I P T   H U B"
@@ -2805,8 +2818,8 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     local Nav = InstanceUtility.Create("Frame", {
         BackgroundColor3 = Color3.fromRGB(10, 10, 13),
         BackgroundTransparency = 0,
-        AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, 31),
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -30, 0, 31),
         Size = UDim2.fromOffset(0, 42),
         AutomaticSize = Enum.AutomaticSize.X,
     }, Top)
@@ -3157,7 +3170,7 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 1 })
-    InstanceUtility.Tween(Window.Waves, 1.2, { GroupTransparency = 0 })
+    InstanceUtility.Tween(Window.Waves, 1.2, { GroupTransparency = 0.18 })
 end
 
 IntroUtility.Play = function(Window: { [string]: any })
@@ -3235,7 +3248,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(NightZSettings.Size.X, NightZSettings.Size.Y),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0,
+        BackgroundTransparency = 0.22,
         ClipsDescendants = true,
     }, Window.Gui)
 
@@ -3479,7 +3492,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                 FontFace = Fonts.Medium,
                 Text = Suffix,
                 TextSize = 14,
-                TextColor3 = Color3.fromRGB(190, 190, 196),
+                TextColor3 = Color3.fromRGB(235, 235, 240),
                 LayoutOrder = 3,
                 ZIndex = 21,
             }, Item)
