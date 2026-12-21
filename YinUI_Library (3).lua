@@ -2027,7 +2027,7 @@ function SaveManager:BuildConfigSection(tab)
 end
 
 local InterfaceManager = {
-    Settings = { Accent = "Rose", Glass = 20, Scale = 100, MenuKeybind = "G" },
+    Settings = { Accent = "Mono", Glass = 3, Scale = 100, MenuKeybind = "G" },
     Folder = "YinHub",
 }
 function InterfaceManager:SetLibrary(l) end
