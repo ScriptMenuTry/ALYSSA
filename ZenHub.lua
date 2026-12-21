@@ -34,8 +34,8 @@ local Config = {
     Discord = "discord.gg/yourinvite", -- put your invite here
     ToggleKey = Enum.KeyCode.RightControl,
     Size = Vector2.new(760, 460),
-    Accent = Color3.fromRGB(139, 124, 255),
-    Accent2 = Color3.fromRGB(94, 212, 255),
+    Accent = Color3.fromRGB(245, 245, 245),
+    Accent2 = Color3.fromRGB(150, 150, 156),
 }
 
 -- small horizontal feature cards (Main page)
@@ -81,10 +81,10 @@ local Icons = {
 -- STYLE
 ------------------------------------------------------------------
 local White = Color3.new(1, 1, 1)
-local Muted = Color3.fromRGB(150, 152, 168)
-local Dim = Color3.fromRGB(112, 114, 130)
-local Green = Color3.fromRGB(80, 220, 140)
-local Ink = Color3.fromRGB(14, 14, 20)
+local Muted = Color3.fromRGB(160, 160, 166)
+local Dim = Color3.fromRGB(110, 110, 116)
+local Green = Color3.fromRGB(235, 235, 235)
+local Ink = Color3.fromRGB(8, 8, 8)
 local Accent = Config.Accent
 
 local Family = "rbxasset://fonts/families/GothamSSm.json"
@@ -320,7 +320,7 @@ local Main = New("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = Home + UDim2.fromScale(0, 1.3),
     Size = UDim2.fromOffset(W, H),
-    BackgroundColor3 = Color3.fromRGB(8, 8, 12),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
     Visible = false,
 }, Gui)
 
@@ -356,9 +356,9 @@ local Rim = Stroke(Main, White, 0.1, 1.5)
 local RimGradient = New("UIGradient", {
     Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Config.Accent),
-        ColorSequenceKeypoint.new(0.25, Color3.fromRGB(20, 20, 28)),
+        ColorSequenceKeypoint.new(0.25, Color3.fromRGB(18, 18, 18)),
         ColorSequenceKeypoint.new(0.5, Config.Accent2),
-        ColorSequenceKeypoint.new(0.75, Color3.fromRGB(20, 20, 28)),
+        ColorSequenceKeypoint.new(0.75, Color3.fromRGB(18, 18, 18)),
         ColorSequenceKeypoint.new(1, Config.Accent),
     }),
 }, Rim)
@@ -368,7 +368,7 @@ local RimGradient = New("UIGradient", {
 ------------------------------------------------------------------
 local Backdrop = New("CanvasGroup", {
     Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = Color3.fromRGB(8, 8, 12),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
     ZIndex = 1,
 }, Main)
 
@@ -402,7 +402,7 @@ end
 
 local Overlay = New("Frame", {
     Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = Color3.fromRGB(6, 6, 10),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
     BackgroundTransparency = 0.3,
     BorderSizePixel = 0,
 }, Backdrop)
@@ -515,7 +515,7 @@ local function AddDot(Order, Color, Callback)
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(12, 12),
-        BackgroundColor3 = Color3.fromRGB(78, 80, 94),
+        BackgroundColor3 = Color3.fromRGB(70, 70, 72),
         BorderSizePixel = 0,
     }, Hit)
 
@@ -526,7 +526,7 @@ local function AddDot(Order, Color, Callback)
     end)
 
     Hit.MouseLeave:Connect(function()
-        Tween(Dot, 0.2, { BackgroundColor3 = Color3.fromRGB(78, 80, 94), Size = UDim2.fromOffset(12, 12) })
+        Tween(Dot, 0.2, { BackgroundColor3 = Color3.fromRGB(70, 70, 72), Size = UDim2.fromOffset(12, 12) })
     end)
 
     Hit.MouseButton1Click:Connect(Callback)
@@ -597,7 +597,7 @@ local function Select(Name)
     Tween(Indicator, 0.5, { Position = UDim2.fromOffset(5 + (Index - 1) * NavW, 5) }, Enum.EasingStyle.Back)
 
     for Key, Button in pairs(NavButtons) do
-        Tween(Button, 0.25, { TextColor3 = Key == Name and Color3.fromRGB(12, 12, 18) or Muted })
+        Tween(Button, 0.25, { TextColor3 = Key == Name and Color3.fromRGB(10, 10, 10) or Muted })
     end
 end
 
@@ -650,7 +650,7 @@ local function MakeSwitch(Parent, X, Y, Default, Callback)
     local Track = New("Frame", {
         Position = UDim2.fromOffset(X, Y),
         Size = UDim2.fromOffset(40, 22),
-        BackgroundColor3 = Color3.fromRGB(52, 52, 64),
+        BackgroundColor3 = Color3.fromRGB(48, 48, 50),
     }, Parent)
 
     Corner(Track, 11)
@@ -658,7 +658,7 @@ local function MakeSwitch(Parent, X, Y, Default, Callback)
     local Knob = New("Frame", {
         Position = UDim2.fromOffset(3, 3),
         Size = UDim2.fromOffset(16, 16),
-        BackgroundColor3 = Color3.fromRGB(170, 172, 186),
+        BackgroundColor3 = Color3.fromRGB(170, 170, 176),
     }, Track)
 
     Corner(Knob, 8)
@@ -668,8 +668,8 @@ local function MakeSwitch(Parent, X, Y, Default, Callback)
     Switch.Set = function(Value, Silent)
         Switch.Value = Value
 
-        Tween(Track, 0.3, { BackgroundColor3 = Value and Accent or Color3.fromRGB(52, 52, 64) })
-        Tween(Knob, 0.3, { Position = UDim2.fromOffset(Value and 21 or 3, 3), BackgroundColor3 = Value and White or Color3.fromRGB(170, 172, 186) }, Enum.EasingStyle.Back)
+        Tween(Track, 0.3, { BackgroundColor3 = Value and Accent or Color3.fromRGB(48, 48, 50) })
+        Tween(Knob, 0.3, { Position = UDim2.fromOffset(Value and 21 or 3, 3), BackgroundColor3 = Value and Ink or Color3.fromRGB(170, 170, 176) }, Enum.EasingStyle.Back)
 
         if not Silent and Callback then
             task.spawn(Callback, Value)
@@ -779,7 +779,7 @@ local Profile = Panel(MainPage, UDim2.fromOffset(LeftW, 108), UDim2.new(), 0.28,
 local Avatar = New("ImageLabel", {
     Position = UDim2.fromOffset(16, 16),
     Size = UDim2.fromOffset(76, 76),
-    BackgroundColor3 = Color3.fromRGB(40, 40, 52),
+    BackgroundColor3 = Color3.fromRGB(34, 34, 34),
     Image = "",
 }, Profile)
 
@@ -859,7 +859,7 @@ end
 local FpsPill, PingPill, PlayersPill = StatPill(1), StatPill(2), StatPill(3)
 
 local function Fmt(Label, Value)
-    return string.format('<font color="#9698A8">%s</font>  %s', Label, tostring(Value))
+    return string.format('<font color="#A0A0A6">%s</font>  %s', Label, tostring(Value))
 end
 
 FpsPill.Text = Fmt("FPS", 60)
@@ -1135,7 +1135,7 @@ local Copy = New("TextButton", {
     FontFace = Fonts.Heavy,
     Text = "COPY INVITE",
     TextSize = 13,
-    TextColor3 = Color3.fromRGB(12, 12, 18),
+    TextColor3 = Color3.fromRGB(10, 10, 10),
 }, Hero)
 
 Corner(Copy, 19)
@@ -1245,7 +1245,7 @@ local SliderTrack = New("Frame", {
     AnchorPoint = Vector2.new(0, 0.5),
     Position = UDim2.fromScale(0, 0.5),
     Size = UDim2.new(1, 0, 0, 6),
-    BackgroundColor3 = Color3.fromRGB(52, 52, 64),
+    BackgroundColor3 = Color3.fromRGB(48, 48, 50),
     BorderSizePixel = 0,
 }, Hit)
 
@@ -1333,17 +1333,17 @@ local Unload = New("TextButton", {
     AnchorPoint = Vector2.new(1, 0.5),
     Position = UDim2.new(1, -22, 0.5, 0),
     Size = UDim2.fromOffset(110, 32),
-    BackgroundColor3 = Color3.fromRGB(255, 92, 110),
+    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
     BackgroundTransparency = 0.8,
     AutoButtonColor = false,
     FontFace = Fonts.Bold,
     Text = "Unload",
     TextSize = 13,
-    TextColor3 = Color3.fromRGB(255, 130, 145),
+    TextColor3 = Color3.fromRGB(235, 235, 235),
 }, UnloadRow)
 
 Corner(Unload, 16)
-Stroke(Unload, Color3.fromRGB(255, 92, 110), 0.5)
+Stroke(Unload, Color3.fromRGB(255, 255, 255), 0.5)
 
 Unload.MouseEnter:Connect(function()
     Tween(Unload, 0.2, { BackgroundTransparency = 0.6 })
@@ -1384,16 +1384,16 @@ local function SetOpen(Open)
     end
 end
 
-AddDot(1, Color3.fromRGB(255, 190, 80), function()
+AddDot(1, Color3.fromRGB(190, 190, 190), function()
     SetOpen(false)
 end)
 
-AddDot(2, Color3.fromRGB(90, 200, 250), function()
+AddDot(2, Color3.fromRGB(220, 220, 220), function()
     Home = UDim2.fromScale(0.5, 0.5)
     Tween(Main, 0.5, { Position = Home })
 end)
 
-AddDot(3, Color3.fromRGB(255, 92, 110), function()
+AddDot(3, Color3.fromRGB(255, 255, 255), function()
     Hub.Destroy()
 end)
 
