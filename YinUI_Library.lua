@@ -4,9 +4,9 @@
 -- CreateWindow, AddTab, AddSection, AddToggle, AddDropdown, AddButton,
 -- AddParagraph, SetDesc, Notify, Localize, RefreshLocale, SelectTab,
 -- ToggleVisible, Destroy, MinimizeKey, Root, Gui, Frame.
--- Look: charcoal panels with a procedural stud texture, purple gradient header,
--- green gradient action buttons, blue dropdown cards, orange active-toggle cards.
--- Branding and the optional stud image live in Lib.Branding.
+-- Look: charcoal panels, purple gradient header, animated colored chip tabs,
+-- chunky green action buttons, blue dropdown cards, orange active-toggle cards.
+-- Branding lives in Lib.Branding; sidebar chip colors in Lib.TabColors.
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -20,8 +20,6 @@ Lib.Branding = {
 	Footer = "Premium",
 	Icon = "rbxassetid://112912821686427",
 	Subtitle = nil,
-	Studs = true, -- classic stud texture on at startup; the header button toggles it
-	StudImage = nil, -- optional: a tileable stud texture asset id string; replaces the drawn studs
 }
 Lib.T = function(s)
 	return s
@@ -35,7 +33,7 @@ end
 local Theme = {
 	Window = rgb(26, 27, 31),
 	Card = rgb(37, 38, 43),
-	CardAlpha = 0.2,
+	CardAlpha = 0,
 	Stroke = rgb(62, 63, 71),
 	Text = rgb(250, 250, 252),
 	Body = rgb(192, 194, 202),
@@ -50,10 +48,12 @@ local Theme = {
 }
 
 local Tints = {
-	Green = { Top = rgb(88, 228, 88), Bot = rgb(34, 164, 52), Line = rgb(158, 252, 158), Sub = rgb(226, 255, 228) },
-	Blue = { Top = rgb(64, 144, 242), Bot = rgb(28, 82, 178), Line = rgb(156, 204, 255), Sub = rgb(222, 236, 255) },
-	Orange = { Top = rgb(255, 174, 46), Bot = rgb(224, 106, 12), Line = rgb(255, 218, 152), Sub = rgb(255, 238, 214) },
+	Purple = { Top = rgb(206, 78, 236), Bot = rgb(138, 38, 190), Dark = rgb(58, 14, 92), Line = rgb(236, 176, 255), Sub = rgb(246, 226, 255) },
+	Green = { Top = rgb(160, 240, 74), Bot = rgb(72, 186, 46), Dark = rgb(34, 90, 28), Line = rgb(216, 255, 164), Sub = rgb(238, 255, 224) },
+	Blue = { Top = rgb(64, 144, 242), Bot = rgb(28, 82, 178), Dark = rgb(16, 44, 104), Line = rgb(156, 204, 255), Sub = rgb(222, 236, 255) },
+	Orange = { Top = rgb(255, 176, 52), Bot = rgb(230, 108, 14), Dark = rgb(106, 50, 6), Line = rgb(255, 220, 160), Sub = rgb(255, 240, 218) },
 }
+Lib.TabColors = { "Purple", "Green", "Blue", "Orange" } -- sidebar chip colors, cycled per tab (cfg.Color overrides)
 
 ----------------------------------------------------------------------
 -- helpers
@@ -291,12 +291,6 @@ local ICONS = {
 		{ 13.5, 13.5, 1.8, 6, "fill", 1, -45 },
 	},
 	minimize = { { 9, 9, 10, 2, "fill", 1 } },
-	studs = {
-		{ 5, 5, 6, 6, "fill", "c" },
-		{ 13, 5, 6, 6, "fill", "c" },
-		{ 5, 13, 6, 6, "fill", "c" },
-		{ 13, 13, 6, 6, "fill", "c" },
-	},
 }
 
 local function makeIcon(parent, name, color, size)
@@ -358,58 +352,6 @@ local function makeIcon(parent, name, color, size)
 			end
 		end,
 	}
-end
-
-----------------------------------------------------------------------
--- stud texture
-----------------------------------------------------------------------
-local function buildStuds(parent, w, h)
-	local holder = new("Frame", {
-		Name = "Studs",
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 1,
-		ClipsDescendants = true,
-		Parent = parent,
-	})
-	local B = Lib.Branding
-	if B.StudImage then
-		new("ImageLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			Image = B.StudImage,
-			ImageTransparency = 0.94,
-			ScaleType = Enum.ScaleType.Tile,
-			TileSize = UDim2.fromOffset(32, 32),
-			Parent = holder,
-		})
-		return holder
-	end
-	-- classic stud: round bump on a square grid, lit from the top-left
-	local step = math.max(30, math.ceil(math.sqrt((w * h) / 450)))
-	local dot = math.clamp(math.floor(step * 0.46), 11, 18)
-	local inset = math.floor((step - dot) / 2)
-	for r = 0, math.ceil(h / step) - 1 do
-		for c = 0, math.ceil(w / step) - 1 do
-			new("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BorderSizePixel = 0,
-				Size = UDim2.fromOffset(dot, dot),
-				Position = UDim2.fromOffset(c * step + inset, r * step + inset),
-				Parent = holder,
-			}, {
-				corner("c"),
-				new("UIGradient", { Rotation = 45, Transparency = NumberSequence.new(0.82, 0.97) }),
-				new("UIStroke", {
-					Color = Color3.new(0, 0, 0),
-					Thickness = 1,
-					Transparency = 0.8,
-					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				}),
-			})
-		end
-	end
-	return holder
 end
 
 ----------------------------------------------------------------------
@@ -809,8 +751,13 @@ function Tab:_setSelected(on)
 	})
 	tween(self._btnStroke, 0.15, { Transparency = on and 0.35 or 1 })
 	tween(self._label, 0.15, { TextColor3 = on and Theme.Text or Theme.Sub })
-	tween(self._ind, 0.15, { BackgroundTransparency = on and 0 or 1 })
-	self._icon.SetColor(on and Theme.Text or Theme.Sub)
+	tween(
+		self._chipScale,
+		on and 0.28 or 0.15,
+		{ Scale = on and 1.16 or 1 },
+		on and Enum.EasingStyle.Back or Enum.EasingStyle.Quad
+	)
+	tween(self._chipStroke, 0.15, { Color = on and Color3.new(1, 1, 1) or self._tint.Dark })
 end
 
 function Tab:AddSection(title)
@@ -924,14 +871,55 @@ end
 
 function Tab:AddButton(cfg)
 	cfg = cfg or {}
-	local card, content, _, hover = makeCard(self._page, self:_nextOrder(), "TextButton", Tints.Green, true)
-	local _, titleLbl, descLbl = buildText(content, cfg.Title, cfg.Description, true, 0, true)
-	titleLbl.TextSize = 15
-	descLbl.TextColor3 = Tints.Green.Sub
+	local G = Tints.Green
+	local card, content, _, hover = makeCard(self._page, self:_nextOrder(), "TextButton", G, true)
 	local cardStroke = card:FindFirstChildOfClass("UIStroke")
-	cardStroke.Color = Tints.Green.Line
-	cardStroke.Transparency = 0.45
-	hoverFx(card, hover, 1, 0.9, 0.78)
+	cardStroke.Color = G.Dark
+	cardStroke.Thickness = 3
+	cardStroke.Transparency = 0
+	new("Frame", {
+		Name = "Bevel",
+		ZIndex = 2,
+		Position = UDim2.fromOffset(3, 3),
+		Size = UDim2.new(1, -6, 1, -6),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = card,
+	}, { corner(8), stroke(G.Line, 2, 0.35) })
+	local _, titleLbl, descLbl = buildText(content, cfg.Title, cfg.Description, true, 0, false)
+	titleLbl.Font = Enum.Font.GothamBlack
+	titleLbl.TextSize = 17
+	new("UIStroke", {
+		Color = G.Dark,
+		Thickness = 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		Parent = titleLbl,
+	})
+	descLbl.TextColor3 = G.Sub
+	new("UIStroke", {
+		Color = G.Dark,
+		Thickness = 1,
+		Transparency = 0.3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		Parent = descLbl,
+	})
+	local scale = new("UIScale", { Scale = 1, Parent = card })
+	card.MouseEnter:Connect(function()
+		tween(scale, 0.16, { Scale = 1.025 }, Enum.EasingStyle.Back)
+		tween(hover, 0.12, { BackgroundTransparency = 0.92 })
+	end)
+	card.MouseLeave:Connect(function()
+		tween(scale, 0.12, { Scale = 1 })
+		tween(hover, 0.12, { BackgroundTransparency = 1 })
+	end)
+	card.MouseButton1Down:Connect(function()
+		tween(scale, 0.06, { Scale = 0.95 })
+		tween(hover, 0.06, { BackgroundTransparency = 0.8 })
+	end)
+	card.MouseButton1Up:Connect(function()
+		tween(scale, 0.22, { Scale = 1.025 }, Enum.EasingStyle.Back)
+		tween(hover, 0.1, { BackgroundTransparency = 0.92 })
+	end)
 	local el = setmetatable({
 		Frame = card,
 		_title = titleLbl,
@@ -942,8 +930,6 @@ function Tab:AddButton(cfg)
 		Type = "Button",
 	}, Button)
 	card.MouseButton1Click:Connect(function()
-		cardStroke.Transparency = 0
-		tween(cardStroke, 0.3, { Transparency = 0.45 })
 		fire(el._cb)
 	end)
 	return self:_register(el)
@@ -1164,16 +1150,17 @@ function Window:AddTab(cfg)
 		Type = "Tab",
 	}, Tab)
 
+	local tint = Tints[cfg.Color or Lib.TabColors[(index - 1) % #Lib.TabColors + 1]] or Tints.Purple
 	local btn = new("TextButton", {
 		Name = "Tab_" .. index,
 		LayoutOrder = index,
-		Size = UDim2.new(1, 0, 0, 38),
+		Size = UDim2.new(1, 0, 0, 44),
 		BackgroundColor3 = Theme.Card,
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
 		Parent = ui.tabList,
-	}, { corner(10) })
+	}, { corner(12) })
 	local btnStroke = new("UIStroke", {
 		Color = Theme.PurpleLine,
 		Thickness = 1,
@@ -1181,21 +1168,35 @@ function Window:AddTab(cfg)
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = btn,
 	})
-	local ind = new("Frame", {
+	local chipStroke = new("UIStroke", {
+		Color = tint.Dark,
+		Thickness = 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	})
+	local chip = new("Frame", {
+		Name = "Chip",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.fromOffset(3, 16),
-		BackgroundColor3 = Theme.PurpleLine,
-		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 10, 0.5, 0),
+		Size = UDim2.fromOffset(30, 30),
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
 		Parent = btn,
-	}, { corner(2) })
-	local icon = makeIcon(btn, cfg.Icon, Theme.Sub, 18)
-	icon.Frame.Position = UDim2.new(0, 14, 0.5, -9)
+	}, { corner(9), gradient(tint.Top, tint.Bot, 90), chipStroke })
+	new("Frame", {
+		Name = "Gloss",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = chip,
+	}, { corner(9), glossGradient() })
+	local chipScale = new("UIScale", { Scale = 1, Parent = chip })
+	local icon = makeIcon(chip, cfg.Icon, Color3.new(1, 1, 1), 16)
+	icon.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Frame.Position = UDim2.fromScale(0.5, 0.5)
 	local lbl = new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(42, 0),
-		Size = UDim2.new(1, -50, 1, 0),
+		Position = UDim2.fromOffset(50, 0),
+		Size = UDim2.new(1, -58, 1, 0),
 		Font = Enum.Font.GothamBold,
 		TextSize = 13,
 		TextColor3 = Theme.Sub,
@@ -1205,15 +1206,26 @@ function Window:AddTab(cfg)
 		Text = tab.Title,
 		Parent = btn,
 	})
+	local function chipTo(value, t, style)
+		tween(chipScale, t, { Scale = value }, style)
+	end
 	btn.MouseEnter:Connect(function()
 		if not tab.Selected then
 			tween(btn, 0.12, { BackgroundTransparency = 0.6 })
+			chipTo(1.12, 0.16, Enum.EasingStyle.Back)
 		end
 	end)
 	btn.MouseLeave:Connect(function()
 		if not tab.Selected then
 			tween(btn, 0.12, { BackgroundTransparency = 1 })
+			chipTo(1, 0.12)
 		end
+	end)
+	btn.MouseButton1Down:Connect(function()
+		chipTo(0.88, 0.06)
+	end)
+	btn.MouseButton1Up:Connect(function()
+		chipTo(tab.Selected and 1.16 or 1.12, 0.22, Enum.EasingStyle.Back)
 	end)
 	btn.MouseButton1Click:Connect(function()
 		self:SelectTab(tab)
@@ -1232,7 +1244,8 @@ function Window:AddTab(cfg)
 		Parent = ui.pages,
 	}, { listLayout(8), pad(4, 18, 16, 16) })
 
-	tab._btn, tab._btnStroke, tab._label, tab._icon, tab._ind, tab._page = btn, btnStroke, lbl, icon, ind, page
+	tab._btn, tab._btnStroke, tab._label, tab._page = btn, btnStroke, lbl, page
+	tab._chipScale, tab._chipStroke, tab._tint = chipScale, chipStroke, tint
 	self.Tabs[index] = tab
 	if index == 1 then
 		self:SelectTab(tab)
@@ -1280,24 +1293,6 @@ end
 
 function Window:ToggleVisible()
 	self:SetVisible(not self.Visible)
-end
-
-function Window:SetStuds(on)
-	on = on and true or false
-	if on and not self._studs then
-		self._studs = buildStuds(self._studHost, self._W, self._H)
-	end
-	if self._studs then
-		self._studs.Visible = on
-	end
-	self.StudsOn = on
-	if self._paintStud then
-		self._paintStud(on)
-	end
-end
-
-function Window:ToggleStuds()
-	self:SetStuds(not self.StudsOn)
 end
 
 function Window:SetToggleKey(keyCode)
@@ -1349,7 +1344,7 @@ function Lib:CreateWindow(cfg)
 	local sideW = math.clamp(cfg.SideBarWidth or 200, 150, 220)
 	sideW = math.max(120, math.min(sideW, math.floor(W * 0.34)))
 	local searchW = math.clamp(math.floor(W * 0.26), 110, 200)
-	local rightReserve = searchW + 8 + 34 + 8 + 34 + 24
+	local rightReserve = searchW + 8 + 34 + 12 + 12
 
 	local win = setmetatable({
 		Tabs = {},
@@ -1651,38 +1646,9 @@ function Lib:CreateWindow(cfg)
 		tween(minBtn, 0.12, { BackgroundTransparency = 0 })
 	end)
 
-	local studGradient = gradient(Tints.Orange.Top, Tints.Orange.Bot, 90)
-	local studStroke = stroke(Tints.Orange.Line, 1, 0.3)
-	local studBtn = new("TextButton", {
-		Name = "StudsButton",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -54, 0.5, 0),
-		Size = UDim2.fromOffset(34, 34),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Text = "",
-		AutoButtonColor = false,
-		Parent = header,
-	}, { corner(9), studStroke, studGradient })
-	local studIcon = makeIcon(studBtn, "studs", Color3.new(1, 1, 1), 18)
-	studIcon.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	studIcon.Frame.Position = UDim2.fromScale(0.5, 0.5)
-	win._paintStud = function(on)
-		studGradient.Color = on and ColorSequence.new(Tints.Orange.Top, Tints.Orange.Bot)
-			or ColorSequence.new(rgb(88, 62, 140), rgb(54, 34, 96))
-		studStroke.Color = on and Tints.Orange.Line or Theme.PurpleLine
-		studStroke.Transparency = on and 0.3 or 0.6
-		studIcon.SetColor(on and Color3.new(1, 1, 1) or rgb(214, 190, 245))
-	end
-	studBtn.MouseEnter:Connect(function()
-		tween(studBtn, 0.12, { BackgroundTransparency = 0.15 })
-	end)
-	studBtn.MouseLeave:Connect(function()
-		tween(studBtn, 0.12, { BackgroundTransparency = 0 })
-	end)
-
 	local searchBox = new("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -96, 0.5, 0),
+		Position = UDim2.new(1, -54, 0.5, 0),
 		Size = UDim2.fromOffset(searchW, 34),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 0.55,
@@ -1715,7 +1681,6 @@ function Lib:CreateWindow(cfg)
 	})
 
 	win.Gui, win.Root = gui, shell
-	win._studHost, win._W, win._H = root, W, H
 	win._scale = scale
 	win._ui = {
 		tabList = tabList,
@@ -1730,10 +1695,6 @@ function Lib:CreateWindow(cfg)
 	connect(minBtn.MouseButton1Click, function()
 		win:SetVisible(false)
 	end)
-	connect(studBtn.MouseButton1Click, function()
-		win:ToggleStuds()
-	end)
-	win:SetStuds(B.Studs and true or false)
 	connect(searchInput:GetPropertyChangedSignal("Text"), function()
 		local trimmed = searchInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
 		win._query = plain(trimmed)
