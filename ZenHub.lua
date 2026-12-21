@@ -239,8 +239,9 @@ local State = { Open = false }
 local Toasts = New("Frame", {
     AnchorPoint = Vector2.new(1, 1),
     Position = UDim2.new(1, -20, 1, -20),
-    Size = UDim2.fromOffset(300, 400),
+    Size = UDim2.fromOffset(300, 140),
     BackgroundTransparency = 1,
+    ZIndex = 50,
 }, Gui)
 
 New("UIListLayout", {
@@ -249,8 +250,41 @@ New("UIListLayout", {
     SortOrder = Enum.SortOrder.LayoutOrder,
 }, Toasts)
 
+local ToastScale = New("UIScale", { Scale = 0.8 }, Toasts)
+local ToastId = 0
+local MaxToasts = 2
+
 local function Notify(Title, Body)
-    local Slot = New("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1 }, Toasts)
+    ToastId += 1
+
+    local Id = ToastId
+    local Name = string.upper(Title)
+
+    -- same title replaces the old toast, so repeated taps never stack
+    local Existing = Toasts:FindFirstChild(Name)
+
+    if Existing then
+        Existing:Destroy()
+    end
+
+    -- keep at most MaxToasts visible
+    local Alive = {}
+
+    for _, Child in ipairs(Toasts:GetChildren()) do
+        if Child:IsA("Frame") then
+            table.insert(Alive, Child)
+        end
+    end
+
+    table.sort(Alive, function(A, B)
+        return A.LayoutOrder < B.LayoutOrder
+    end)
+
+    while #Alive >= MaxToasts do
+        table.remove(Alive, 1):Destroy()
+    end
+
+    local Slot = New("Frame", { Name = Name, Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = Id }, Toasts)
     local Card = Panel(Slot, UDim2.fromScale(1, 1), UDim2.new(1.3, 0, 0, 0), 0.08, "Frame", 14)
 
     local Bar = New("Frame", {
@@ -261,14 +295,17 @@ local function Notify(Title, Body)
     }, Card)
 
     Corner(Bar, 2)
-    Text(Card, string.upper(Title), 13, Fonts.Heavy, White, 26, 12)
+    Text(Card, Name, 13, Fonts.Heavy, White, 26, 12)
     Text(Card, Body, 12, Fonts.Medium, Muted, 26, 33, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -40, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd })
 
-    Tween(Card, 0.5, { Position = UDim2.new() })
+    Tween(Card, 0.4, { Position = UDim2.new() })
 
-    task.delay(3.2, function()
-        Tween(Card, 0.5, { Position = UDim2.new(1.3, 0, 0, 0) })
-        task.delay(0.6, function()
+    task.delay(1.8, function()
+        if not Slot.Parent then return end
+
+        Tween(Card, 0.35, { Position = UDim2.new(1.3, 0, 0, 0) })
+
+        task.delay(0.4, function()
             Slot:Destroy()
         end)
     end)
