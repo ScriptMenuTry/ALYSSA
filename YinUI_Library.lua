@@ -5,7 +5,8 @@
 -- AddParagraph, SetDesc, Notify, Localize, RefreshLocale, SelectTab,
 -- ToggleVisible, Destroy, MinimizeKey, Root, Gui, Frame.
 -- Look: charcoal panels, purple gradient header, animated colored chip tabs,
--- chunky green action buttons, blue dropdown cards, orange active-toggle cards.
+-- chunky green action buttons, blue dropdown cards, orange active-toggle cards,
+-- classic Roblox stud texture (drawn) on the background, action buttons and tabs.
 -- Branding lives in Lib.Branding; sidebar chip colors in Lib.TabColors.
 
 local Players = game:GetService("Players")
@@ -20,6 +21,7 @@ Lib.Branding = {
 	Footer = "Premium",
 	Icon = "rbxassetid://112912821686427",
 	Subtitle = nil,
+	Studs = true, -- classic stud texture on the background, action buttons and tabs
 }
 Lib.T = function(s)
 	return s
@@ -33,7 +35,7 @@ end
 local Theme = {
 	Window = rgb(26, 27, 31),
 	Card = rgb(37, 38, 43),
-	CardAlpha = 0,
+	CardAlpha = 0.1,
 	Stroke = rgb(62, 63, 71),
 	Text = rgb(250, 250, 252),
 	Body = rgb(192, 194, 202),
@@ -355,6 +357,62 @@ local function makeIcon(parent, name, color, size)
 end
 
 ----------------------------------------------------------------------
+-- classic stud texture: rounded tile with an L-shaped bevel (drawn, no asset id)
+----------------------------------------------------------------------
+local WHITE = Color3.new(1, 1, 1)
+
+local function addStud(parent, x, y, size, strength, fill)
+	local f = new("Frame", {
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = fill,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(size, size),
+		Parent = parent,
+	}, { corner(math.max(3, math.floor(size * 0.28))) })
+	local st = new("UIStroke", {
+		Color = WHITE,
+		Thickness = size >= 14 and 2 or 1.5,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = f,
+	})
+	-- gradient runs top-right (clear) to bottom-left (strong): the stroke reads as an L
+	new("UIGradient", {
+		Rotation = 135,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.42, 0.97),
+			NumberSequenceKeypoint.new(0.75, math.min(1, strength + 0.12)),
+			NumberSequenceKeypoint.new(1, strength),
+		}),
+		Parent = st,
+	})
+end
+
+-- tiles a w x h area; async spreads the work over frames (used for lazy button/tab fills)
+local function fillStuds(host, w, h, step, size, strength, fill, async)
+	local inset = math.floor((step - size) / 2)
+	local cols, rows = math.max(1, math.ceil(w / step)), math.max(1, math.ceil(h / step))
+	local function run()
+		for r = 0, rows - 1 do
+			for c = 0, cols - 1 do
+				addStud(host, c * step + inset, r * step + inset, size, strength, fill)
+			end
+			if async then
+				task.wait()
+			end
+		end
+	end
+	if async then
+		task.spawn(function()
+			pcall(run)
+		end)
+	else
+		run()
+	end
+end
+
+----------------------------------------------------------------------
 -- localization hooks (Lib.T is replaced by the host script)
 ----------------------------------------------------------------------
 function Lib:Localize(obj, title, desc)
@@ -404,7 +462,7 @@ local function ensureNotify()
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, -16),
-		Size = UDim2.new(0, 300, 1, -32),
+		Size = UDim2.new(0, 330, 1, -32),
 		Parent = gui,
 	}, {
 		listLayout(8, {
@@ -416,6 +474,13 @@ local function ensureNotify()
 	return holder
 end
 
+local ToastTypes = {
+	info = { title = Color3.new(1, 1, 1), glow = Theme.PurpleMid },
+	success = { title = rgb(72, 232, 84), glow = rgb(60, 200, 80) },
+	warning = { title = rgb(255, 212, 64), glow = rgb(255, 190, 40) },
+	error = { title = rgb(255, 112, 112), glow = rgb(240, 70, 70) },
+}
+
 function Lib:Notify(cfg)
 	cfg = cfg or {}
 	local ok, holder = pcall(ensureNotify)
@@ -424,75 +489,145 @@ function Lib:Notify(cfg)
 	end
 	Lib._notifyOrder = (Lib._notifyOrder or 0) + 1
 
+	local kind = tostring(cfg.Type or ""):lower()
+	if kind == "" then
+		kind = plain(cfg.Title):find("success", 1, true) and "success" or "info"
+	end
+	local style = ToastTypes[kind] or ToastTypes.info
+
 	local toast = new("CanvasGroup", {
 		LayoutOrder = Lib._notifyOrder,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = Theme.Window,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		GroupTransparency = 1,
 		Parent = holder,
-	}, { corner(12), stroke(Theme.PurpleLine, 1, 0.55) })
+	}, {
+		corner(12),
+		stroke(rgb(70, 76, 90), 1.5, 0.25),
+		gradient(rgb(34, 37, 46), rgb(21, 23, 29), 90),
+	})
+	local scale = new("UIScale", { Scale = 0.92, Parent = toast })
+	new("Frame", {
+		Position = UDim2.new(0, 12, 0, 1),
+		Size = UDim2.new(1, -24, 0, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.88,
+		BorderSizePixel = 0,
+		Parent = toast,
+	})
 	local inner = new("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = toast,
-	}, { pad(12, 14, 14, 12) })
+	}, { pad(12, 10, 12, 12), new("UISizeConstraint", { MinSize = Vector2.new(0, 58) }) })
 
-	local toastIcon = Lib.Branding.Icon
-	local hasIcon = toastIcon ~= nil and tostring(toastIcon) ~= ""
-	if hasIcon then
-		new("ImageLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(28, 28),
-			Image = tostring(toastIcon),
-			Parent = inner,
-		}, { corner(7) })
+	-- icon with a soft colored glow
+	local iconBox = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(44, 44),
+		BackgroundTransparency = 1,
+		Parent = inner,
+	})
+	for _, g in ipairs({ { 56, 0.93 }, { 46, 0.87 }, { 38, 0.8 } }) do
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(g[1], g[1]),
+			BackgroundColor3 = style.glow,
+			BackgroundTransparency = g[2],
+			BorderSizePixel = 0,
+			Parent = iconBox,
+		}, { corner("c") })
 	end
+	new("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(32, 32),
+		BackgroundTransparency = 1,
+		Image = tostring(Lib.Branding.Icon),
+		Parent = iconBox,
+	}, { corner(8) })
+
+	-- text
 	local col = new("Frame", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(hasIcon and 38 or 0, 0),
-		Size = UDim2.new(1, hasIcon and -38 or 0, 0, 0),
+		Position = UDim2.fromOffset(54, 0),
+		Size = UDim2.new(1, -92, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = inner,
-	}, { listLayout(3) })
+	}, { listLayout(2) })
 	label({
 		LayoutOrder = 1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 14,
+		TextColor3 = style.title,
 		Text = tostring(cfg.Title or ""),
+		Outline = true,
 		Parent = col,
 	})
+	local contentText = tostring(cfg.Content or "")
 	label({
 		LayoutOrder = 2,
 		TextSize = 12,
 		TextColor3 = Theme.Body,
-		Text = tostring(cfg.Content or ""),
+		Text = contentText,
+		Visible = contentText ~= "",
 		Parent = col,
 	})
-	local bar = new("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, 0),
-		Size = UDim2.new(1, 0, 0, 3),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Parent = toast,
-	}, { gradient(Theme.PurpleTop, Theme.PurpleMid, 0) })
 
-	local duration = tonumber(cfg.Duration) or 5
-	tween(toast, 0.25, { GroupTransparency = 0 })
-	tween(bar, duration, { Size = UDim2.new(0, 0, 0, 3) }, Enum.EasingStyle.Linear)
-	task.delay(duration, function()
-		if not toast.Parent then
+	-- red close button
+	local close = new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.fromOffset(28, 28),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Text = "",
+		AutoButtonColor = false,
+		Parent = inner,
+	}, { corner(7), gradient(rgb(255, 98, 98), rgb(200, 34, 44), 90), stroke(rgb(110, 14, 22), 2, 0) })
+	for _, rot in ipairs({ 45, -45 }) do
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(14, 3),
+			Rotation = rot,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Parent = close,
+		}, { corner(2) })
+	end
+	local closeScale = new("UIScale", { Scale = 1, Parent = close })
+	close.MouseEnter:Connect(function()
+		tween(closeScale, 0.12, { Scale = 1.1 }, Enum.EasingStyle.Back)
+	end)
+	close.MouseLeave:Connect(function()
+		tween(closeScale, 0.12, { Scale = 1 })
+	end)
+	close.MouseButton1Down:Connect(function()
+		tween(closeScale, 0.06, { Scale = 0.88 })
+	end)
+
+	local closed = false
+	local function dismiss()
+		if closed then
 			return
 		end
-		tween(toast, 0.25, { GroupTransparency = 1 })
-		task.delay(0.3, function()
+		closed = true
+		tween(toast, 0.2, { GroupTransparency = 1 })
+		tween(scale, 0.2, { Scale = 0.92 })
+		task.delay(0.25, function()
 			if toast.Parent then
 				toast:Destroy()
 			end
 		end)
-	end)
+	end
+	close.MouseButton1Click:Connect(dismiss)
+	tween(toast, 0.22, { GroupTransparency = 0 })
+	tween(scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(tonumber(cfg.Duration) or 5, dismiss)
 
 	local kids = {}
 	for _, c in ipairs(holder:GetChildren()) do
@@ -500,8 +635,8 @@ function Lib:Notify(cfg)
 			kids[#kids + 1] = c
 		end
 	end
-	table.sort(kids, function(a, b)
-		return a.LayoutOrder < b.LayoutOrder
+	table.sort(kids, function(x, y)
+		return x.LayoutOrder < y.LayoutOrder
 	end)
 	while #kids > 5 do
 		table.remove(kids, 1):Destroy()
@@ -758,6 +893,29 @@ function Tab:_setSelected(on)
 		on and Enum.EasingStyle.Back or Enum.EasingStyle.Quad
 	)
 	tween(self._chipStroke, 0.15, { Color = on and Color3.new(1, 1, 1) or self._tint.Dark })
+	if on and Lib.Branding.Studs then
+		if not self._rowStuds then
+			local host = new("Frame", {
+				Name = "Studs",
+				ZIndex = 1,
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				Position = UDim2.fromOffset(6, 4),
+				Size = UDim2.new(1, -12, 1, -8),
+				Parent = self._btn,
+			})
+			self._rowStuds = host
+			fillStuds(host, self.Window._rowW - 12, 36, 22, 17, 0.7, 0.97, true)
+		end
+		for _, el in ipairs(self.Elements) do
+			if el._buildStuds then
+				el:_buildStuds()
+			end
+		end
+	end
+	if self._rowStuds then
+		self._rowStuds.Visible = on
+	end
 end
 
 function Tab:AddSection(title)
@@ -932,7 +1090,28 @@ function Tab:AddButton(cfg)
 	card.MouseButton1Click:Connect(function()
 		fire(el._cb)
 	end)
-	return self:_register(el)
+	self:_register(el)
+	if self.Selected then
+		el:_buildStuds()
+	end
+	return el
+end
+
+function Button:_buildStuds()
+	if self._studsBuilt or not Lib.Branding.Studs then
+		return
+	end
+	self._studsBuilt = true
+	local host = new("Frame", {
+		Name = "Studs",
+		ZIndex = 2,
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Position = UDim2.fromOffset(3, 3),
+		Size = UDim2.new(1, -6, 1, -6),
+		Parent = self.Frame,
+	})
+	fillStuds(host, self.Tab.Window._cardW - 6, 70, 22, 17, 0.55, 0.93, true)
 end
 
 function Button:SetCallback(cb)
@@ -1175,6 +1354,7 @@ function Window:AddTab(cfg)
 	})
 	local chip = new("Frame", {
 		Name = "Chip",
+		ZIndex = 2,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 10, 0.5, 0),
 		Size = UDim2.fromOffset(30, 30),
@@ -1189,12 +1369,22 @@ function Window:AddTab(cfg)
 		BorderSizePixel = 0,
 		Parent = chip,
 	}, { corner(9), glossGradient() })
+	if Lib.Branding.Studs then
+		local studHost = new("Frame", {
+			Name = "Studs",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Parent = chip,
+		})
+		fillStuds(studHost, 30, 30, 15, 11, 0.45, 0.94, false)
+	end
 	local chipScale = new("UIScale", { Scale = 1, Parent = chip })
 	local icon = makeIcon(chip, cfg.Icon, Color3.new(1, 1, 1), 16)
 	icon.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Frame.Position = UDim2.fromScale(0.5, 0.5)
 	local lbl = new("TextLabel", {
 		BackgroundTransparency = 1,
+		ZIndex = 2,
 		Position = UDim2.fromOffset(50, 0),
 		Size = UDim2.new(1, -58, 1, 0),
 		Font = Enum.Font.GothamBold,
@@ -1404,6 +1594,21 @@ function Lib:CreateWindow(cfg)
 		Parent = shell,
 	}, { corner(14), stroke(Theme.Stroke, 1) })
 
+	win._cardW = W - sideW - 1 - 34
+	win._rowW = sideW - 20
+	if B.Studs then
+		local studLayer = new("Frame", {
+			Name = "Studs",
+			ZIndex = 1,
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			Size = UDim2.fromScale(1, 1),
+			Parent = root,
+		})
+		local step = math.max(36, math.ceil(math.sqrt((W * H) / 300)))
+		fillStuds(studLayer, W, H, step, step - 6, 0.82, 0.975, false)
+	end
+
 	-- sidebar
 	local sidebar = new("Frame", {
 		Name = "Sidebar",
@@ -1433,7 +1638,7 @@ function Lib:CreateWindow(cfg)
 		Size = UDim2.fromOffset(38, 38),
 		Position = UDim2.fromOffset(14, 15),
 		Parent = brand,
-	}, { corner(10), stroke(Theme.PurpleMid, 1.5, 0.15) })
+	}, { corner(10) })
 	local subtitle = cfg.Subtitle or B.Subtitle
 	local brandTitle = new("TextLabel", {
 		BackgroundTransparency = 1,
