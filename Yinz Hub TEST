@@ -10,6 +10,7 @@ local NightZSettings = {
     Logo = "rbxassetid://112912821686427",
     Glow = "rbxassetid://127417757716538",
     Topo = "rbxassetid://112912821686427",
+    Background = "rbxassetid://93438673947488",
     DevicePath = "YinZ/Device.json",
     Size = Vector2.new(960, 660),
     Accent = Color3.fromRGB(255, 255, 255),
@@ -2086,7 +2087,11 @@ TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
     end
 
     for _, Other in ipairs(Tab.SubTabs) do
-        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = Other == SubTab and 0 or 0.9, BackgroundColor3 = Other == SubTab and Color3.fromRGB(56, 56, 62) or Color3.new(1, 1, 1), TextColor3 = Color3.new(1, 1, 1) })
+        local Grad = Other.Pill:FindFirstChildOfClass("UIGradient")
+        if Grad then
+            Grad.Color = Other == SubTab and CardUtility.GemColor("orange") or ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36))
+        end
+        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), TextColor3 = Color3.new(1, 1, 1) })
     end
 end
 
@@ -2103,7 +2108,9 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
         TextColor3 = Color3.new(1, 1, 1),
     }, Tab.Pills)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Pill)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Pill)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2 }, Pill)
+    InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36)), Rotation = 90 }, Pill)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, Pill)
 
     local SubTab = {
@@ -3314,12 +3321,23 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     -- classic Roblox baseplate in dark mode: dark gray with a grid of studs
     Window.Main.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
 
+    -- picture background (replaces the white / grey look)
+    Window.Background = InstanceUtility.Create("ImageLabel", {
+        Name = "Background",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Image = NightZSettings.Background,
+        ScaleType = Enum.ScaleType.Crop,
+        ZIndex = 0,
+    }, Window.Main)
+
     local Studs = InstanceUtility.Create("Frame", {
         Name = "Studs",
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         ClipsDescendants = true,
         ZIndex = 0,
+        Visible = false,
     }, Window.Main)
 
     for Column = 0, math.ceil(NightZSettings.Size.X / 44) do
@@ -3343,11 +3361,11 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     local FrameLine = InstanceUtility.Create("UIGradient", {
         Rotation = 0,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(0.22, Color3.fromRGB(12, 12, 14)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(0.72, Color3.fromRGB(12, 12, 14)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 176, 56)),
+            ColorSequenceKeypoint.new(0.22, Color3.fromRGB(40, 20, 6)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 176, 56)),
+            ColorSequenceKeypoint.new(0.72, Color3.fromRGB(40, 20, 6)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 176, 56)),
         }),
     }, FrameStroke)
 
