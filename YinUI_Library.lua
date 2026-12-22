@@ -22,7 +22,6 @@ Lib.Branding = {
 	Icon = "rbxassetid://112912821686427",
 	Subtitle = nil,
 	Studs = true, -- classic stud texture on the background, action buttons and tabs
-	Nav = true, -- bottom navigation pill: one animated button per tab
 }
 Lib.T = function(s)
 	return s
@@ -462,8 +461,8 @@ local function ensureNotify()
 	local holder = new("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -88),
-		Size = UDim2.new(0, 330, 1, -104),
+		Position = UDim2.new(1, -16, 1, -16),
+		Size = UDim2.new(0, 330, 1, -32),
 		Parent = gui,
 	}, {
 		listLayout(8, {
@@ -996,15 +995,6 @@ function Tab:_setSelected(on)
 				el:_buildStuds()
 			end
 		end
-	end
-	if self._navScale then
-		tween(
-			self._navScale,
-			on and 0.28 or 0.15,
-			{ Scale = on and 1.2 or 1 },
-			on and Enum.EasingStyle.Back or Enum.EasingStyle.Quad
-		)
-		tween(self._navStroke, 0.15, { Color = on and Color3.new(1, 1, 1) or self._tint.Dark })
 	end
 	if self._rowStuds then
 		self._rowStuds.Visible = on
@@ -1554,94 +1544,11 @@ function Window:AddTab(cfg)
 
 	tab._btn, tab._btnStroke, tab._label, tab._page = btn, btnStroke, lbl, page
 	tab._chipScale, tab._chipStroke, tab._tint = chipScale, chipStroke, tint
-	self:_addNavChip(tab, tint, cfg.Icon)
 	self.Tabs[index] = tab
 	if index == 1 then
 		self:SelectTab(tab)
 	end
 	return tab
-end
-
-function Window:_addNavChip(tab, tint, iconName)
-	local nav = self._nav
-	if not nav then
-		return
-	end
-	local white = Color3.new(1, 1, 1)
-	local chipStroke = new("UIStroke", {
-		Color = tint.Dark,
-		Thickness = 3,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	})
-	local btn = new("TextButton", {
-		Name = "Nav_" .. tab.Index,
-		LayoutOrder = tab.Index,
-		Size = UDim2.fromOffset(44, 44),
-		BackgroundColor3 = white,
-		Text = "",
-		AutoButtonColor = false,
-		Parent = nav.scroll,
-	}, { corner(12), gradient(tint.Top, tint.Bot, 90), chipStroke })
-	new("Frame", {
-		Name = "Bevel",
-		Position = UDim2.fromOffset(3, 3),
-		Size = UDim2.new(1, -6, 1, -6),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Parent = btn,
-	}, { corner(9), stroke(tint.Line, 2, 0.5) })
-	new("Frame", {
-		Name = "Gloss",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = white,
-		BorderSizePixel = 0,
-		Parent = btn,
-	}, { corner(12), glossGradient() })
-	local icon = makeIcon(btn, iconName, white, 24)
-	icon.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Frame.Position = UDim2.fromScale(0.5, 0.5)
-	local sc = new("UIScale", { Scale = 1, Parent = btn })
-	tab._navScale, tab._navStroke = sc, chipStroke
-
-	local function to(value, t, style)
-		tween(sc, t, { Scale = value }, style)
-	end
-	btn.MouseEnter:Connect(function()
-		if not tab.Selected then
-			to(1.1, 0.16, Enum.EasingStyle.Back)
-		end
-		local title = tostring(tab.Title or ""):gsub("<[^>]->", "")
-		nav.tipLbl.Text = title
-		nav.tip.Position = UDim2.fromOffset(
-			btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2,
-			nav.holder.AbsolutePosition.Y - 8
-		)
-		nav.tip.Visible = true
-	end)
-	btn.MouseLeave:Connect(function()
-		if not tab.Selected then
-			to(1, 0.12)
-		end
-		nav.tip.Visible = false
-	end)
-	btn.MouseButton1Down:Connect(function()
-		to(0.88, 0.06)
-	end)
-	btn.MouseButton1Up:Connect(function()
-		to(tab.Selected and 1.2 or 1.1, 0.22, Enum.EasingStyle.Back)
-	end)
-	btn.MouseButton1Click:Connect(function()
-		if self.Visible and self.Current == tab then
-			self:SetVisible(false)
-		else
-			self:SetVisible(true)
-			self:SelectTab(tab)
-		end
-	end)
-
-	nav.count = nav.count + 1
-	nav.holder.Size = UDim2.fromOffset(math.clamp(nav.count * 52 + 24, 90, nav.maxW), 66)
-	nav.holder.Visible = true
 end
 
 function Window:SelectTab(which)
@@ -2128,86 +2035,6 @@ function Lib:CreateWindow(cfg)
 		rightReserve = rightReserve,
 		scrollThickness = scrollThickness,
 	}
-
-	if B.Nav ~= false then
-		local holder = new("Frame", {
-			Name = "NavPill",
-			ZIndex = 5,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -14),
-			Size = UDim2.fromOffset(90, 66),
-			BackgroundTransparency = 1,
-			Visible = false,
-			Parent = gui,
-		})
-		new("Frame", {
-			Name = "Shadow",
-			ZIndex = 1,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, 5),
-			Size = UDim2.new(1, 10, 1, 10),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 0.75,
-			BorderSizePixel = 0,
-			Parent = holder,
-		}, { corner("c") })
-		local pill = new("Frame", {
-			Name = "Pill",
-			ZIndex = 2,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = rgb(24, 28, 38),
-			BackgroundTransparency = 0.15,
-			BorderSizePixel = 0,
-			Parent = holder,
-		}, { corner("c"), stroke(Color3.new(1, 1, 1), 1, 0.82) })
-		local scroll = new("ScrollingFrame", {
-			Name = "Chips",
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
-			CanvasSize = UDim2.new(),
-			AutomaticCanvasSize = Enum.AutomaticSize.X,
-			ScrollingDirection = Enum.ScrollingDirection.X,
-			ScrollBarThickness = 0,
-			Parent = pill,
-		}, {
-			listLayout(8, {
-				FillDirection = Enum.FillDirection.Horizontal,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-			}),
-			pad(0, 16, 0, 16),
-		})
-		local tip = new("Frame", {
-			Name = "NavTip",
-			ZIndex = 8,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Visible = false,
-			Size = UDim2.fromOffset(0, 26),
-			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = rgb(18, 20, 28),
-			BackgroundTransparency = 0.08,
-			BorderSizePixel = 0,
-			Parent = gui,
-		}, { corner(8), stroke(Color3.new(1, 1, 1), 1, 0.8), pad(0, 10, 0, 10) })
-		local tipLbl = new("TextLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 0, 1, 0),
-			AutomaticSize = Enum.AutomaticSize.X,
-			Font = Enum.Font.GothamBold,
-			TextSize = 12,
-			TextColor3 = Theme.Text,
-			Text = "",
-			Parent = tip,
-		})
-		win._nav = {
-			holder = holder,
-			scroll = scroll,
-			tip = tip,
-			tipLbl = tipLbl,
-			count = 0,
-			maxW = math.max(120, math.floor(vp.X * 0.92)),
-		}
-	end
 
 	-- interaction
 	connect(minBtn.MouseButton1Click, function()
