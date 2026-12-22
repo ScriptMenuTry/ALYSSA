@@ -230,6 +230,26 @@ CardUtility.Gradient = function(Target: Instance, Light: number, Rotation: numbe
     return Gradient
 end
 
+-- puts a gem (gradient + outline) on its own frame behind a text button so the gradient never tints the text
+CardUtility.GemBehind = function(Button: GuiObject, Gem: any, Radius: number)
+    Button.BackgroundTransparency = 1
+    Button.ZIndex = 2
+
+    local Back = InstanceUtility.Create("Frame", {
+        Name = "Gem",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 1,
+    }, Button)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, Radius) }, Back)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Back)
+    InstanceUtility.Create("UIGradient", { Color = typeof(Gem) == "string" and CardUtility.GemColor(Gem) or Gem, Rotation = 90 }, Back)
+
+    return Back
+end
+
 CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     local Card = InstanceUtility.Create("TextButton", {
         Size = Size,
@@ -1107,14 +1127,13 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     local Badge = InstanceUtility.Create("TextLabel", {
         Size = UDim2.fromOffset(72, 26),
         Position = UDim2.new(1, -92, 0, 22),
-        BackgroundColor3 = NightZSettings.Accent,
         FontFace = Fonts.Bold,
         Text = Subscription.Status or "ACTIVE",
         TextSize = 12,
-        TextColor3 = NightZSettings.OnAccent,
+        TextColor3 = Color3.new(1, 1, 1),
     }, Card)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Badge)
+    CardUtility.GemBehind(Badge, "green", 13)
 
     local Track = InstanceUtility.Create("Frame", {
         Size = UDim2.new(1, -40, 0, 5),
@@ -1297,10 +1316,10 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         FontFace = Fonts.Heavy,
         Text = "COPY CHANNEL LINK",
         TextSize = 15,
-        TextColor3 = NightZSettings.OnAccent,
+        TextColor3 = Color3.new(1, 1, 1),
     }, Channel)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Visit)
+    CardUtility.GemBehind(Visit, "orange", 12)
 
     local CopyChannel = function()
         local ok = pcall(function()
@@ -2485,17 +2504,15 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
         local Button = InstanceUtility.Create("TextButton", {
             AutomaticSize = Enum.AutomaticSize.X,
             Size = UDim2.fromOffset(0, 42),
-            BackgroundColor3 = Info.Primary and NightZSettings.Accent or Color3.new(1, 1, 1),
-            BackgroundTransparency = Info.Primary and 0 or 0.9,
             AutoButtonColor = false,
             FontFace = Fonts.Bold,
             Text = Info.Name,
             TextSize = 15,
-            TextColor3 = Info.Primary and NightZSettings.OnAccent or NightZSettings.White,
+            TextColor3 = Color3.new(1, 1, 1),
             LayoutOrder = Order,
         }, Buttons)
 
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
+        CardUtility.GemBehind(Button, Info.Primary and "green" or ColorSequence.new(Color3.fromRGB(58, 58, 78), Color3.fromRGB(30, 30, 42)), 12)
         InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 24) }, Button)
 
         Button.MouseButton1Click:Connect(function()
@@ -3264,7 +3281,7 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Slide(Window.Layout, { Position = UDim2.fromScale(-PageUtility.GetSlot(Window.Current), 0) })
     InstanceUtility.Slide(Window.Main.Top, { Position = UDim2.new() })
     InstanceUtility.Slide(Window.SidePanel, { Position = UDim2.fromOffset(30, 118) })
-    InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = Color3.new(1, 1, 1) })
+    InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = Color3.fromRGB(20, 20, 26) })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 1 })
