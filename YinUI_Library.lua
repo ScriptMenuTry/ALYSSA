@@ -54,8 +54,13 @@ local Tints = {
 	Green = { Top = rgb(160, 240, 74), Bot = rgb(72, 186, 46), Dark = rgb(34, 90, 28), Line = rgb(216, 255, 164), Sub = rgb(238, 255, 224) },
 	Blue = { Top = rgb(64, 144, 242), Bot = rgb(28, 82, 178), Dark = rgb(16, 44, 104), Line = rgb(156, 204, 255), Sub = rgb(222, 236, 255) },
 	Orange = { Top = rgb(255, 176, 52), Bot = rgb(230, 108, 14), Dark = rgb(106, 50, 6), Line = rgb(255, 220, 160), Sub = rgb(255, 240, 218) },
+	Coral = { Top = rgb(255, 132, 88), Bot = rgb(226, 72, 52), Dark = rgb(96, 26, 22), Line = rgb(255, 202, 174), Sub = rgb(255, 238, 230) },
+	Pink = { Top = rgb(255, 98, 134), Bot = rgb(214, 42, 86), Dark = rgb(96, 16, 46), Line = rgb(255, 192, 212), Sub = rgb(255, 234, 240) },
+	Mint = { Top = rgb(112, 242, 202), Bot = rgb(42, 190, 122), Dark = rgb(14, 84, 52), Line = rgb(202, 255, 232), Sub = rgb(232, 255, 244) },
+	Yellow = { Top = rgb(255, 238, 98), Bot = rgb(234, 182, 26), Dark = rgb(108, 78, 8), Line = rgb(255, 248, 176), Sub = rgb(255, 250, 222) },
+	Cyan = { Top = rgb(102, 216, 238), Bot = rgb(42, 152, 202), Dark = rgb(14, 66, 96), Line = rgb(192, 242, 255), Sub = rgb(230, 248, 255) },
 }
-Lib.TabColors = { "Purple", "Green", "Blue", "Orange" } -- sidebar chip colors, cycled per tab (cfg.Color overrides)
+Lib.TabColors = { "Orange", "Pink", "Green", "Mint", "Purple", "Blue", "Yellow", "Cyan", "Coral" } -- sidebar chip colors, cycled per tab (cfg.Color overrides)
 
 ----------------------------------------------------------------------
 -- helpers
@@ -114,6 +119,43 @@ local function glossGradient()
 			NumberSequenceKeypoint.new(1, 1),
 		}),
 	})
+end
+
+-- glossy gem tile: darker frame, glass panel, curved gleam, two corner sparkles
+local function gemLayers(host, tint, r)
+	local white = Color3.new(1, 1, 1)
+	local inset = math.max(4, math.floor(r * 0.45))
+	local panel = new("Frame", {
+		Name = "Glass",
+		Position = UDim2.fromOffset(inset, inset),
+		Size = UDim2.new(1, -inset * 2, 1, -inset * 2),
+		BackgroundColor3 = white,
+		BorderSizePixel = 0,
+		Parent = host,
+	}, { corner(math.max(3, r - 3)), gradient(tint.Top, tint.Bot, 90), stroke(tint.Line, 1, 0.45) })
+	new("Frame", {
+		Name = "Gleam",
+		Position = UDim2.fromScale(0.08, 0.05),
+		Size = UDim2.fromScale(0.84, 0.46),
+		BackgroundColor3 = white,
+		BorderSizePixel = 0,
+		Parent = panel,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.5, 0.92) }),
+	})
+	for _, d in ipairs({ { 0.82, 0.12 }, { 0.14, 0.84 } }) do
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(d[1], d[2]),
+			Size = UDim2.fromOffset(3, 3),
+			BackgroundColor3 = white,
+			BackgroundTransparency = 0.15,
+			BorderSizePixel = 0,
+			Parent = panel,
+		}, { corner("c") })
+	end
+	return panel
 end
 
 local function pad(t, r, b, l)
@@ -605,21 +647,8 @@ function Lib:Notify(cfg)
 		BackgroundColor3 = white,
 		BorderSizePixel = 0,
 		Parent = iconBox,
-	}, { corner(10), gradient(tint.Top, tint.Bot, 90), stroke(white, 2, 0) })
-	new("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = white,
-		BorderSizePixel = 0,
-		Parent = chip,
-	}, { corner(10), glossGradient() })
-	if Lib.Branding.Studs then
-		local chipStuds = new("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			Parent = chip,
-		})
-		fillStuds(chipStuds, 36, 36, 18, 13, 0.45, 0.94, false)
-	end
+	}, { corner(10), gradient(tint.Top:Lerp(tint.Dark, 0.35), tint.Bot:Lerp(tint.Dark, 0.45), 90), stroke(white, 2, 0) })
+	gemLayers(chip, tint, 10)
 	local iconName = tab and tab.Icon or (tab == nil and Lib.Branding.Icon or nil)
 	local ic = makeIcon(chip, iconName, white, 20)
 	ic.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1469,23 +1498,8 @@ function Window:AddTab(cfg)
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
 		Parent = btn,
-	}, { corner(9), gradient(tint.Top, tint.Bot, 90), chipStroke })
-	new("Frame", {
-		Name = "Gloss",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Parent = chip,
-	}, { corner(9), glossGradient() })
-	if Lib.Branding.Studs then
-		local studHost = new("Frame", {
-			Name = "Studs",
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			Parent = chip,
-		})
-		fillStuds(studHost, 30, 30, 15, 11, 0.45, 0.94, false)
-	end
+	}, { corner(9), gradient(tint.Top:Lerp(tint.Dark, 0.35), tint.Bot:Lerp(tint.Dark, 0.45), 90), chipStroke })
+	gemLayers(chip, tint, 9)
 	local chipScale = new("UIScale", { Scale = 1, Parent = chip })
 	local icon = makeIcon(chip, cfg.Icon, Color3.new(1, 1, 1), 16)
 	icon.Frame.AnchorPoint = Vector2.new(0.5, 0.5)
