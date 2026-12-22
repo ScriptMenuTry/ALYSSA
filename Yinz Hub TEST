@@ -521,7 +521,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     }, Page)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Avatar)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.8, Thickness = 1.5 }, Avatar)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 176, 56), Transparency = 0.1, Thickness = 2.5 }, Avatar)
 
     task.spawn(function()
         local ok, Image = pcall(Players.GetUserThumbnailAsync, Players, Me.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
@@ -586,17 +586,17 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 12, 14)),
-            ColorSequenceKeypoint.new(0.6, Color3.fromRGB(30, 30, 33)),
-            ColorSequenceKeypoint.new(0.84, Color3.fromRGB(110, 110, 116)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(246, 246, 249)),
+            ColorSequenceKeypoint.new(0.6, Color3.fromRGB(26, 26, 36)),
+            ColorSequenceKeypoint.new(0.84, Color3.fromRGB(40, 40, 56)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(58, 58, 80)),
         }),
         Rotation = -62,
     }, Panel)
 
     for Index, Wave in ipairs({
-        { 0.9, UDim2.fromOffset(330, 230), UDim2.fromOffset(-40, -70), -32, 0.9 },
-        { 0.8, UDim2.fromOffset(360, 250), UDim2.fromOffset(-110, -20), -28, 0.93 },
-        { 0.5, UDim2.fromOffset(380, 260), UDim2.fromOffset(-160, 70), -24, 0.95 },
+        { 0.9, UDim2.fromOffset(330, 230), UDim2.fromOffset(-40, -70), -32, 0.98 },
+        { 0.8, UDim2.fromOffset(360, 250), UDim2.fromOffset(-110, -20), -28, 0.98 },
+        { 0.5, UDim2.fromOffset(380, 260), UDim2.fromOffset(-160, 70), -24, 0.99 },
     }) do
         local Layer = InstanceUtility.Create("Frame", {
             Size = Wave[2],
@@ -611,7 +611,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     end
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Panel)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Panel)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 170, 60), Transparency = 0.35, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Panel)
     InstanceUtility.Icon(Panel, "sliders-horizontal", 16, UDim2.fromOffset(18, 15), Color3.fromRGB(225, 225, 232))
     InstanceUtility.Text(Panel, "Elements", 14, Fonts.Medium, Color3.fromRGB(225, 225, 232), UDim2.fromOffset(44, 14))
 
@@ -679,13 +679,13 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     local Info = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(714, 118),
         Size = UDim2.fromOffset(216, 508),
-        BackgroundColor3 = NightZSettings.Surface,
-        BackgroundTransparency = 0.12,
+        BackgroundColor3 = Color3.fromRGB(20, 22, 32),
+        BackgroundTransparency = 0.03,
     }, Page)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Info)
-    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Info)
-    InstanceUtility.Text(Info, "I N F O", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(20, 16))
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 170, 60), Transparency = 0.35, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Info)
+    InstanceUtility.Text(Info, "I N F O", 11, Fonts.Bold, Color3.fromRGB(255, 190, 90), UDim2.fromOffset(20, 16))
 
     for Order, Row in ipairs({
         { "GAME", "Blox Fruits" },
@@ -716,12 +716,14 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     }, Info)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Discord)
-    InstanceUtility.Text(Discord, "JOIN DISCORD", 15, Fonts.Heavy, NightZSettings.OnAccent, UDim2.fromOffset(16, 14))
-    InstanceUtility.Text(Discord, "Tap to copy invite", 11, Fonts.Medium, Color3.fromRGB(80, 80, 88), UDim2.fromOffset(16, 38))
-    InstanceUtility.Icon(Discord, "message-circle", 24, UDim2.new(1, -42, 0.5, -12), NightZSettings.OnAccent)
+    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("blue"), Rotation = 90 }, Discord)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(10, 12, 50), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Discord)
+    InstanceUtility.Text(Discord, "JOIN DISCORD", 15, Fonts.Heavy, Color3.new(1, 1, 1), UDim2.fromOffset(16, 14))
+    InstanceUtility.Text(Discord, "Tap to copy invite", 11, Fonts.Medium, Color3.fromRGB(220, 226, 255), UDim2.fromOffset(16, 38))
+    InstanceUtility.Icon(Discord, "message-circle", 24, UDim2.new(1, -42, 0.5, -12), Color3.new(1, 1, 1))
 
     Discord.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = Color3.fromRGB(220, 220, 226) })
+        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = Color3.fromRGB(215, 220, 255) })
     end)
 
     Discord.MouseLeave:Connect(function()
@@ -745,17 +747,17 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
     local Banner = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(266, 262),
         Size = UDim2.fromOffset(436, 196),
-        BackgroundColor3 = NightZSettings.Surface,
-        BackgroundTransparency = 0.25,
+        BackgroundColor3 = Color3.fromRGB(18, 20, 30),
+        BackgroundTransparency = 0.04,
         ClipsDescendants = true,
         Visible = false,
     }, Page)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 30) }, Banner)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 22) }, Banner)
 
-    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Banner)
+    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 176, 56), Thickness = 2.5 }, Banner)
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(NightZSettings.Accent),
+        Color = ColorSequence.new(Color3.fromRGB(255, 176, 56)),
         Rotation = 20,
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.2),
@@ -767,7 +769,7 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
     local Glyph = InstanceUtility.Text(Banner, "Z", 300, Fonts.Heavy, NightZSettings.Accent, UDim2.fromOffset(640, -70))
     Glyph.TextTransparency = 0.86
 
-    InstanceUtility.Text(Banner, "B L O X   F R U I T S", 12, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(34, 30))
+    InstanceUtility.Text(Banner, "B L O X   F R U I T S", 12, Fonts.Bold, Color3.fromRGB(255, 190, 90), UDim2.fromOffset(34, 30))
     InstanceUtility.Text(Banner, "Everything. One Hub.", 38, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(32, 50))
     InstanceUtility.Text(Banner, "Farm  ·  Raid  ·  Sea Events  ·  Race V4  ·  Fruits", 15, Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(34, 100))
 
@@ -783,16 +785,18 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
         local Chip = InstanceUtility.Create("TextLabel", {
             AutomaticSize = Enum.AutomaticSize.X,
             Size = UDim2.fromOffset(0, 32),
-            BackgroundColor3 = if Order == 3 then NightZSettings.Accent else Color3.new(1, 1, 1),
-            BackgroundTransparency = if Order == 3 then 0.15 else 0.92,
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = 0,
             FontFace = Fonts.Bold,
             Text = Label,
             TextSize = 12,
-            TextColor3 = if Order == 3 then NightZSettings.OnAccent else NightZSettings.White,
+            TextColor3 = Color3.new(1, 1, 1),
             LayoutOrder = Order,
         }, Chips)
 
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Chip)
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Chip)
+        InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Chip)
+        InstanceUtility.Create("UIGradient", { Color = Order == 3 and CardUtility.GemColor("orange") or ColorSequence.new(Color3.fromRGB(58, 58, 78), Color3.fromRGB(30, 30, 42)), Rotation = 90 }, Chip)
         InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, Chip)
     end
 
@@ -1562,7 +1566,7 @@ ControlUtility.AddSlider = function(Tab: { [string]: any }, Config: { [string]: 
     Label.BackgroundTransparency = 0
     Label.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 6) }, Label)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 205, 90), Transparency = 0.2, Thickness = 1.5 }, Label)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 205, 90), Transparency = 0.2, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Label)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }, Label)
 
     local Bar = InstanceUtility.Create("Frame", {
@@ -2109,7 +2113,7 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
     }, Tab.Pills)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Pill)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2 }, Pill)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Pill)
     InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36)), Rotation = 90 }, Pill)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, Pill)
 
@@ -2547,7 +2551,7 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
         TextColor3 = Color3.new(1, 1, 1),
     }, Card)
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Close)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(90, 10, 10), Thickness = 2 }, Close)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(90, 10, 10), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Close)
 
     local Gone = false
     local Dismiss = function()
