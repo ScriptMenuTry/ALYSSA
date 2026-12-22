@@ -2183,15 +2183,15 @@ TabUtility.PaintSide = function(Window: { [string]: any }, Tab: { [string]: any 
     local Active = Window.Current == Tab.PageName
     local Lit = Active or Hover
 
-    InstanceUtility.Tween(Tab.SideItem, 0.2, {
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = Active and 0 or (Hover and 0.55 or 1),
-    })
+    if Tab.SideGrad then
+        Tab.SideGrad.Color = Active and CardUtility.GemColor("orange") or (Hover and ColorSequence.new(Color3.fromRGB(70, 70, 92), Color3.fromRGB(36, 36, 50)) or ColorSequence.new(Color3.fromRGB(46, 46, 62), Color3.fromRGB(24, 24, 34)))
+    end
 
-    InstanceUtility.Tween(Tab.SideGlow, 0.2, { Transparency = Active and 0 or (Hover and 0.4 or 1) })
+    Tab.SideGlow.Color = Active and Color3.fromRGB(70, 34, 10) or Color3.fromRGB(8, 8, 14)
+    InstanceUtility.Tween(Tab.SideGlow, 0.2, { Transparency = 0 })
     InstanceUtility.Tween(Tab.SideBar, 0.2, { BackgroundTransparency = Active and 0 or 1 })
-    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(150, 148, 162) })
-    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(185, 183, 198) })
+    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = Color3.new(1, 1, 1) })
+    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(205, 205, 220) })
 end
 
 TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: any })
@@ -2200,7 +2200,7 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     local Item = InstanceUtility.Create("TextButton", {
         Size = UDim2.new(1, 0, 0, 44),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 1,
+        BackgroundTransparency = 0,
         AutoButtonColor = false,
         Text = "",
         LayoutOrder = Tab.Index,
@@ -2208,8 +2208,20 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Item)
 
-    Tab.SideGlow = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(70, 34, 10), Transparency = 1, Thickness = 2 }, Item)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("orange"), Rotation = 90 }, Item)
+    Tab.SideGlow = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Transparency = 0, Thickness = 2 }, Item)
+    Tab.SideGrad = InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(46, 46, 62), Color3.fromRGB(24, 24, 34)), Rotation = 90 }, Item)
+
+    -- coloured gem tile behind the icon, like a notification list row
+    local TileGems = { "orange", "green", "blue", "stone" }
+    local IconTile = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(11, 7),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+    }, Item)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, IconTile)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 1.5 }, IconTile)
+    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor(TileGems[(Tab.Index - 1) % #TileGems + 1]), Rotation = 90 }, IconTile)
 
     Tab.SideBar = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(4, 11),
@@ -2221,8 +2233,8 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Tab.SideBar)
 
-    Tab.SideIcon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(18, 13), Color3.fromRGB(150, 148, 162))
-    Tab.SideName = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Medium, Color3.fromRGB(185, 183, 198), UDim2.fromOffset(46, 12))
+    Tab.SideIcon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(17, 13), Color3.new(1, 1, 1))
+    Tab.SideName = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.new(1, 1, 1), UDim2.fromOffset(52, 12))
 
     local Star = InstanceUtility.Create("TextButton", {
         Position = UDim2.new(1, -34, 0, 8),
@@ -2466,40 +2478,84 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
         BackgroundTransparency = 1,
     }, Window.Toasts)
 
-    local Card = InstanceUtility.Create("Frame", {
+    local Card = InstanceUtility.Create("TextButton", {
         Size = UDim2.fromScale(1, 1),
         Position = UDim2.fromScale(1.3, 0),
-        BackgroundColor3 = NightZSettings.Surface,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        AutoButtonColor = false,
+        Text = "",
     }, Slot)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 20) }, Card)
+    -- dark panel, coloured glowing icon tile and a red close button (notification list style)
+    local Kinds = {
+        success = { Gem = "green", Title = Color3.fromRGB(90, 255, 90) },
+        warn = { Gem = "orange", Title = Color3.fromRGB(255, 220, 60) },
+        error = { Gem = "stone", Title = Color3.fromRGB(255, 100, 100) },
+    }
+    local Kind = Kinds[Config.Type or ""] or { Gem = "blue", Title = NightZSettings.White }
 
-    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Card)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Card)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 3 }, Card)
+    InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(34, 38, 52), Color3.fromRGB(18, 20, 30)), Rotation = 90 }, Card)
 
-    InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.15),
-            NumberSequenceKeypoint.new(0.8, 1),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-    }, Stroke)
+    local Glow = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(42, 41),
+        Size = UDim2.fromOffset(64, 64),
+        BackgroundColor3 = CardUtility.Gems[Config.Type and Kinds[Config.Type] and Kind.Gem or "blue"][2],
+        BackgroundTransparency = 0.8,
+        BorderSizePixel = 0,
+    }, Card)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Glow)
 
-    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 16, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 16))
+    local Tile = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(18, 17),
+        Size = UDim2.fromOffset(48, 48),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+    }, Card)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Tile)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2 }, Tile)
+    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor(Kind.Gem), Rotation = 90 }, Tile)
+    InstanceUtility.Icon(Tile, Config.Icon or "message-circle", 26, UDim2.fromOffset(11, 11), Color3.new(1, 1, 1))
 
-    local Content = InstanceUtility.Text(Card, Config.Content or "", 13, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(20, 40))
+    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 15, NightZSettings.Fonts.Heavy, Kind.Title, UDim2.fromOffset(80, 14))
+
+    local Content = InstanceUtility.Text(Card, Config.Content or "", 13, NightZSettings.Fonts.Medium, Color3.fromRGB(215, 215, 228), UDim2.fromOffset(80, 38))
     Content.AutomaticSize = Enum.AutomaticSize.None
-    Content.Size = UDim2.new(1, -40, 0, 32)
+    Content.Size = UDim2.new(1, -130, 0, 34)
     Content.TextWrapped = true
     Content.TextYAlignment = Enum.TextYAlignment.Top
     Content.TextTruncate = Enum.TextTruncate.AtEnd
 
-    InstanceUtility.Slide(Card, { Position = UDim2.new() })
+    local Close = InstanceUtility.Create("TextButton", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -14, 0.5, 0),
+        Size = UDim2.fromOffset(34, 34),
+        BackgroundColor3 = Color3.fromRGB(226, 52, 52),
+        AutoButtonColor = false,
+        FontFace = NightZSettings.Fonts.Heavy,
+        Text = "X",
+        TextSize = 16,
+        TextColor3 = Color3.new(1, 1, 1),
+    }, Card)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Close)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(90, 10, 10), Thickness = 2 }, Close)
 
-    task.delay(Config.Time or 4, function()
+    local Gone = false
+    local Dismiss = function()
+        if Gone then return end
+        Gone = true
         InstanceUtility.Slide(Card, { Position = UDim2.fromScale(1.3, 0) })
         task.delay(0.8, Slot.Destroy, Slot)
-    end)
+    end
+
+    Close.MouseButton1Click:Connect(Dismiss)
+    Card.MouseButton1Click:Connect(Dismiss)
+
+    InstanceUtility.Slide(Card, { Position = UDim2.new() })
+
+    task.delay(Config.Time or 4, Dismiss)
 end
 
 ConfigUtility.Pack = function(Control: { [string]: any })
@@ -2647,19 +2703,32 @@ WindowUtility.BuildToggle = function(Window: { [string]: any })
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0, 70, 0, 110),
         Size = UDim2.fromOffset(58, 58),
-        BackgroundColor3 = NightZSettings.Black,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         AutoButtonColor = false,
         Image = "",
         ZIndex = 10,
     }, Window.Gui)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
+    -- glossy orange gem button with the logo on it
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Button)
+    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("orange"), Rotation = 90 }, Button)
 
     Window.ToggleStroke = InstanceUtility.Create("UIStroke", {
-        Color = NightZSettings.Accent,
-        Thickness = 1.5,
-        Transparency = 0.2,
+        Color = Color3.fromRGB(70, 32, 8),
+        Thickness = 3,
+        Transparency = 0,
     }, Button)
+
+    local ToggleShine = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(5, 4),
+        Size = UDim2.new(1, -10, 0.4, 0),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.8,
+        BorderSizePixel = 0,
+        ZIndex = 10,
+    }, Button)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 11) }, ToggleShine)
 
     InstanceUtility.Create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -2802,7 +2871,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Top)
 
     local Nav = InstanceUtility.Create("Frame", {
-        BackgroundColor3 = Color3.fromRGB(10, 10, 13),
+        BackgroundColor3 = Color3.fromRGB(14, 14, 20),
         BackgroundTransparency = 0,
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -40, 0, 31),
@@ -2811,7 +2880,7 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Top)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Nav)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.15, Thickness = 1.5 }, Nav)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 170, 60), Transparency = 0.1, Thickness = 2 }, Nav)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, Nav)
 
     -- soft glow around the pill
@@ -2824,14 +2893,16 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Nav)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Halo)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(130, 135, 185), Transparency = 0.88, Thickness = 5 }, Halo)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 140, 40), Transparency = 0.82, Thickness = 5 }, Halo)
 
     Window.NavPill = InstanceUtility.Create("Frame", {
         Size = UDim2.fromOffset(0, 34),
-        BackgroundColor3 = Color3.fromRGB(38, 39, 48),
+        BackgroundColor3 = Color3.new(1, 1, 1),
     }, Nav)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 15) }, Window.NavPill)
+    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("orange"), Rotation = 90 }, Window.NavPill)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(70, 34, 10), Thickness = 2 }, Window.NavPill)
 
     Window.NavList = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
@@ -3240,8 +3311,8 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Window.Main)
 
-    -- classic Roblox baseplate: flat gray with a grid of studs
-    Window.Main.BackgroundColor3 = Color3.fromRGB(84, 84, 92)
+    -- classic Roblox baseplate in dark mode: dark gray with a grid of studs
+    Window.Main.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
 
     local Studs = InstanceUtility.Create("Frame", {
         Name = "Studs",
@@ -3256,13 +3327,13 @@ NightZ.CreateWindow = function(Config: { [string]: any })
             local Stud = InstanceUtility.Create("Frame", {
                 Position = UDim2.fromOffset(Column * 44 + 7, Row * 44 + 7),
                 Size = UDim2.fromOffset(30, 30),
-                BackgroundColor3 = Color3.fromRGB(104, 104, 112),
+                BackgroundColor3 = Color3.fromRGB(30, 30, 38),
                 BorderSizePixel = 0,
                 ZIndex = 0,
             }, Studs)
 
             InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Stud)
-            InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(58, 58, 66), Thickness = 2, Transparency = 0.15 }, Stud)
+            InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(10, 10, 14), Thickness = 2, Transparency = 0.1 }, Stud)
         end
     end
 
