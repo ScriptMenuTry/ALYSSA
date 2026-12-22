@@ -235,7 +235,7 @@ if v3 then
 		{ Title = "Sword Legend", Api = "Legendary Sword", Icon = "sword", Premium = true },
 		{ Title = "Haki Legendary", Api = "Legendary Haki", Icon = "sparkles", Premium = true },
 		{ Title = "Castle Raid (Pirate Raid)", Api = "Pirate Raid", Icon = "castle" },
-		{ Title = "Full Moon", Api = "Full Moon", Icon = "moon", Premium = true },
+		{ Title = "Full Moon", Api = "Full Moon", Icon = "moon", Premium = true, PremiumOnly = true },
 		{ Title = "Near Moon", Api = "Near Full Moon", Icon = "moon-star" },
 		{ Title = "Mirage Island", Api = "Mirage Island", Icon = "eye" },
 		{ Title = "Kitsune Island", Api = "Kitsune Island", Icon = "flame" },
@@ -308,8 +308,9 @@ if v3 then
 	-- rebuild to produce the Free variant, or hand out two copies of the file
 	-- with this one line different.
 	local IsPremium = false
-	-- Free build only: also build the tabs marked Premium = true (Dough King, Full Moon, ...)
-	-- while the window tag and badge still say Free.
+	-- Free build only: also build the tabs marked Premium = true (Dough King, Sword Legend,
+	-- Haki Legendary) while the window tag and badge still say Free. Tabs marked
+	-- PremiumOnly = true (Full Moon) stay Premium-only.
 	local UnlockPremiumTabs = true
 
 	local CurrentLang = "en"
@@ -10290,7 +10291,7 @@ if v3 then
 			-- several locals into a label still inside their scope is a hard
 			-- compile error in standard Lua, and I wasn't sure Luau relaxes
 			-- that, so this wraps the whole per-boss body in a plain if instead.
-			if not (v61.Premium and not (IsPremium or UnlockPremiumTabs)) then
+			if not (v61.Premium and not (IsPremium or (UnlockPremiumTabs and not v61.PremiumOnly))) then
 				local tab = v55.Tab
 				local v62 = v55
 				local tbl21 = { Title = v61.Title }
