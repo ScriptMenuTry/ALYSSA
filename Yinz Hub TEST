@@ -512,8 +512,19 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     local Fonts = NightZSettings.Fonts
 
     local Me = Players.LocalPlayer
+
+    -- profile card behind the avatar / welcome text so it stays readable on the picture background
+    local Profile = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(266, 112),
+        Size = UDim2.fromOffset(436, 126),
+        BackgroundColor3 = Color3.fromRGB(18, 20, 30),
+        BackgroundTransparency = 0.04,
+    }, Page)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 18) }, Profile)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 176, 56), Thickness = 2.5 }, Profile)
+
     local Avatar = InstanceUtility.Create("ImageLabel", {
-        Position = UDim2.fromOffset(276, 122),
+        Position = UDim2.fromOffset(280, 126),
         Size = UDim2.fromOffset(68, 68),
         BackgroundColor3 = Color3.fromRGB(60, 56, 70),
         BackgroundTransparency = 0.2,
@@ -531,10 +542,13 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         end
     end)
 
-    InstanceUtility.Text(Page, "Welcome, " .. Me.DisplayName, 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(360, 126))
+    local Welcome = InstanceUtility.Text(Page, "Welcome, " .. Me.DisplayName, 26, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(360, 128))
+    Welcome.AutomaticSize = Enum.AutomaticSize.None
+    Welcome.Size = UDim2.fromOffset(330, 34)
+    Welcome.TextTruncate = Enum.TextTruncate.AtEnd
 
     local Sun = InstanceUtility.Text(Page, "\u{2600}", 18, Fonts.Bold, Color3.fromRGB(255, 200, 70), UDim2.fromOffset(362, 168))
-    local Clock = InstanceUtility.Text(Page, os.date("%I:%M:%S %p"), 15, Fonts.Medium, Color3.fromRGB(200, 198, 210), UDim2.fromOffset(388, 170))
+    local Clock = InstanceUtility.Text(Page, os.date("%I:%M:%S %p"), 15, Fonts.Medium, Color3.fromRGB(235, 235, 245), UDim2.fromOffset(388, 170))
 
     task.spawn(function()
         while Window.Gui and Window.Gui.Parent do
@@ -545,12 +559,12 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
 
     InstanceUtility.Create("Frame", {
         Size = UDim2.fromOffset(40, 3),
-        Position = UDim2.fromOffset(276, 216),
-        BackgroundColor3 = NightZSettings.Accent,
+        Position = UDim2.fromOffset(282, 214),
+        BackgroundColor3 = Color3.fromRGB(255, 176, 56),
         BorderSizePixel = 0,
     }, Page)
 
-    InstanceUtility.Text(Page, '<font color="#FFFFFF">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFFFFF">2026</font>', 15, Fonts.Bold, Color3.fromRGB(205, 205, 210), UDim2.fromOffset(328, 208))
+    InstanceUtility.Text(Page, '<font color="#FFB038">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFB038">2026</font>', 15, Fonts.Bold, Color3.fromRGB(235, 235, 245), UDim2.fromOffset(334, 205))
 
     Window.Quick = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -785,18 +799,26 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
         local Chip = InstanceUtility.Create("TextLabel", {
             AutomaticSize = Enum.AutomaticSize.X,
             Size = UDim2.fromOffset(0, 32),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0,
+            BackgroundTransparency = 1,
             FontFace = Fonts.Bold,
             Text = Label,
             TextSize = 12,
             TextColor3 = Color3.new(1, 1, 1),
             LayoutOrder = Order,
+            ZIndex = 2,
         }, Chips)
 
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Chip)
-        InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Chip)
-        InstanceUtility.Create("UIGradient", { Color = Order == 3 and CardUtility.GemColor("orange") or ColorSequence.new(Color3.fromRGB(58, 58, 78), Color3.fromRGB(30, 30, 42)), Rotation = 90 }, Chip)
+        -- the gem lives on its own frame: a gradient on the label itself would also tint the text
+        local ChipGem = InstanceUtility.Create("Frame", {
+            Name = "Gem",
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BorderSizePixel = 0,
+            ZIndex = 1,
+        }, Chip)
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, ChipGem)
+        InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ChipGem)
+        InstanceUtility.Create("UIGradient", { Color = Order == 3 and CardUtility.GemColor("orange") or ColorSequence.new(Color3.fromRGB(58, 58, 78), Color3.fromRGB(30, 30, 42)), Rotation = 90 }, ChipGem)
         InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, Chip)
     end
 
@@ -2091,11 +2113,11 @@ TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
     end
 
     for _, Other in ipairs(Tab.SubTabs) do
-        local Grad = Other.Pill:FindFirstChildOfClass("UIGradient")
+        local Gem = Other.Pill:FindFirstChild("Gem")
+        local Grad = Gem and Gem:FindFirstChildOfClass("UIGradient")
         if Grad then
             Grad.Color = Other == SubTab and CardUtility.GemColor("orange") or ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36))
         end
-        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), TextColor3 = Color3.new(1, 1, 1) })
     end
 end
 
@@ -2103,18 +2125,26 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
     local Pill = InstanceUtility.Create("TextButton", {
         AutomaticSize = Enum.AutomaticSize.X,
         Size = UDim2.fromOffset(0, 40),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.9,
+        BackgroundTransparency = 1,
         AutoButtonColor = false,
         FontFace = NightZSettings.Fonts.Bold,
         Text = Name,
         TextSize = 15,
         TextColor3 = Color3.new(1, 1, 1),
+        ZIndex = 2,
     }, Tab.Pills)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Pill)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Pill)
-    InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36)), Rotation = 90 }, Pill)
+    -- gem on its own frame so the gradient does not tint the text
+    local PillGem = InstanceUtility.Create("Frame", {
+        Name = "Gem",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 1,
+    }, Pill)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, PillGem)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, PillGem)
+    InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36)), Rotation = 90 }, PillGem)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, Pill)
 
     local SubTab = {
