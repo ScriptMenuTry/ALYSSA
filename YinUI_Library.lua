@@ -1565,6 +1565,22 @@ function Window:AddTab(cfg)
 	return tab
 end
 
+function Window:_applyTint(tint)
+	local th = self._theme
+	if not th or not tint then
+		return
+	end
+	th.grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, tint.Top:Lerp(tint.Dark, 0.15)),
+		ColorSequenceKeypoint.new(0.55, tint.Top),
+		ColorSequenceKeypoint.new(1, tint.Bot),
+	})
+	th.bevel.Color = tint.Line
+	th.sub.TextColor3 = tint.Sub
+	tween(self._slabs[1], 0.25, { BackgroundColor3 = tint.Bot })
+	tween(self._slabs[2], 0.25, { BackgroundColor3 = tint.Top })
+end
+
 function Window:SelectTab(which)
 	local tab = which
 	if type(which) == "number" then
@@ -1578,6 +1594,7 @@ function Window:SelectTab(which)
 		t:_setSelected(t == tab)
 	end
 	self:_setHeader(tab)
+	self:_applyTint(tab._tint)
 	tab:_applyFilter()
 end
 
@@ -1706,10 +1723,10 @@ function Lib:CreateWindow(cfg)
 			Parent = shell,
 		}, { corner(14 + grow / 2) })
 	end
-	local frameStroke = stroke(Color3.new(1, 1, 1), 3, 0)
+	local frameStroke = stroke(Color3.new(1, 1, 1), 4, 0)
 	new("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(rgb(158, 162, 176), rgb(78, 82, 96)),
+		Color = ColorSequence.new(rgb(10, 10, 14), rgb(10, 10, 14)),
 		Parent = frameStroke,
 	})
 	local root = new("Frame", {
@@ -1722,24 +1739,24 @@ function Lib:CreateWindow(cfg)
 		Parent = shell,
 	}, { corner(14), frameStroke })
 
-	for _, g in ipairs({
-		{ 0, 0, Tints.Green },
-		{ 1, 0, Tints.Purple },
-		{ 0, 1, Tints.Orange },
-		{ 1, 1, Tints.Blue },
+	local slabs = {}
+	for i, d in ipairs({
+		{ rot = -1.4, x = 8, y = 10 },
+		{ rot = 1.2, x = -7, y = -8 },
 	}) do
-		new("Frame", {
-			Name = "Gem",
-			ZIndex = 6,
+		slabs[i] = new("Frame", {
+			Name = "Slab" .. i,
+			ZIndex = 1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(g[1], g[2]),
-			Size = UDim2.fromOffset(16, 16),
-			Rotation = 45,
-			BackgroundColor3 = Color3.new(1, 1, 1),
+			Position = UDim2.new(0.5, d.x, 0.5, d.y),
+			Size = UDim2.new(1, 4, 1, 4),
+			Rotation = d.rot,
+			BackgroundColor3 = Theme.PurpleSel,
 			BorderSizePixel = 0,
 			Parent = shell,
-		}, { corner(3), gradient(g[3].Top, g[3].Bot, 90), stroke(g[3].Dark, 2, 0) })
+		}, { corner(12), stroke(rgb(10, 10, 14), 3, 0) })
 	end
+	win._slabs = slabs
 	win._cardW = W - sideW - 1 - 34
 	win._rowW = sideW - 20
 	if B.Studs then
@@ -1929,27 +1946,30 @@ function Lib:CreateWindow(cfg)
 		BorderSizePixel = 0,
 		Parent = header,
 	}, { corner(9), stroke(Theme.PurpleLine, 1.5, 0.5) })
-	-- soft diagonal sheen stripes
-	new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.58, 0.5),
-		Size = UDim2.fromOffset(28, 140),
-		Rotation = 22,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.93,
-		BorderSizePixel = 0,
+	local headerStroke = header:FindFirstChildOfClass("UIStroke")
+	headerStroke.Color = rgb(10, 10, 14)
+	local headerGrad = header:FindFirstChildOfClass("UIGradient")
+	local headerBevel = header:FindFirstChild("Bevel"):FindFirstChildOfClass("UIStroke")
+	-- halftone dots, stronger toward the right like the comic plaque
+	local halftone = new("Frame", {
+		Name = "Halftone",
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0.34, 0, 0, 0),
+		Size = UDim2.new(0.3, 0, 1, 0),
 		Parent = header,
 	})
-	new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.66, 0.5),
-		Size = UDim2.fromOffset(10, 140),
-		Rotation = 22,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.95,
-		BorderSizePixel = 0,
-		Parent = header,
-	})
+	for c = 0, 13 do
+		for r = 0, 6 do
+			new("Frame", {
+				Position = UDim2.fromOffset(c * 9 + (r % 2) * 4, r * 8 + 2),
+				Size = UDim2.fromOffset(3, 3),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0.9 - (c / 13) * 0.35,
+				BorderSizePixel = 0,
+				Parent = halftone,
+			}, { corner("c") })
+		end
+	end
 	new("Frame", {
 		Position = UDim2.fromOffset(12, 1),
 		Size = UDim2.new(1, -24, 0, 1),
@@ -1971,7 +1991,12 @@ function Lib:CreateWindow(cfg)
 		Size = UDim2.new(1, -(rightReserve + 20), 0, 56),
 		Parent = header,
 	})
-	textOutline(0.55).Parent = pageTitle
+	new("UIStroke", {
+		Color = rgb(10, 10, 14),
+		Thickness = 2.5,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		Parent = pageTitle,
+	})
 	local pageSub = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Text = "",
@@ -2040,6 +2065,7 @@ function Lib:CreateWindow(cfg)
 	})
 
 	win.Gui, win.Root = gui, shell
+	win._theme = { grad = headerGrad, bevel = headerBevel, sub = pageSub }
 	win._scale = scale
 	win._ui = {
 		tabList = tabList,
