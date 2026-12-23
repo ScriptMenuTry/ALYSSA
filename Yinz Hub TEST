@@ -6,17 +6,17 @@ local CoreGui: CoreGui = game:GetService("CoreGui")
 local HttpService: HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 
--- Yin Hub UI library: compact dark glass dashboard (icon rail, search bar, flat rows, pink accent)
+-- Yin Hub UI library: compact black/white glow dashboard (icon rail, search bar, flat rows, white accent)
 local NightZSettings = {
     Logo = "rbxassetid://112912821686427",
     Size = Vector2.new(740, 440),
-    Accent = Color3.fromRGB(232, 154, 183),
-    OnAccent = Color3.fromRGB(28, 14, 20),
-    Black = Color3.fromRGB(22, 24, 26),
+    Accent = Color3.fromRGB(244, 244, 248),
+    OnAccent = Color3.fromRGB(6, 6, 8),
+    Black = Color3.fromRGB(8, 8, 10),
     White = Color3.fromRGB(250, 250, 250),
     Muted = Color3.fromRGB(160, 166, 168),
-    Off = Color3.fromRGB(66, 70, 72),
-    Glass = Color3.fromRGB(26, 29, 31),
+    Off = Color3.fromRGB(46, 46, 50),
+    Glass = Color3.fromRGB(12, 12, 14),
     NoGethui = false,
     Folder = "YinZ",
     ToggleKey = Enum.KeyCode.RightControl,
@@ -220,10 +220,14 @@ ControlUtility.AddToggle = function(Tab: { [string]: any }, Config: { [string]: 
 
     InstanceUtility.Corner(Knob, 9)
 
+    local Glow = InstanceUtility.Stroke(Track, Color3.new(1, 1, 1), 1, 2)
+
     Toggle.Set = function(Value: boolean)
         Toggle.Value = Value
 
         InstanceUtility.Tween(Track, 0.22, { BackgroundColor3 = Value and Accent or NightZSettings.Off })
+        InstanceUtility.Tween(Knob, 0.22, { BackgroundColor3 = Value and Color3.fromRGB(10, 10, 12) or Color3.new(1, 1, 1) })
+        InstanceUtility.Tween(Glow, 0.22, { Transparency = Value and 0.55 or 1 })
         InstanceUtility.Tween(Knob, 0.22, { Position = UDim2.fromOffset(Value and 23 or 3, 3) })
 
         if Config.Callback then
@@ -374,6 +378,8 @@ ControlUtility.AddSlider = function(Tab: { [string]: any }, Config: { [string]: 
     }, Track)
 
     InstanceUtility.Corner(Knob, 8)
+    InstanceUtility.Stroke(Knob, Color3.fromRGB(8, 8, 10), 0, 2.5)
+    InstanceUtility.Stroke(Fill, Color3.new(1, 1, 1), 0.6, 2)
 
     Slider.Set = function(Value: number)
         local v = math.clamp(Min + math.floor((Value - Min) / Step + 0.5) * Step, Min, Max)
@@ -1858,16 +1864,77 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(NightZSettings.Size.X, NightZSettings.Size.Y),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.06,
+        BackgroundTransparency = 0.03,
         ClipsDescendants = true,
     }, Window.Gui)
 
     InstanceUtility.Corner(Window.Main, 20)
     InstanceUtility.Create("UIGradient", {
         Rotation = 90,
-        Color = ColorSequence.new(Color3.fromRGB(38, 42, 44), Color3.fromRGB(18, 20, 22)),
+        Color = ColorSequence.new(Color3.fromRGB(9, 9, 11), Color3.fromRGB(0, 0, 0)),
     }, Window.Main)
-    InstanceUtility.Stroke(Window.Main, Color3.new(1, 1, 1), 0.82, 1.2)
+
+    -- glowing border: a soft white sweep that slowly orbits the panel
+    local EdgeStroke = InstanceUtility.Stroke(Window.Main, Color3.new(1, 1, 1), 0.35, 1.6)
+    local EdgeGradient = InstanceUtility.Create("UIGradient", {
+        Color = ColorSequence.new(Color3.new(1, 1, 1)),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.1),
+            NumberSequenceKeypoint.new(0.3, 0.85),
+            NumberSequenceKeypoint.new(0.6, 1),
+            NumberSequenceKeypoint.new(0.85, 0.7),
+            NumberSequenceKeypoint.new(1, 0.1),
+        }),
+    }, EdgeStroke)
+
+    table.insert(Window.Connections, RunService.Heartbeat:Connect(function()
+        EdgeGradient.Rotation = (os.clock() * 40) % 360
+    end))
+
+    -- smooth white curve (crescent) glowing in from the bottom-right, behind all content
+    local Swoosh = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 0 }, Window.Main)
+
+    local Arc = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.86, 0, 1.02, 0),
+        Size = UDim2.fromOffset(760, 420),
+        Rotation = -24,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0,
+        BorderSizePixel = 0,
+    }, Swoosh)
+
+    InstanceUtility.Corner(Arc, 210)
+    InstanceUtility.Create("UIGradient", {
+        Rotation = 0,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.45, 0.96),
+            NumberSequenceKeypoint.new(1, 0.8),
+        }),
+    }, Arc)
+
+    local Cut = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.76, 0, 0.9, 0),
+        Size = UDim2.fromOffset(760, 420),
+        Rotation = -24,
+        BackgroundColor3 = Color3.fromRGB(3, 3, 4),
+        BorderSizePixel = 0,
+    }, Swoosh)
+
+    InstanceUtility.Corner(Cut, 210)
+
+    -- thin bright rim along the curve
+    local Rim = InstanceUtility.Stroke(Cut, Color3.new(1, 1, 1), 0.55, 1.5)
+    InstanceUtility.Create("UIGradient", {
+        Rotation = 90,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.55, 0.9),
+            NumberSequenceKeypoint.new(1, 0.15),
+        }),
+    }, Rim)
 
     Window.Scale = InstanceUtility.Create("UIScale", { Scale = 1 }, Window.Main)
     WindowUtility.Fit(Window)
@@ -1894,11 +1961,11 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         Position = UDim2.fromOffset(10, 10),
         Size = UDim2.fromOffset(78, 420),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.94,
+        BackgroundTransparency = 0.95,
     }, Window.Main)
 
     InstanceUtility.Corner(Rail, 16)
-    InstanceUtility.Stroke(Rail, Color3.new(1, 1, 1), 0.9, 1)
+    InstanceUtility.Stroke(Rail, Color3.new(1, 1, 1), 0.88, 1)
 
     local Logo = InstanceUtility.Create("ImageLabel", {
         Position = UDim2.new(0.5, -19, 0, 12),
