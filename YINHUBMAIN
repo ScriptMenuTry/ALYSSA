@@ -36357,9 +36357,21 @@ end)() then
 						local v20 = v17
 
 						if v20 then
-							nightZHub.Invoke("CDKQuest", "BoatQuest", v20, "Check")
-							nightZHub.Invoke("CDKQuest", "BoatQuest", v20)
-							nightZHub.Invoke("CDKQuest", "BoatQuest", v20, "Pardon me...")
+							local r1 = nightZHub.Invoke("CDKQuest", "BoatQuest", v20, "Check")
+							local r2 = nightZHub.Invoke("CDKQuest", "BoatQuest", v20)
+							local r3 = nightZHub.Invoke("CDKQuest", "BoatQuest", v20, "Pardon me...")
+
+							-- keep what the dealer said so Boat can follow it instead of rotating blindly
+							local parts = {}
+							for _, r in ipairs({ r1, r2, r3 }) do
+								if type(r) == "table" then
+									local ok, enc = pcall(function() return game:GetService("HttpService"):JSONEncode(r) end)
+									table.insert(parts, ok and enc or "")
+								else
+									table.insert(parts, tostring(r))
+								end
+							end
+							tbl21.LastReply = table.concat(parts, " | ")
 
 							pcall(function()
 								ReplicatedStorage.DialogueController._Close:Fire()
@@ -36372,26 +36384,63 @@ end)() then
 
 					tbl21.Boat = function(arg)
 						local count = #tbl21.BoatDealers
-						local start = (arg.BoatIndex or 0) % count
-						local talked = false
-
-						for i = 1, count do
-							local idx = (start + i - 1) % count + 1
-							local v = tbl21.BoatDealers[idx]
-							if nightZHub.MoveTo(arg, v, "Luxury Boat Dealer", 15) then
-								if tbl21.TalkDealer() then
-									talked = true
-									arg.BoatIndex = idx
-									break
-								end
+						local function snapshot()
+							local q = nightZHub.Invoke("CDKQuest", "Progress")
+							if type(q) == "table" then
+								local ok, enc = pcall(function() return game:GetService("HttpService"):JSONEncode(q) end)
+								return ok and enc or tostring(q)
 							end
-							if not nightZHub.IsActive(arg) then
-								return
+							return tostring(q)
+						end
+
+						-- a dealer hint wins over rotation: it says which island to go to
+						local hints = {
+							{ "port town", Vector3.new(-426, 11, 5301) },
+							{ "hydra", Vector3.new(3911, 7, -2582) },
+							{ "castle", Vector3.new(-4602, 16, -2881) },
+						}
+						local target
+						local reply = string.lower(tbl21.LastReply or "")
+						for _, h in ipairs(hints) do
+							if string.find(reply, h[1], 1, true) then
+								target = h[2]
+								break
 							end
 						end
 
-						if not talked then
-							arg.BoatIndex = start + 1
+						-- first talk to a dealer right where we stand (no boat trip needed)
+						local before = snapshot()
+						if tbl21.TalkDealer() then
+							arg.Log("CDK Boat dealer reply: " .. string.sub(tostring(tbl21.LastReply), 1, 120))
+							if snapshot() ~= before then
+								arg.StuckBoat = 0
+								return nightZHub.Wait(arg, 2)
+							end
+						end
+
+						arg.StuckBoat = (arg.StuckBoat or 0) + 1
+
+						-- full lap with no progress: stop wandering between islands and wait instead of looping forever
+						if arg.StuckBoat > count + 1 then
+							arg.Log("CDK Boat: no progress after visiting every dealer, waiting (reply: " .. string.sub(tostring(tbl21.LastReply), 1, 120) .. ")")
+							nightZHub.Wait(arg, 20)
+							arg.StuckBoat = 0
+							return
+						end
+
+						local dest = target
+						if not dest then
+							arg.BoatIndex = ((arg.BoatIndex or 0) % count) + 1
+							dest = tbl21.BoatDealers[arg.BoatIndex]
+						end
+
+						if nightZHub.MoveTo(arg, dest, "Luxury Boat Dealer", 15) then
+							local before2 = snapshot()
+							if tbl21.TalkDealer() then
+								if snapshot() ~= before2 then
+									arg.StuckBoat = 0
+								end
+							end
 						end
 						nightZHub.Wait(arg, 3)
 					end
@@ -46824,10 +46873,14 @@ end)() then
 						if parent then
 							if arg:IsA("TouchTransmitter") then
 								if parent.Name == "TrialTeleport" then
-									local flag3 = parent.Name == "InteriorLava"
-
-									if flag3 then
-										task.defer(pcall, arg.Destroy, arg)
+									-- the trial portal sucks the player into the Draco trial (and out to the sea) when touched while farming:
+									-- park its touch while Auto Draco Trial is off, hand it back when the trial needs it
+									if not (nightZHub.IsOn and nightZHub.IsOn("Auto Draco Trial")) then
+										tbl27.HeldTouch = tbl27.HeldTouch or {}
+										tbl27.HeldTouch[arg] = parent
+										task.defer(pcall, function()
+											arg.Parent = nil
+										end)
 									end
 								else
 									task.defer(pcall, arg.Destroy, arg)
@@ -46840,6 +46893,20 @@ end)() then
 
 							return
 						end
+					end
+
+					tbl27.RestoreTrial = function()
+						if not tbl27.HeldTouch then return end
+
+						for touch, parent in pairs(tbl27.HeldTouch) do
+							if parent and parent.Parent then
+								pcall(function()
+									touch.Parent = parent
+								end)
+							end
+						end
+
+						tbl27.HeldTouch = nil
 					end
 
 					tbl27.Golems = function()
@@ -56165,6 +56232,7 @@ end)() then
 						local PrehistoricIsland = shared.Map("PrehistoricIsland", "TrialTeleport")
 
 						if PrehistoricIsland then
+							if tbl27 and tbl27.RestoreTrial then tbl27.RestoreTrial() end
 							nightZHub.MoveTo(arg, PrehistoricIsland:GetPivot().Position, "Trial Teleport", 4)
 							nightZHub.Wait(arg, 3)
 							return
