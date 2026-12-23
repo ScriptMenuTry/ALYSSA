@@ -9,7 +9,7 @@ local Lighting = game:GetService("Lighting")
 -- Yin Hub UI library: compact black/white glow dashboard (icon rail, search bar, flat rows, white accent)
 local NightZSettings = {
     Logo = "rbxassetid://112912821686427",
-    Background = "", -- optional image asset id ("" = drawn gradient waves)
+    Background = "rbxassetid://115220596100552", -- image behind the gradient waves ("" = no image)
     BackgroundOpacity = 0.35,
     Size = Vector2.new(870, 440),
     RailWidth = 208,
@@ -2049,7 +2049,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         }, Picture)
     end
 
-    local Swoosh = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 0, Visible = not (BgImage and BgImage ~= "") }, Window.Main)
+    local Swoosh = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 0 }, Window.Main)
 
     local Arc = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
