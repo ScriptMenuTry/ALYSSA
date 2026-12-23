@@ -10,13 +10,12 @@ local NightZSettings = {
     Logo = "rbxassetid://112912821686427",
     Glow = "rbxassetid://127417757716538",
     Topo = "rbxassetid://112912821686427",
-    Background = "rbxassetid://93438673947488",
     DevicePath = "YinZ/Device.json",
     Size = Vector2.new(960, 660),
-    Accent = Color3.fromRGB(255, 255, 255),
+    Accent = Color3.fromRGB(244, 150, 190),
     AccentDeep = Color3.fromRGB(38, 38, 42),
-    OnAccent = Color3.fromRGB(10, 10, 12),
-    Surface = Color3.fromRGB(30, 28, 36),
+    OnAccent = Color3.fromRGB(24, 12, 18),
+    Surface = Color3.fromRGB(20, 25, 25),
     Black = Color3.fromRGB(19, 19, 21),
     White = Color3.fromRGB(250, 250, 250),
     Muted = Color3.fromRGB(165, 165, 172),
@@ -57,7 +56,7 @@ local NightZSettings = {
     IntroWipe = 2.8,
     IntroHold = 0.9,
     IntroReveal = 2,
-    Dim = { Home = 1, Page = 0.9, Tab = 0.82, About = 0.92 },
+    Dim = { Home = 1, Page = 0.72, Tab = 0.36, About = 0.86 },
     Scale = 0.8,
     GhostY = 186,
     BadgeTilt = 29,
@@ -186,68 +185,15 @@ InstanceUtility.GetHost = function(NoGethui: boolean?)
     return Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
--- glossy "gem" palette (top light, middle base, bottom deep) like classic Roblox shop buttons
-CardUtility.Gems = {
-    orange = { Color3.fromRGB(255, 214, 120), Color3.fromRGB(246, 152, 40), Color3.fromRGB(178, 84, 20) },
-    blue = { Color3.fromRGB(130, 160, 255), Color3.fromRGB(72, 92, 226), Color3.fromRGB(38, 46, 150) },
-    green = { Color3.fromRGB(160, 244, 120), Color3.fromRGB(70, 200, 80), Color3.fromRGB(28, 128, 50) },
-    stone = { Color3.fromRGB(128, 120, 138), Color3.fromRGB(94, 88, 106), Color3.fromRGB(60, 56, 70) },
-}
-
-CardUtility.GemColor = function(Name: string)
-    local Gem = CardUtility.Gems[Name] or CardUtility.Gems.blue
-
-    return ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Gem[1]),
-        ColorSequenceKeypoint.new(0.5, Gem[2]),
-        ColorSequenceKeypoint.new(1, Gem[3]),
-    })
-end
-
--- glossy gradient + dark bevel + white shine used on cards, sections and rows (Light picks the gem colour)
+-- dark glass gradient used on cards, sections and rows (Light picks how bright the glass is)
 CardUtility.Gradient = function(Target: Instance, Light: number, Rotation: number)
-    local Name = Light >= 70 and "orange" or (Light >= 56 and "stone" or "blue")
+    local Top = Light >= 70 and Color3.fromRGB(46, 52, 52) or Color3.fromRGB(32, 37, 37)
+    local Bottom = Light >= 70 and Color3.fromRGB(26, 30, 30) or Color3.fromRGB(19, 23, 23)
 
-    local Gradient = InstanceUtility.Create("UIGradient", {
-        Color = CardUtility.GemColor(Name),
+    return InstanceUtility.Create("UIGradient", {
+        Color = ColorSequence.new(Top, Bottom),
         Rotation = 90,
     }, Target)
-
-    if Light ~= 56 and Target.BackgroundTransparency < 1 and Target:IsA("GuiObject") then
-        local Shine = InstanceUtility.Create("Frame", {
-            Name = "Shine",
-            Position = UDim2.fromOffset(4, 3),
-            Size = UDim2.new(1, -8, 0.42, 0),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0.84,
-            BorderSizePixel = 0,
-            Active = false,
-        }, Target)
-
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Shine)
-    end
-
-    return Gradient
-end
-
--- puts a gem (gradient + outline) on its own frame behind a text button so the gradient never tints the text
-CardUtility.GemBehind = function(Button: GuiObject, Gem: any, Radius: number)
-    Button.BackgroundTransparency = 1
-    Button.ZIndex = 2
-
-    local Back = InstanceUtility.Create("Frame", {
-        Name = "Gem",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        ZIndex = 1,
-    }, Button)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, Radius) }, Back)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Back)
-    InstanceUtility.Create("UIGradient", { Color = typeof(Gem) == "string" and CardUtility.GemColor(Gem) or Gem, Rotation = 90 }, Back)
-
-    return Back
 end
 
 CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
@@ -265,20 +211,20 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     local Fade = CardUtility.Gradient(Card, 70, 40)
 
     local Stroke = InstanceUtility.Create("UIStroke", {
-        Color = Color3.fromRGB(24, 18, 14),
-        Transparency = 0.1,
-        Thickness = 2,
+        Color = Color3.new(1, 1, 1),
+        Transparency = 0.92,
+        Thickness = 1,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, Card)
 
     Card.MouseEnter:Connect(function()
         InstanceUtility.Tween(Fade, 0.35, { Rotation = 100 })
-        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0 })
+        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.78 })
     end)
 
     Card.MouseLeave:Connect(function()
         InstanceUtility.Tween(Fade, 0.35, { Rotation = 90 })
-        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.1 })
+        InstanceUtility.Tween(Stroke, 0.2, { Transparency = 0.92 })
     end)
 
     return Card
@@ -532,19 +478,8 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     local Fonts = NightZSettings.Fonts
 
     local Me = Players.LocalPlayer
-
-    -- profile card behind the avatar / welcome text so it stays readable on the picture background
-    local Profile = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(266, 112),
-        Size = UDim2.fromOffset(436, 126),
-        BackgroundColor3 = Color3.fromRGB(18, 20, 30),
-        BackgroundTransparency = 0.04,
-    }, Page)
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 18) }, Profile)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 176, 56), Thickness = 2.5 }, Profile)
-
     local Avatar = InstanceUtility.Create("ImageLabel", {
-        Position = UDim2.fromOffset(280, 126),
+        Position = UDim2.fromOffset(276, 122),
         Size = UDim2.fromOffset(68, 68),
         BackgroundColor3 = Color3.fromRGB(60, 56, 70),
         BackgroundTransparency = 0.2,
@@ -552,7 +487,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     }, Page)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Avatar)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 176, 56), Transparency = 0.1, Thickness = 2.5 }, Avatar)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.8, Thickness = 1.5 }, Avatar)
 
     task.spawn(function()
         local ok, Image = pcall(Players.GetUserThumbnailAsync, Players, Me.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
@@ -562,13 +497,10 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
         end
     end)
 
-    local Welcome = InstanceUtility.Text(Page, "Welcome, " .. Me.DisplayName, 26, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(360, 128))
-    Welcome.AutomaticSize = Enum.AutomaticSize.None
-    Welcome.Size = UDim2.fromOffset(330, 34)
-    Welcome.TextTruncate = Enum.TextTruncate.AtEnd
+    InstanceUtility.Text(Page, "Welcome, " .. Me.DisplayName, 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(360, 126))
 
     local Sun = InstanceUtility.Text(Page, "\u{2600}", 18, Fonts.Bold, Color3.fromRGB(255, 200, 70), UDim2.fromOffset(362, 168))
-    local Clock = InstanceUtility.Text(Page, os.date("%I:%M:%S %p"), 15, Fonts.Medium, Color3.fromRGB(235, 235, 245), UDim2.fromOffset(388, 170))
+    local Clock = InstanceUtility.Text(Page, os.date("%I:%M:%S %p"), 15, Fonts.Medium, Color3.fromRGB(200, 198, 210), UDim2.fromOffset(388, 170))
 
     task.spawn(function()
         while Window.Gui and Window.Gui.Parent do
@@ -579,12 +511,12 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
 
     InstanceUtility.Create("Frame", {
         Size = UDim2.fromOffset(40, 3),
-        Position = UDim2.fromOffset(282, 214),
-        BackgroundColor3 = Color3.fromRGB(255, 176, 56),
+        Position = UDim2.fromOffset(276, 216),
+        BackgroundColor3 = NightZSettings.Accent,
         BorderSizePixel = 0,
     }, Page)
 
-    InstanceUtility.Text(Page, '<font color="#FFB038">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFB038">2026</font>', 15, Fonts.Bold, Color3.fromRGB(235, 235, 245), UDim2.fromOffset(334, 205))
+    InstanceUtility.Text(Page, '<font color="#FFFFFF">BEST</font>  ROBLOX SCRIPT IN  <font color="#FFFFFF">2026</font>', 15, Fonts.Bold, Color3.fromRGB(205, 205, 210), UDim2.fromOffset(328, 208))
 
     Window.Quick = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -614,30 +546,29 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     Window.SidePanel = Panel
 
     Panel.BackgroundTransparency = 0.04
+    Panel.BackgroundColor3 = Color3.new(1, 1, 1)
     Panel.ClipsDescendants = true
 
     -- black to white wave background (dark at the bottom left, light at the top right)
     InstanceUtility.Create("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 12, 14)),
-            ColorSequenceKeypoint.new(0.6, Color3.fromRGB(26, 26, 36)),
-            ColorSequenceKeypoint.new(0.84, Color3.fromRGB(40, 40, 56)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(58, 58, 80)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(26, 32, 32)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 18, 18)),
         }),
-        Rotation = -62,
+        Rotation = 90,
     }, Panel)
 
     for Index, Wave in ipairs({
-        { 0.9, UDim2.fromOffset(330, 230), UDim2.fromOffset(-40, -70), -32, 0.98 },
-        { 0.8, UDim2.fromOffset(360, 250), UDim2.fromOffset(-110, -20), -28, 0.98 },
-        { 0.5, UDim2.fromOffset(380, 260), UDim2.fromOffset(-160, 70), -24, 0.99 },
+        { 0.9, UDim2.fromOffset(330, 230), UDim2.fromOffset(-40, -70), -32, 0.9 },
+        { 0.8, UDim2.fromOffset(360, 250), UDim2.fromOffset(-110, -20), -28, 0.93 },
+        { 0.5, UDim2.fromOffset(380, 260), UDim2.fromOffset(-160, 70), -24, 0.95 },
     }) do
         local Layer = InstanceUtility.Create("Frame", {
             Size = Wave[2],
             Position = Wave[3],
             Rotation = Wave[4],
             BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = Wave[5],
+            BackgroundTransparency = 1,
             BorderSizePixel = 0,
         }, Panel)
 
@@ -645,7 +576,7 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     end
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Panel)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 170, 60), Transparency = 0.35, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Panel)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Panel)
     InstanceUtility.Icon(Panel, "sliders-horizontal", 16, UDim2.fromOffset(18, 15), Color3.fromRGB(225, 225, 232))
     InstanceUtility.Text(Panel, "Elements", 14, Fonts.Medium, Color3.fromRGB(225, 225, 232), UDim2.fromOffset(44, 14))
 
@@ -713,13 +644,13 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     local Info = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(714, 118),
         Size = UDim2.fromOffset(216, 508),
-        BackgroundColor3 = Color3.fromRGB(20, 22, 32),
-        BackgroundTransparency = 0.03,
+        BackgroundColor3 = Color3.fromRGB(18, 23, 23),
+        BackgroundTransparency = 0.1,
     }, Page)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Info)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 170, 60), Transparency = 0.35, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Info)
-    InstanceUtility.Text(Info, "I N F O", 11, Fonts.Bold, Color3.fromRGB(255, 190, 90), UDim2.fromOffset(20, 16))
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.92, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Info)
+    InstanceUtility.Text(Info, "I N F O", 11, Fonts.Bold, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(20, 16))
 
     for Order, Row in ipairs({
         { "GAME", "Blox Fruits" },
@@ -744,24 +675,22 @@ PageUtility.BuildHome = function(Window: { [string]: any }, Config: { [string]: 
     local Discord = InstanceUtility.Create("TextButton", {
         Position = UDim2.new(0, 14, 1, -82),
         Size = UDim2.new(1, -28, 0, 68),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = NightZSettings.Accent,
         AutoButtonColor = false,
         Text = "",
     }, Info)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Discord)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("blue"), Rotation = 90 }, Discord)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(10, 12, 50), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Discord)
-    InstanceUtility.Text(Discord, "JOIN DISCORD", 15, Fonts.Heavy, Color3.new(1, 1, 1), UDim2.fromOffset(16, 14))
-    InstanceUtility.Text(Discord, "Tap to copy invite", 11, Fonts.Medium, Color3.fromRGB(220, 226, 255), UDim2.fromOffset(16, 38))
-    InstanceUtility.Icon(Discord, "message-circle", 24, UDim2.new(1, -42, 0.5, -12), Color3.new(1, 1, 1))
+    InstanceUtility.Text(Discord, "JOIN DISCORD", 15, Fonts.Heavy, NightZSettings.OnAccent, UDim2.fromOffset(16, 14))
+    InstanceUtility.Text(Discord, "Tap to copy invite", 11, Fonts.Medium, Color3.fromRGB(90, 50, 68), UDim2.fromOffset(16, 38))
+    InstanceUtility.Icon(Discord, "message-circle", 24, UDim2.new(1, -42, 0.5, -12), NightZSettings.OnAccent)
 
     Discord.MouseEnter:Connect(function()
-        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = Color3.fromRGB(215, 220, 255) })
+        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = Color3.fromRGB(255, 190, 215) })
     end)
 
     Discord.MouseLeave:Connect(function()
-        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = Color3.new(1, 1, 1) })
+        InstanceUtility.Tween(Discord, 0.15, { BackgroundColor3 = NightZSettings.Accent })
     end)
 
     Discord.MouseButton1Click:Connect(function()
@@ -781,17 +710,17 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
     local Banner = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(266, 262),
         Size = UDim2.fromOffset(436, 196),
-        BackgroundColor3 = Color3.fromRGB(18, 20, 30),
-        BackgroundTransparency = 0.04,
+        BackgroundColor3 = Color3.fromRGB(18, 23, 23),
+        BackgroundTransparency = 0.2,
         ClipsDescendants = true,
         Visible = false,
     }, Page)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 22) }, Banner)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 30) }, Banner)
 
-    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 176, 56), Thickness = 2.5 }, Banner)
+    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Banner)
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(255, 176, 56)),
+        Color = ColorSequence.new(NightZSettings.Accent),
         Rotation = 20,
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.2),
@@ -803,7 +732,7 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
     local Glyph = InstanceUtility.Text(Banner, "Z", 300, Fonts.Heavy, NightZSettings.Accent, UDim2.fromOffset(640, -70))
     Glyph.TextTransparency = 0.86
 
-    InstanceUtility.Text(Banner, "B L O X   F R U I T S", 12, Fonts.Bold, Color3.fromRGB(255, 190, 90), UDim2.fromOffset(34, 30))
+    InstanceUtility.Text(Banner, "B L O X   F R U I T S", 12, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(34, 30))
     InstanceUtility.Text(Banner, "Everything. One Hub.", 38, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(32, 50))
     InstanceUtility.Text(Banner, "Farm  ·  Raid  ·  Sea Events  ·  Race V4  ·  Fruits", 15, Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(34, 100))
 
@@ -819,26 +748,16 @@ PageUtility.BuildBanner = function(Window: { [string]: any }, Page: Instance)
         local Chip = InstanceUtility.Create("TextLabel", {
             AutomaticSize = Enum.AutomaticSize.X,
             Size = UDim2.fromOffset(0, 32),
-            BackgroundTransparency = 1,
+            BackgroundColor3 = if Order == 3 then NightZSettings.Accent else Color3.new(1, 1, 1),
+            BackgroundTransparency = if Order == 3 then 0.15 else 0.92,
             FontFace = Fonts.Bold,
             Text = Label,
             TextSize = 12,
-            TextColor3 = Color3.new(1, 1, 1),
+            TextColor3 = if Order == 3 then NightZSettings.OnAccent else NightZSettings.White,
             LayoutOrder = Order,
-            ZIndex = 2,
         }, Chips)
 
-        -- the gem lives on its own frame: a gradient on the label itself would also tint the text
-        local ChipGem = InstanceUtility.Create("Frame", {
-            Name = "Gem",
-            Size = UDim2.fromScale(1, 1),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BorderSizePixel = 0,
-            ZIndex = 1,
-        }, Chip)
-        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, ChipGem)
-        InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ChipGem)
-        InstanceUtility.Create("UIGradient", { Color = Order == 3 and CardUtility.GemColor("orange") or ColorSequence.new(Color3.fromRGB(58, 58, 78), Color3.fromRGB(30, 30, 42)), Rotation = 90 }, ChipGem)
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Chip)
         InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, Chip)
     end
 
@@ -956,15 +875,15 @@ SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
     }, Page)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, SearchHalo)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(130, 135, 185), Transparency = 0.88, Thickness = 5 }, SearchHalo)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(130, 135, 185), Transparency = 1, Thickness = 5 }, SearchHalo)
 
     Window.SearchBox = InstanceUtility.Create("TextBox", {
         Position = UDim2.fromOffset(590, 152),
         Size = UDim2.fromOffset(340, 40),
-        BackgroundColor3 = Color3.fromRGB(12, 12, 16),
+        BackgroundColor3 = Color3.fromRGB(22, 27, 27),
         BackgroundTransparency = 0,
         FontFace = NightZSettings.Fonts.Medium,
-        PlaceholderText = "Search any feature...",
+        PlaceholderText = "Search features",
         PlaceholderColor3 = Color3.fromRGB(140, 140, 156),
         Text = "",
         TextSize = 15,
@@ -975,7 +894,7 @@ SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Window.SearchBox)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 62), PaddingRight = UDim.new(0, 20) }, Window.SearchBox)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(92, 94, 116), Transparency = 0.15, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.86, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.SearchBox)
     InstanceUtility.Icon(Window.SearchBox, "eye", 18, UDim2.new(0, -44, 0.5, -9), Color3.fromRGB(205, 205, 216))
 
     -- thin divider between the icon and the text
@@ -985,6 +904,24 @@ SearchUtility.Build = function(Window: { [string]: any }, Page: Instance)
         BackgroundColor3 = Color3.fromRGB(110, 112, 130),
         BorderSizePixel = 0,
     }, Window.SearchBox)
+
+    local Hint = InstanceUtility.Text(Window.SearchBox, "/", 14, NightZSettings.Fonts.Bold, Color3.fromRGB(150, 156, 156), UDim2.new(1, 6, 0.5, -9))
+    Hint.AnchorPoint = Vector2.new(1, 0)
+
+    -- press / anywhere to jump to the search box
+    table.insert(Window.Connections, UserInputService.InputBegan:Connect(function(Input: InputObject, Processed: boolean)
+        if Processed or Input.KeyCode ~= Enum.KeyCode.Slash then return end
+        if not Window.Open then return end
+
+        if Window.Current ~= "Page" then
+            PageUtility.Show(Window, "Page")
+        end
+
+        task.defer(function()
+            Window.SearchBox.Text = ""
+            Window.SearchBox:CaptureFocus()
+        end)
+    end))
 
     Window.Results = InstanceUtility.Create("ScrollingFrame", {
         BackgroundTransparency = 1,
@@ -1127,13 +1064,14 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
     local Badge = InstanceUtility.Create("TextLabel", {
         Size = UDim2.fromOffset(72, 26),
         Position = UDim2.new(1, -92, 0, 22),
+        BackgroundColor3 = NightZSettings.Accent,
         FontFace = Fonts.Bold,
         Text = Subscription.Status or "ACTIVE",
         TextSize = 12,
-        TextColor3 = Color3.new(1, 1, 1),
+        TextColor3 = NightZSettings.OnAccent,
     }, Card)
 
-    CardUtility.GemBehind(Badge, "green", 13)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Badge)
 
     local Track = InstanceUtility.Create("Frame", {
         Size = UDim2.new(1, -40, 0, 5),
@@ -1311,15 +1249,15 @@ PageUtility.BuildAbout = function(Window: { [string]: any }, Config: { [string]:
         AnchorPoint = Vector2.new(0.5, 1),
         Position = UDim2.new(0.5, 0, 1, -28),
         Size = UDim2.new(1, -56, 0, 52),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = NightZSettings.Accent,
         AutoButtonColor = false,
         FontFace = Fonts.Heavy,
         Text = "COPY CHANNEL LINK",
         TextSize = 15,
-        TextColor3 = Color3.new(1, 1, 1),
+        TextColor3 = NightZSettings.OnAccent,
     }, Channel)
 
-    CardUtility.GemBehind(Visit, "orange", 12)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Visit)
 
     local CopyChannel = function()
         local ok = pcall(function()
@@ -1446,11 +1384,11 @@ ControlUtility.Row = function(Tab: { [string]: any }, Name: string, Desc: string
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Row)
     CardUtility.Gradient(Row, 46, 20)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(14, 14, 40), Transparency = Tab.Compact and 1 or 0.05, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Row)
-    InstanceUtility.Text(Row, Name, Tab.Compact and 14 or 16, Tab.Compact and NightZSettings.Fonts.Medium or NightZSettings.Fonts.Bold, Tab.Compact and Color3.fromRGB(205, 205, 210) or NightZSettings.White, UDim2.fromOffset(22, y)).Name = "Title"
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = Tab.Compact and 1 or 0.93, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Row)
+    InstanceUtility.Text(Row, Name, Tab.Compact and 14 or 16, Tab.Compact and NightZSettings.Fonts.Medium or NightZSettings.Fonts.Bold, NightZSettings.White, UDim2.fromOffset(22, y)).Name = "Title"
 
     if Desc then
-        InstanceUtility.Text(Row, Desc, 12, NightZSettings.Fonts.Medium, Color3.fromRGB(130, 130, 138), UDim2.fromOffset(22, y + 21))
+        InstanceUtility.Text(Row, Desc, 12, NightZSettings.Fonts.Medium, Color3.fromRGB(150, 156, 156), UDim2.fromOffset(22, y + 21))
     end
 
     if Tab.Window then
@@ -1476,18 +1414,17 @@ ControlUtility.AddToggle = function(Tab: { [string]: any }, Config: { [string]: 
     local Toggle = { Value = Config.Default == true }
 
     local Track = InstanceUtility.Create("Frame", {
-        Size = UDim2.fromOffset(40, 22),
-        Position = UDim2.new(1, -62, 0.5, -11),
-        BackgroundColor3 = Color3.fromRGB(28, 28, 36),
+        Size = UDim2.fromOffset(46, 26),
+        Position = UDim2.new(1, -68, 0.5, -13),
+        BackgroundColor3 = Color3.fromRGB(58, 62, 64),
     }, Row)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Track)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(10, 10, 20), Thickness = 2 }, Track)
 
     local Knob = InstanceUtility.Create("Frame", {
-        Size = UDim2.fromOffset(16, 16),
+        Size = UDim2.fromOffset(20, 20),
         Position = UDim2.fromOffset(3, 3),
-        BackgroundColor3 = Color3.fromRGB(125, 125, 132),
+        BackgroundColor3 = Color3.fromRGB(238, 238, 242),
     }, Track)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Knob)
@@ -1495,8 +1432,8 @@ ControlUtility.AddToggle = function(Tab: { [string]: any }, Config: { [string]: 
     Toggle.Set = function(Value: boolean)
         Toggle.Value = Value
 
-        InstanceUtility.Tween(Track, 0.25, { BackgroundColor3 = Value and Color3.fromRGB(64, 206, 92) or Color3.fromRGB(28, 28, 36) })
-        InstanceUtility.Tween(Knob, 0.25, { Position = UDim2.fromOffset(Value and 21 or 3, 3), BackgroundColor3 = Value and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 160) })
+        InstanceUtility.Tween(Track, 0.25, { BackgroundColor3 = Value and NightZSettings.Accent or Color3.fromRGB(58, 62, 64) })
+        InstanceUtility.Tween(Knob, 0.25, { Position = UDim2.fromOffset(Value and 23 or 3, 3), BackgroundColor3 = Color3.new(1, 1, 1) })
 
         if Config.Callback then
             task.spawn(Config.Callback, Value)
@@ -1520,16 +1457,7 @@ end
 ControlUtility.AddButton = function(Tab: { [string]: any }, Config: { [string]: any })
     local Row = ControlUtility.Row(Tab, Config.Name, Config.Desc)
 
-    local Gem = Row:FindFirstChildOfClass("UIGradient")
-    if Gem then
-        Gem.Color = CardUtility.GemColor("green")
-    end
-    local RowStroke = Row:FindFirstChildOfClass("UIStroke")
-    if RowStroke then
-        RowStroke.Color = Color3.fromRGB(10, 50, 18)
-    end
-
-    InstanceUtility.Icon(Row, "chevron-right", 18, UDim2.new(1, -40, 0.5, -9), Color3.new(1, 1, 1))
+    InstanceUtility.Icon(Row, "chevron-right", 18, UDim2.new(1, -40, 0.5, -9), Color3.fromRGB(140, 140, 148))
 
     Row.MouseButton1Click:Connect(function()
         if not Config.Callback then return end
@@ -1604,10 +1532,10 @@ ControlUtility.AddSlider = function(Tab: { [string]: any }, Config: { [string]: 
 
     local Label = InstanceUtility.Text(Row, "", 13, NightZSettings.Fonts.Medium, Color3.fromRGB(220, 220, 225), UDim2.new(1, -22, 0, top / 2 - 12))
     Label.AnchorPoint = Vector2.new(1, 0)
-    Label.BackgroundTransparency = 0
-    Label.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+    Label.BackgroundTransparency = 1
+    Label.BackgroundColor3 = Color3.fromRGB(34, 34, 37)
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 6) }, Label)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 205, 90), Transparency = 0.2, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Label)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 1 }, Label)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }, Label)
 
     local Bar = InstanceUtility.Create("Frame", {
@@ -1617,33 +1545,29 @@ ControlUtility.AddSlider = function(Tab: { [string]: any }, Config: { [string]: 
     }, Row)
 
     local Track = InstanceUtility.Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 10),
-        Position = UDim2.new(0, 0, 0.5, -5),
-        BackgroundColor3 = Color3.fromRGB(20, 20, 30),
+        Size = UDim2.new(1, 0, 0, 4),
+        Position = UDim2.new(0, 0, 0.5, -2),
+        BackgroundColor3 = Color3.fromRGB(66, 70, 72),
         BorderSizePixel = 0,
     }, Bar)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Track)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 16), Thickness = 2 }, Track)
 
     local Fill = InstanceUtility.Create("Frame", {
         Size = UDim2.fromScale(0, 1),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = NightZSettings.Accent,
         BorderSizePixel = 0,
     }, Track)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Fill)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("orange"), Rotation = 90 }, Fill)
 
     local Knob = InstanceUtility.Create("Frame", {
-        Size = UDim2.fromOffset(20, 20),
-        Position = UDim2.new(0, -10, 0.5, -10),
+        Size = UDim2.fromOffset(18, 18),
+        Position = UDim2.new(0, -9, 0.5, -9),
         BackgroundColor3 = Color3.new(1, 1, 1),
     }, Track)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Knob)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(120, 60, 10), Thickness = 2.5 }, Knob)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("orange"), Rotation = 90 }, Knob)
 
     Slider.Set = function(Value: number)
         local v = math.clamp(Min + math.floor((Value - Min) / Step + 0.5) * Step, Min, Max)
@@ -1651,7 +1575,7 @@ ControlUtility.AddSlider = function(Tab: { [string]: any }, Config: { [string]: 
 
         Label.Text = string.format("%." .. (Config.Decimals or 0) .. "f", v) .. (Config.Suffix or "")
         InstanceUtility.Tween(Fill, 0.15, { Size = UDim2.fromScale(alpha, 1) })
-        InstanceUtility.Tween(Knob, 0.15, { Position = UDim2.new(alpha, -10, 0.5, -10) })
+        InstanceUtility.Tween(Knob, 0.15, { Position = UDim2.new(alpha, -9, 0.5, -9) })
 
         if v == Slider.Value then return end
 
@@ -2132,11 +2056,7 @@ TabUtility.Select = function(Tab: { [string]: any }, SubTab: { [string]: any })
     end
 
     for _, Other in ipairs(Tab.SubTabs) do
-        local Gem = Other.Pill:FindFirstChild("Gem")
-        local Grad = Gem and Gem:FindFirstChildOfClass("UIGradient")
-        if Grad then
-            Grad.Color = Other == SubTab and CardUtility.GemColor("orange") or ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36))
-        end
+        InstanceUtility.Tween(Other.Pill, 0.25, { BackgroundTransparency = Other == SubTab and 0 or 0.9, BackgroundColor3 = Other == SubTab and Color3.fromRGB(56, 56, 62) or Color3.new(1, 1, 1), TextColor3 = Color3.new(1, 1, 1) })
     end
 end
 
@@ -2144,26 +2064,16 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
     local Pill = InstanceUtility.Create("TextButton", {
         AutomaticSize = Enum.AutomaticSize.X,
         Size = UDim2.fromOffset(0, 40),
-        BackgroundTransparency = 1,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.9,
         AutoButtonColor = false,
         FontFace = NightZSettings.Fonts.Bold,
         Text = Name,
         TextSize = 15,
         TextColor3 = Color3.new(1, 1, 1),
-        ZIndex = 2,
     }, Tab.Pills)
 
-    -- gem on its own frame so the gradient does not tint the text
-    local PillGem = InstanceUtility.Create("Frame", {
-        Name = "Gem",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        ZIndex = 1,
-    }, Pill)
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, PillGem)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, PillGem)
-    InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(52, 52, 70), Color3.fromRGB(26, 26, 36)), Rotation = 90 }, PillGem)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Pill)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, Pill)
 
     local SubTab = {
@@ -2243,15 +2153,15 @@ TabUtility.PaintSide = function(Window: { [string]: any }, Tab: { [string]: any 
     local Active = Window.Current == Tab.PageName
     local Lit = Active or Hover
 
-    if Tab.SideGrad then
-        Tab.SideGrad.Color = Active and CardUtility.GemColor("orange") or (Hover and ColorSequence.new(Color3.fromRGB(70, 70, 92), Color3.fromRGB(36, 36, 50)) or ColorSequence.new(Color3.fromRGB(46, 46, 62), Color3.fromRGB(24, 24, 34)))
-    end
+    InstanceUtility.Tween(Tab.SideItem, 0.2, {
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = Active and 0.86 or (Hover and 0.94 or 1),
+    })
 
-    Tab.SideGlow.Color = Active and Color3.fromRGB(70, 34, 10) or Color3.fromRGB(8, 8, 14)
-    InstanceUtility.Tween(Tab.SideGlow, 0.2, { Transparency = 0 })
+    InstanceUtility.Tween(Tab.SideGlow, 0.2, { Transparency = 1 })
     InstanceUtility.Tween(Tab.SideBar, 0.2, { BackgroundTransparency = Active and 0 or 1 })
-    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = Color3.new(1, 1, 1) })
-    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(205, 205, 220) })
+    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(150, 148, 162) })
+    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = Lit and Color3.new(1, 1, 1) or Color3.fromRGB(185, 183, 198) })
 end
 
 TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: any })
@@ -2260,7 +2170,7 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
     local Item = InstanceUtility.Create("TextButton", {
         Size = UDim2.new(1, 0, 0, 44),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0,
+        BackgroundTransparency = 1,
         AutoButtonColor = false,
         Text = "",
         LayoutOrder = Tab.Index,
@@ -2268,33 +2178,20 @@ TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: an
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 10) }, Item)
 
-    Tab.SideGlow = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Transparency = 0, Thickness = 2 }, Item)
-    Tab.SideGrad = InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(46, 46, 62), Color3.fromRGB(24, 24, 34)), Rotation = 90 }, Item)
-
-    -- coloured gem tile behind the icon, like a notification list row
-    local TileGems = { "orange", "green", "blue", "stone" }
-    local IconTile = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(11, 7),
-        Size = UDim2.fromOffset(30, 30),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-    }, Item)
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, IconTile)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 1.5 }, IconTile)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor(TileGems[(Tab.Index - 1) % #TileGems + 1]), Rotation = 90 }, IconTile)
+    Tab.SideGlow = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(96, 150, 255), Transparency = 1, Thickness = 1.5 }, Item)
 
     Tab.SideBar = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(4, 11),
         Size = UDim2.fromOffset(3, 22),
-        BackgroundColor3 = Color3.fromRGB(235, 235, 245),
+        BackgroundColor3 = NightZSettings.Accent,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
     }, Item)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Tab.SideBar)
 
-    Tab.SideIcon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(17, 13), Color3.new(1, 1, 1))
-    Tab.SideName = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Bold, Color3.new(1, 1, 1), UDim2.fromOffset(52, 12))
+    Tab.SideIcon = InstanceUtility.Icon(Item, Tab.Icon, 18, UDim2.fromOffset(18, 13), Color3.fromRGB(150, 148, 162))
+    Tab.SideName = InstanceUtility.Text(Item, Tab.Name, 14, Fonts.Medium, Color3.fromRGB(185, 183, 198), UDim2.fromOffset(46, 12))
 
     local Star = InstanceUtility.Create("TextButton", {
         Position = UDim2.new(1, -34, 0, 8),
@@ -2504,15 +2401,17 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
         local Button = InstanceUtility.Create("TextButton", {
             AutomaticSize = Enum.AutomaticSize.X,
             Size = UDim2.fromOffset(0, 42),
+            BackgroundColor3 = Info.Primary and NightZSettings.Accent or Color3.new(1, 1, 1),
+            BackgroundTransparency = Info.Primary and 0 or 0.9,
             AutoButtonColor = false,
             FontFace = Fonts.Bold,
             Text = Info.Name,
             TextSize = 15,
-            TextColor3 = Color3.new(1, 1, 1),
+            TextColor3 = Info.Primary and NightZSettings.OnAccent or NightZSettings.White,
             LayoutOrder = Order,
         }, Buttons)
 
-        CardUtility.GemBehind(Button, Info.Primary and "green" or ColorSequence.new(Color3.fromRGB(58, 58, 78), Color3.fromRGB(30, 30, 42)), 12)
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
         InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 24) }, Button)
 
         Button.MouseButton1Click:Connect(function()
@@ -2536,84 +2435,40 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
         BackgroundTransparency = 1,
     }, Window.Toasts)
 
-    local Card = InstanceUtility.Create("TextButton", {
+    local Card = InstanceUtility.Create("Frame", {
         Size = UDim2.fromScale(1, 1),
         Position = UDim2.fromScale(1.3, 0),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        AutoButtonColor = false,
-        Text = "",
+        BackgroundColor3 = NightZSettings.Surface,
     }, Slot)
 
-    -- dark panel, coloured glowing icon tile and a red close button (notification list style)
-    local Kinds = {
-        success = { Gem = "green", Title = Color3.fromRGB(90, 255, 90) },
-        warn = { Gem = "orange", Title = Color3.fromRGB(255, 220, 60) },
-        error = { Gem = "stone", Title = Color3.fromRGB(255, 100, 100) },
-    }
-    local Kind = Kinds[Config.Type or ""] or { Gem = "blue", Title = NightZSettings.White }
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 20) }, Card)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 14) }, Card)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 3 }, Card)
-    InstanceUtility.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(34, 38, 52), Color3.fromRGB(18, 20, 30)), Rotation = 90 }, Card)
+    local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Card)
 
-    local Glow = InstanceUtility.Create("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromOffset(42, 41),
-        Size = UDim2.fromOffset(64, 64),
-        BackgroundColor3 = CardUtility.Gems[Config.Type and Kinds[Config.Type] and Kind.Gem or "blue"][2],
-        BackgroundTransparency = 0.8,
-        BorderSizePixel = 0,
-    }, Card)
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Glow)
+    InstanceUtility.Create("UIGradient", {
+        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.15),
+            NumberSequenceKeypoint.new(0.8, 1),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, Stroke)
 
-    local Tile = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(18, 17),
-        Size = UDim2.fromOffset(48, 48),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-    }, Card)
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Tile)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(8, 8, 14), Thickness = 2 }, Tile)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor(Kind.Gem), Rotation = 90 }, Tile)
-    InstanceUtility.Icon(Tile, Config.Icon or "message-circle", 26, UDim2.fromOffset(11, 11), Color3.new(1, 1, 1))
+    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 16, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(20, 16))
 
-    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 15, NightZSettings.Fonts.Heavy, Kind.Title, UDim2.fromOffset(80, 14))
-
-    local Content = InstanceUtility.Text(Card, Config.Content or "", 13, NightZSettings.Fonts.Medium, Color3.fromRGB(215, 215, 228), UDim2.fromOffset(80, 38))
+    local Content = InstanceUtility.Text(Card, Config.Content or "", 13, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(20, 40))
     Content.AutomaticSize = Enum.AutomaticSize.None
-    Content.Size = UDim2.new(1, -130, 0, 34)
+    Content.Size = UDim2.new(1, -40, 0, 32)
     Content.TextWrapped = true
     Content.TextYAlignment = Enum.TextYAlignment.Top
     Content.TextTruncate = Enum.TextTruncate.AtEnd
 
-    local Close = InstanceUtility.Create("TextButton", {
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -14, 0.5, 0),
-        Size = UDim2.fromOffset(34, 34),
-        BackgroundColor3 = Color3.fromRGB(226, 52, 52),
-        AutoButtonColor = false,
-        FontFace = NightZSettings.Fonts.Heavy,
-        Text = "X",
-        TextSize = 16,
-        TextColor3 = Color3.new(1, 1, 1),
-    }, Card)
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 8) }, Close)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(90, 10, 10), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Close)
-
-    local Gone = false
-    local Dismiss = function()
-        if Gone then return end
-        Gone = true
-        InstanceUtility.Slide(Card, { Position = UDim2.fromScale(1.3, 0) })
-        task.delay(0.8, Slot.Destroy, Slot)
-    end
-
-    Close.MouseButton1Click:Connect(Dismiss)
-    Card.MouseButton1Click:Connect(Dismiss)
-
     InstanceUtility.Slide(Card, { Position = UDim2.new() })
 
-    task.delay(Config.Time or 4, Dismiss)
+    task.delay(Config.Time or 4, function()
+        InstanceUtility.Slide(Card, { Position = UDim2.fromScale(1.3, 0) })
+        task.delay(0.8, Slot.Destroy, Slot)
+    end)
 end
 
 ConfigUtility.Pack = function(Control: { [string]: any })
@@ -2761,32 +2616,19 @@ WindowUtility.BuildToggle = function(Window: { [string]: any })
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0, 70, 0, 110),
         Size = UDim2.fromOffset(58, 58),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = NightZSettings.Black,
         AutoButtonColor = false,
         Image = "",
         ZIndex = 10,
     }, Window.Gui)
 
-    -- glossy orange gem button with the logo on it
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Button)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("orange"), Rotation = 90 }, Button)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
 
     Window.ToggleStroke = InstanceUtility.Create("UIStroke", {
-        Color = Color3.fromRGB(70, 32, 8),
-        Thickness = 3,
-        Transparency = 0,
+        Color = NightZSettings.Accent,
+        Thickness = 1.5,
+        Transparency = 0.2,
     }, Button)
-
-    local ToggleShine = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(5, 4),
-        Size = UDim2.new(1, -10, 0.4, 0),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.8,
-        BorderSizePixel = 0,
-        ZIndex = 10,
-    }, Button)
-
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 11) }, ToggleShine)
 
     InstanceUtility.Create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -2929,16 +2771,16 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Top)
 
     local Nav = InstanceUtility.Create("Frame", {
-        BackgroundColor3 = Color3.fromRGB(14, 14, 20),
+        BackgroundColor3 = Color3.fromRGB(10, 10, 13),
         BackgroundTransparency = 0,
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -40, 0, 31),
+        Position = UDim2.new(1, -136, 0, 31),
         Size = UDim2.fromOffset(0, 42),
         AutomaticSize = Enum.AutomaticSize.X,
     }, Top)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Nav)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 170, 60), Transparency = 0.1, Thickness = 2 }, Nav)
+    InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.86, Thickness = 1 }, Nav)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, Nav)
 
     -- soft glow around the pill
@@ -2951,16 +2793,14 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     }, Nav)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Halo)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 140, 40), Transparency = 0.82, Thickness = 5 }, Halo)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(130, 135, 185), Transparency = 1, Thickness = 5 }, Halo)
 
     Window.NavPill = InstanceUtility.Create("Frame", {
         Size = UDim2.fromOffset(0, 34),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundColor3 = Color3.fromRGB(70, 76, 76),
     }, Nav)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 15) }, Window.NavPill)
-    InstanceUtility.Create("UIGradient", { Color = CardUtility.GemColor("orange"), Rotation = 90 }, Window.NavPill)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(70, 34, 10), Thickness = 2 }, Window.NavPill)
 
     Window.NavList = InstanceUtility.Create("Frame", {
         BackgroundTransparency = 1,
@@ -2994,6 +2834,51 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
     end
 
     task.delay(0.2, WindowUtility.MovePill, Window, "Home")
+
+    -- minimize (-) and close (x) buttons at the top right: both hide the hub, the round button brings it back
+    local function RoundButton(Offset: number, Draw: (Frame) -> ())
+        local Button = InstanceUtility.Create("TextButton", {
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -Offset, 0, 35),
+            Size = UDim2.fromOffset(34, 34),
+            BackgroundColor3 = Color3.fromRGB(46, 52, 52),
+            AutoButtonColor = false,
+            Text = "",
+        }, Top)
+
+        InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
+        Draw(Button)
+
+        Button.MouseEnter:Connect(function()
+            InstanceUtility.Tween(Button, 0.15, { BackgroundColor3 = Color3.fromRGB(70, 78, 78) })
+        end)
+        Button.MouseLeave:Connect(function()
+            InstanceUtility.Tween(Button, 0.15, { BackgroundColor3 = Color3.fromRGB(46, 52, 52) })
+        end)
+        Button.MouseButton1Click:Connect(function()
+            WindowUtility.SetOpen(Window, false)
+        end)
+    end
+
+    local function Bar(Parent: Instance, Width: number, Rotation: number)
+        InstanceUtility.Create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(Width, 2),
+            Rotation = Rotation,
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BorderSizePixel = 0,
+        }, Parent)
+    end
+
+    RoundButton(84, function(Button)
+        Bar(Button, 12, 0)
+    end)
+
+    RoundButton(40, function(Button)
+        Bar(Button, 14, 45)
+        Bar(Button, 14, -45)
+    end)
 
     local origin
     local start
@@ -3281,7 +3166,7 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Slide(Window.Layout, { Position = UDim2.fromScale(-PageUtility.GetSlot(Window.Current), 0) })
     InstanceUtility.Slide(Window.Main.Top, { Position = UDim2.new() })
     InstanceUtility.Slide(Window.SidePanel, { Position = UDim2.fromOffset(30, 118) })
-    InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = Color3.fromRGB(20, 20, 26) })
+    InstanceUtility.Tween(Window.Main, 1.2, { BackgroundColor3 = Color3.new(1, 1, 1) })
     InstanceUtility.Tween(Window.Ghost, 1.2, { TextTransparency = 0.74 })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { GroupTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 1 })
@@ -3367,57 +3252,24 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         ClipsDescendants = true,
     }, Window.Gui)
 
-    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Window.Main)
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 20) }, Window.Main)
 
-    -- classic Roblox baseplate in dark mode: dark gray with a grid of studs
-    Window.Main.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
-
-    -- picture background (replaces the white / grey look)
-    Window.Background = InstanceUtility.Create("ImageLabel", {
-        Name = "Background",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = NightZSettings.Background,
-        ScaleType = Enum.ScaleType.Crop,
-        ZIndex = 0,
+    -- smooth black to white-grey gradient on the window frame
+    InstanceUtility.Create("UIGradient", {
+        Rotation = 40,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 38, 36)),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(14, 19, 19)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(7, 9, 9)),
+        }),
     }, Window.Main)
 
-    local Studs = InstanceUtility.Create("Frame", {
-        Name = "Studs",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        ClipsDescendants = true,
-        ZIndex = 0,
-        Visible = false,
-    }, Window.Main)
-
-    for Column = 0, math.ceil(NightZSettings.Size.X / 44) do
-        for Row = 0, math.ceil(NightZSettings.Size.Y / 44) do
-            local Stud = InstanceUtility.Create("Frame", {
-                Position = UDim2.fromOffset(Column * 44 + 7, Row * 44 + 7),
-                Size = UDim2.fromOffset(30, 30),
-                BackgroundColor3 = Color3.fromRGB(30, 30, 38),
-                BorderSizePixel = 0,
-                ZIndex = 0,
-            }, Studs)
-
-            InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Stud)
-            InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(10, 10, 14), Thickness = 2, Transparency = 0.1 }, Stud)
-        end
-    end
-
-    local FrameStroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
+    local FrameStroke = InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.82, Thickness = 1.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Window.Main)
 
     -- white / black line that glides around the window edge
     local FrameLine = InstanceUtility.Create("UIGradient", {
         Rotation = 0,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 176, 56)),
-            ColorSequenceKeypoint.new(0.22, Color3.fromRGB(40, 20, 6)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 176, 56)),
-            ColorSequenceKeypoint.new(0.72, Color3.fromRGB(40, 20, 6)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 176, 56)),
-        }),
+        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255)),
     }, FrameStroke)
 
     table.insert(Window.Connections, RunService.Heartbeat:Connect(function()
@@ -3445,6 +3297,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     WindowUtility.BuildStage(Window)
     Window.Waves.Visible = false
     Window.GlowImage.Visible = false
+    Window.Ghost.Visible = false
     Window.Layout = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 }, Window.Main)
 
     PageUtility.BuildHome(Window, Config)
