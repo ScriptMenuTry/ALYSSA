@@ -1225,6 +1225,7 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
         TabUtility.PaintSide(Window, Tab, false)
     end
 
+    if Window.PaintNav then Window.PaintNav() end
     InstanceUtility.Tween(Window.AboutItem, 0.2, { BackgroundTransparency = Name == "About" and 0.84 or 0.95 })
     InstanceUtility.Tween(Window.AboutStroke, 0.2, { Transparency = Name == "About" and 0.2 or 0.93 })
 end
@@ -2294,7 +2295,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     -- top bar: search, minimize, close
     Window.SearchBox = InstanceUtility.Create("TextBox", {
         Position = UDim2.fromOffset(RW + 22, 13),
-        Size = UDim2.fromOffset(516, 36),
+        Size = UDim2.fromOffset(372, 36),
         BackgroundColor3 = Color3.fromRGB(22, 22, 24),
         BackgroundTransparency = 0.04,
         FontFace = Fonts.Medium,
@@ -2340,6 +2341,130 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     local Hint = InstanceUtility.Text(Window.SearchBox, "/", 14, Fonts.Bold, Color3.fromRGB(170, 176, 178), UDim2.new(1, 24, 0.5, -9))
     Hint.AnchorPoint = Vector2.new(1, 0)
+
+    -- navigation pill: Home / About
+    local Nav = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(RW + 404, 13),
+        Size = UDim2.fromOffset(134, 36),
+        BackgroundColor3 = Color3.fromRGB(22, 22, 24),
+        BackgroundTransparency = 0.04,
+    }, Window.Main)
+
+    InstanceUtility.Corner(Nav, 18)
+    InstanceUtility.Stroke(Nav, Color3.new(1, 1, 1), 0.9, 1)
+
+    local NavItems = {}
+
+    local function NavItem(Name: string, X: number, DrawIcon: (Frame, Color3) -> ())
+        local Item = InstanceUtility.Create("TextButton", {
+            Position = UDim2.fromOffset(X, 3),
+            Size = UDim2.fromOffset(40, 30),
+            BackgroundColor3 = Color3.fromRGB(60, 60, 64),
+            BackgroundTransparency = 1,
+            AutoButtonColor = false,
+            Text = "",
+            ClipsDescendants = true,
+        }, Nav)
+
+        InstanceUtility.Corner(Item, 15)
+
+        local Icon = InstanceUtility.Create("Frame", {
+            Position = UDim2.fromOffset(11, 6),
+            Size = UDim2.fromOffset(18, 18),
+            BackgroundTransparency = 1,
+        }, Item)
+
+        local Label = InstanceUtility.Create("TextLabel", {
+            Position = UDim2.fromOffset(33, 0),
+            Size = UDim2.new(1, -33, 1, 0),
+            BackgroundTransparency = 1,
+            FontFace = NightZSettings.Fonts.Bold,
+            Text = Name,
+            TextSize = 13,
+            TextColor3 = White,
+            TextTransparency = 1,
+            TextXAlignment = Enum.TextXAlignment.Left,
+        }, Item)
+
+        DrawIcon(Icon, White)
+        NavItems[Name] = { Item = Item, Label = Label, X = X, Icon = Icon }
+
+        Item.MouseButton1Click:Connect(function()
+            if Name == "About" then
+                PageUtility.Show(Window, "About")
+            else
+                PageUtility.Show(Window, Window.Tabs[1] and Window.Tabs[1].PageName or "About")
+            end
+        end)
+    end
+
+    local function Line(Parent: Frame, X: number, Y: number, W: number, H: number, Rot: number, Color: Color3)
+        InstanceUtility.Create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromOffset(X, Y),
+            Size = UDim2.fromOffset(W, H),
+            Rotation = Rot,
+            BackgroundColor3 = Color,
+            BorderSizePixel = 0,
+        }, Parent)
+    end
+
+    -- house icon drawn from frames
+    NavItem("Home", 3, function(Icon, Color)
+        Line(Icon, 5.2, 6.2, 9, 1.8, -42, Color)
+        Line(Icon, 12.8, 6.2, 9, 1.8, 42, Color)
+
+        local Body = InstanceUtility.Create("Frame", {
+            Position = UDim2.fromOffset(3.5, 8),
+            Size = UDim2.fromOffset(11, 8),
+            BackgroundTransparency = 1,
+        }, Icon)
+
+        InstanceUtility.Create("UIStroke", { Color = Color, Thickness = 1.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Body)
+    end)
+
+    NavItem("About", 45, function(Icon, Color)
+        Icon.Size = UDim2.fromOffset(18, 18)
+
+        local Head = InstanceUtility.Create("Frame", {
+            Position = UDim2.fromOffset(5.5, 1),
+            Size = UDim2.fromOffset(7, 7),
+            BackgroundTransparency = 1,
+        }, Icon)
+
+        InstanceUtility.Corner(Head, 4)
+        InstanceUtility.Create("UIStroke", { Color = Color, Thickness = 1.6 }, Head)
+
+        local Shoulders = InstanceUtility.Create("Frame", {
+            Position = UDim2.fromOffset(2.5, 10),
+            Size = UDim2.fromOffset(13, 7),
+            BackgroundTransparency = 1,
+        }, Icon)
+
+        InstanceUtility.Corner(Shoulders, 6)
+        InstanceUtility.Create("UIStroke", { Color = Color, Thickness = 1.6 }, Shoulders)
+    end)
+
+    Window.PaintNav = function()
+        local Selected = Window.Current == "About" and "About" or "Home"
+        local X = 3
+
+        for _, Name in ipairs({ "Home", "About" }) do
+            local Entry = NavItems[Name]
+            local On = Name == Selected
+            local W = On and 86 or 40
+
+            InstanceUtility.Tween(Entry.Item, 0.25, {
+                Position = UDim2.fromOffset(X, 3),
+                Size = UDim2.fromOffset(W, 30),
+                BackgroundTransparency = On and 0 or 1,
+            })
+            InstanceUtility.Tween(Entry.Label, 0.25, { TextTransparency = On and 0 or 1 })
+            X += W + 2
+        end
+    end
+
+    Window.PaintNav()
 
     -- window controls: red = close, yellow = minimize, green = shrink / grow
     local function Dot(X: number, Color: Color3, Glyph: string, Click: () -> ())
