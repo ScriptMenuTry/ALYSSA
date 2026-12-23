@@ -1019,7 +1019,8 @@ end
 
 TabUtility.PaintPill = function(Pill: TextButton, On: boolean)
     InstanceUtility.Tween(Pill, 0.2, {
-        BackgroundTransparency = On and 0.82 or 1,
+        BackgroundColor3 = On and Color3.fromRGB(58, 58, 62) or Color3.new(1, 1, 1),
+        BackgroundTransparency = On and 0 or 1,
         TextColor3 = On and NightZSettings.White or NightZSettings.Muted,
     })
 end
@@ -1036,7 +1037,7 @@ end
 TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
     local Pill = InstanceUtility.Create("TextButton", {
         AutomaticSize = Enum.AutomaticSize.X,
-        Size = UDim2.fromOffset(0, 30),
+        Size = UDim2.fromOffset(0, 28),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 1,
         AutoButtonColor = false,
@@ -1046,7 +1047,7 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
         TextColor3 = NightZSettings.Muted,
     }, Tab.Pills)
 
-    InstanceUtility.Corner(Pill, 15)
+    InstanceUtility.Corner(Pill, 14)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, Pill)
 
     local SubTab = Methods({
@@ -1066,7 +1067,7 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
 
     Pill.MouseEnter:Connect(function()
         if Tab.Active ~= SubTab then
-            InstanceUtility.Tween(Pill, 0.15, { BackgroundTransparency = 0.92 })
+            InstanceUtility.Tween(Pill, 0.15, { BackgroundTransparency = 0.9 })
         end
     end)
 
@@ -1249,13 +1250,18 @@ WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: a
     })
 
     Tab.Pills = InstanceUtility.Create("Frame", {
-        BackgroundTransparency = 1,
-        Size = UDim2.new(1, 0, 0, 30),
+        Position = UDim2.fromOffset(2, 0),
+        AutomaticSize = Enum.AutomaticSize.X,
+        Size = UDim2.fromOffset(0, 34),
+        BackgroundColor3 = Color3.fromRGB(16, 16, 18),
+        BackgroundTransparency = 0.05,
         Visible = false,
     }, Page)
 
-    InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, Tab.Pills)
-    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4) }, Tab.Pills)
+    InstanceUtility.Corner(Tab.Pills, 17)
+    InstanceUtility.Stroke(Tab.Pills, Color3.new(1, 1, 1), 0.9, 1)
+    InstanceUtility.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, Tab.Pills)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3) }, Tab.Pills)
 
     Tab.Container = TabUtility.CreateContainer(Page, 0)
 
@@ -1881,7 +1887,7 @@ WindowUtility.Fit = function(Window: { [string]: any })
     local Viewport = workspace.CurrentCamera.ViewportSize
     local Size = NightZSettings.Size
 
-    Window.Scale.Scale = math.min(1, (Viewport.X - 24) / Size.X, (Viewport.Y - 24) / Size.Y)
+    Window.Scale.Scale = math.min(1, (Viewport.X - 24) / Size.X, (Viewport.Y - 24) / Size.Y) * (Window.Zoom or 1)
 end
 
 -- the dictionary for the picked language (English = none)
@@ -2287,13 +2293,13 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     -- top bar: search, minimize, close
     Window.SearchBox = InstanceUtility.Create("TextBox", {
-        Position = UDim2.fromOffset(RW + 22, 12),
-        Size = UDim2.fromOffset(516, 38),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.93,
+        Position = UDim2.fromOffset(RW + 22, 13),
+        Size = UDim2.fromOffset(516, 36),
+        BackgroundColor3 = Color3.fromRGB(22, 22, 24),
+        BackgroundTransparency = 0.04,
         FontFace = Fonts.Medium,
-        PlaceholderText = "Search features",
-        PlaceholderColor3 = Color3.fromRGB(190, 196, 198),
+        PlaceholderText = "Search...",
+        PlaceholderColor3 = Color3.fromRGB(150, 150, 156),
         Text = "",
         TextSize = 14,
         TextColor3 = White,
@@ -2301,77 +2307,96 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         ClearTextOnFocus = false,
     }, Window.Main)
 
-    InstanceUtility.Corner(Window.SearchBox, 19)
-    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, 40) }, Window.SearchBox)
+    InstanceUtility.Corner(Window.SearchBox, 18)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 40), PaddingRight = UDim.new(0, 40) }, Window.SearchBox)
 
-    local SearchStroke = InstanceUtility.Stroke(Window.SearchBox, Color3.new(1, 1, 1), 0.86, 1)
+    local SearchStroke = InstanceUtility.Stroke(Window.SearchBox, Color3.new(1, 1, 1), 0.9, 1)
 
     Window.SearchBox.Focused:Connect(function()
         InstanceUtility.Tween(SearchStroke, 0.2, { Color = NightZSettings.Accent, Transparency = 0.2 })
     end)
 
     Window.SearchBox.FocusLost:Connect(function()
-        InstanceUtility.Tween(SearchStroke, 0.2, { Color = Color3.new(1, 1, 1), Transparency = 0.86 })
+        InstanceUtility.Tween(SearchStroke, 0.2, { Color = Color3.new(1, 1, 1), Transparency = 0.9 })
     end)
 
     -- magnifier drawn from frames (no icon asset needed)
     local Lens = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(-34, 11),
-        Size = UDim2.fromOffset(12, 12),
+        Position = UDim2.fromOffset(-28, 11),
+        Size = UDim2.fromOffset(11, 11),
         BackgroundTransparency = 1,
     }, Window.SearchBox)
 
     InstanceUtility.Corner(Lens, 6)
-    InstanceUtility.Create("UIStroke", { Color = White, Thickness = 2 }, Lens)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(215, 215, 220), Thickness = 1.6 }, Lens)
 
     InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(-21, 25),
-        Size = UDim2.fromOffset(2, 7),
+        Position = UDim2.fromOffset(-16, 23),
+        Size = UDim2.fromOffset(1.6, 6),
         Rotation = -45,
-        BackgroundColor3 = White,
+        BackgroundColor3 = Color3.fromRGB(215, 215, 220),
         BorderSizePixel = 0,
     }, Window.SearchBox)
 
     local Hint = InstanceUtility.Text(Window.SearchBox, "/", 14, Fonts.Bold, Color3.fromRGB(170, 176, 178), UDim2.new(1, 24, 0.5, -9))
     Hint.AnchorPoint = Vector2.new(1, 0)
 
-    local function RoundButton(X: number, Draw: (Frame) -> ())
+    -- window controls: red = close, yellow = minimize, green = shrink / grow
+    local function Dot(X: number, Color: Color3, Glyph: string, Click: () -> ())
         local Button = InstanceUtility.Create("TextButton", {
-            Position = UDim2.fromOffset(X, 14),
-            Size = UDim2.fromOffset(34, 34),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0.92,
+            Position = UDim2.fromOffset(X, 23),
+            Size = UDim2.fromOffset(16, 16),
+            BackgroundColor3 = Color,
             AutoButtonColor = false,
             Text = "",
         }, Window.Main)
 
-        InstanceUtility.Corner(Button, 17)
-        InstanceUtility.Stroke(Button, Color3.new(1, 1, 1), 0.88, 1)
-        InstanceUtility.Hover(Button, 0.92, 0.82)
-        Draw(Button)
-        Button.MouseButton1Click:Connect(function()
-            WindowUtility.SetOpen(Window, false)
+        InstanceUtility.Corner(Button, 8)
+        InstanceUtility.Stroke(Button, Color3.new(0, 0, 0), 0.75, 1)
+
+        local Mark = InstanceUtility.Create("TextLabel", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            FontFace = NightZSettings.Fonts.Heavy,
+            Text = Glyph,
+            TextSize = 12,
+            TextColor3 = Color3.fromRGB(40, 20, 20),
+            TextTransparency = 1,
+        }, Button)
+
+        Button.MouseEnter:Connect(function()
+            InstanceUtility.Tween(Mark, 0.12, { TextTransparency = 0.1 })
         end)
+
+        Button.MouseLeave:Connect(function()
+            InstanceUtility.Tween(Mark, 0.12, { TextTransparency = 1 })
+        end)
+
+        Button.MouseButton1Click:Connect(Click)
     end
 
-    local function Bar(Parent: Instance, Width: number, Rotation: number)
-        InstanceUtility.Create("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(Width, 2),
-            Rotation = Rotation,
-            BackgroundColor3 = White,
-            BorderSizePixel = 0,
-        }, Parent)
-    end
+    local DX = RW + 568
 
-    RoundButton(RW + 560, function(Button)
-        Bar(Button, 12, 0)
+    Dot(DX, Color3.fromRGB(255, 95, 87), "×", function()
+        Window.Dialog({
+            Title = "CLOSE YIN HUB",
+            Content = "This closes the hub completely.\nRun the script again to reopen it.",
+            Buttons = {
+                { Name = "Cancel" },
+                { Name = "Close", Primary = true, Callback = function()
+                    Window.Destroy()
+                end },
+            },
+        })
     end)
 
-    RoundButton(RW + 602, function(Button)
-        Bar(Button, 14, 45)
-        Bar(Button, 14, -45)
+    Dot(DX + 26, Color3.fromRGB(254, 188, 46), "–", function()
+        WindowUtility.SetOpen(Window, false)
+    end)
+
+    Dot(DX + 52, Color3.fromRGB(40, 200, 64), "+", function()
+        Window.Zoom = if Window.Zoom == 0.8 then 1 else 0.8
+        WindowUtility.Fit(Window)
     end)
 
     -- content area
