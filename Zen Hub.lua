@@ -68954,22 +68954,22 @@ end)() then
 
 				-- items that also get their own channel (second Legendary entry = Legendary Sword)
 				tbl33.ItemWebhooks = {
-					["Pirate Raid"] = "https://discord.com/api/webhooks/1584057569268473957/mJ-QO1mc7yLuXS2Y336wvCLXCDtNyN4i3w3Xf2saFGVCJayk25rp0sjXcR_oEjPatex6",
-					["Factory"] = "https://discord.com/api/webhooks/1584057569268473957/mJ-QO1mc7yLuXS2Y336wvCLXCDtNyN4i3w3Xf2saFGVCJayk25rp0sjXcR_oEjPatex6",
-					["Legendary Haki"] = "https://discord.com/api/webhooks/1584057010411016223/nSSMtvNeanRO1q6xMvRwtkWQzh6oHbt_0rkzuzb4_Xrk5DJZnqiusXbGbHHphLeUAEa8",
-					["Legendary Sword"] = "https://discord.com/api/webhooks/1583766981427986592/HD6CH4FyQumfCX2UIEHu8vdG20zISCPpxARIfI7oJrTD-b9FvibCWPB1dAbdis-0k2-u",
+					["Pirate Raid"] = "https://discord.com/api/webhooks/1585149681594269757/OQTnTfLEFrYu_PKr4hVsc4mDrOIivIlua3mUXd-L0FgxzVwNgZlQp1EvOclkyG6uq7_A",
+					["Factory"] = "https://discord.com/api/webhooks/1585149681594269757/OQTnTfLEFrYu_PKr4hVsc4mDrOIivIlua3mUXd-L0FgxzVwNgZlQp1EvOclkyG6uq7_A",
+					["Legendary Haki"] = "https://discord.com/api/webhooks/1577603074095194245/TWBF15yAbdMQwKrFzpVfCqOHMf7HN6V2TmCTGnjUSebYimsCvun7bxlXm6dSv0gCXUCF",
+					["Legendary Sword"] = "https://discord.com/api/webhooks/1577603138024644688/rxPxzRWmCkcc4MWHkqH_fMfAzc6N1IGqhSWR-e3JYL6WVbSXe3grvmX7qQptKG19GWce",
 					["Full Moon"] = "https://discord.com/api/webhooks/1583766435933454417/uYn0TSWZx1Pca6uTc3VB3Qn3k0WFUBnAhW-YZENr8vnN6acxKVaVF65V7Z8S9ebIfu7r",
-					["Near Full Moon"] = "https://discord.com/api/webhooks/1583766546604359781/ZP2SD6TKfLyMm2TmCPVhXK2KveKnhYzBjQ7mI48qZrA9105JLArcfu7omlhIvK1i9jMf",
-					["Mirage Island"] = "https://discord.com/api/webhooks/1583766147759734894/HrzUpiNCyTNfN7DZX44vw8L6-RWFAAcYvMJqOQagNuhjjm80ai7_6J69YS56NKHPLfpZ",
-					["Prehistoric"] = "https://discord.com/api/webhooks/1583766644071727214/BRza5xzMHPjTgeIrd-gGZI7vGiTZruqa81SJa6jVK4YQyPcvcp2PAJiWtgVFksRQi513",
-					["Kitsune Island"] = "https://discord.com/api/webhooks/1583767094099583076/_UAij-mS3ukPoY8cl8okZVBLJu77z950x7QpKE3RUmKus9b55rmrk4QbnPNpr6gjn4XM",
-					["Elite Hunter"] = "https://discord.com/api/webhooks/1583767207320756355/YIDHH8Lsy7J7c_vgx5-bcwQmjYFUiykV2_TEiQIUwHt00mW-aVcHGppUOa-ueWBB4NIb",
-					["Fruit"] = "https://discord.com/api/webhooks/1583766320120340480/QWVQPGol6Mja35BCR7ShmkSZ3uaESnXX3YLsdZOVdmWCcHVRVibNp_behVVydut5M9A1",
+					["Near Full Moon"] = "https://discord.com/api/webhooks/1585149371656446042/hcd5R7M9InFwDETOtJcU1tBCwgblWyryFMbw7pAsqdbQXsjIK6dathVgzUh5UFAbV0_G",
+					["Mirage Island"] = "https://discord.com/api/webhooks/1577602975512272967/pA_WZmbY241qiE1v1JM5rbyftz9i1rDvPjYNDV7G_OkovAnj6yRWbCDZrO7d8RPjz6Dz",
+					["Prehistoric"] = "https://discord.com/api/webhooks/1585149478875439218/14ltNuO2LNzdHfCAuvqr12ROr3WbrZcm3OBMPaWqbFFJDlRjN2pXDx5wTKV-2oYO7eiZ",
+					["Kitsune Island"] = "https://discord.com/api/webhooks/1577603227476697178/wD7-rvKbNENK1CyA5bQ-NUbu9Js8XG-81GkN-X4lpnt7UoztM0Mj_afvBjq6ntyxBN1X",
+					["Elite Hunter"] = "https://discord.com/api/webhooks/1585149566133735524/rtb-gx9SfeXiW5QI2XcRv997-4WcpaI5QaMwCqJV70o1m0_U3i8xqs-oDTY5QD0MwdjE",
+					["Fruit"] = "https://discord.com/api/webhooks/1577603284246462565/SzdssRlqygScHN8ym_zyF06C_CRxMIw7SgZ0CjGmdM8dz-m6VKN3wjKezPbrlfPQrjvc",
 					["Berry"] = "https://discord.com/api/webhooks/1583766758068592650/1V5gQJu_G-0zy0qtxFyWrLUPTQRaUDO2dE-Lyd5GHfWyUpCX211Xi19gYPdKBTLH7D0O",
 				}
 
 				-- every boss found in a server also goes to the boss finder channel
-				tbl33.BossWebhook = "https://discord.com/api/webhooks/1583766748308570297/hUMYsHFTRZ7WYMxV31a6BdHOWjRirhORUvRSfjU1NnZ_iAQB_mjAiMXfSIoIz18Ny07a"
+				tbl33.BossWebhook = "https://discord.com/api/webhooks/1577602858298376272/YXX6RJDaR8jQUVdI6z0fcHPMLxeUtSKiDWRHVgxKPysRS6mlHMQMT7FtkBrW9-WOjn4s"
 
 				tbl33.Webhook = function(arg)
 					if not arg or #arg == 0 then
@@ -68996,7 +68996,7 @@ end)() then
 										description = "# <:172414blackwhitecats:1578598408313376862> Server Found\n" .. table.concat(names, "\n"),
 										color = 16777215,
 										thumbnail = { url = "https://cdn.discordapp.com/emojis/1578598408313376862.png?size=128" },
-										image = { url = "https://cdn.discordapp.com/attachments/1583428327715110963/1583767915197374494/271F71EB-4E11-4BA0-8C8C-331D1F9B52B6.png?ex=6b27964f&is=6b2644cf&hm=da86b53cf6ef1f549f72210b6db8aeac23fef2aea89a13a083d72bdebd64b43d&" },
+										image = { url = "https://cdn.discordapp.com/attachments/1548214686057758764/1585189078608126093/7C18AB67-37B3-49F4-9F54-B2BFAF210FC7.png?ex=6b2cc1df&is=6b2b705f&hm=8b7f0a4acd3441f6eb776717aca9b209ead991c70d2507e75eab477707101e63&" },
 										fields = {
 											{ name = "Sea", value = tostring(tbl33.Sea()), inline = true },
 											{ name = "Players", value = #Players5:GetPlayers() .. "/" .. Players5.MaxPlayers, inline = true },
