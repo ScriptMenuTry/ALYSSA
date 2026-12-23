@@ -158,6 +158,13 @@ end
 
 ------------------------------------------------------------------ rows and controls
 
+-- keep text from running under the control on the right side of a row
+ControlUtility.Limit = function(Label: TextLabel, Height: number, Reserve: number?)
+    Label.AutomaticSize = Enum.AutomaticSize.None
+    Label.Size = UDim2.new(1, -(Label.Position.X.Offset + (Reserve or 72)), 0, Height)
+    Label.TextTruncate = Enum.TextTruncate.AtEnd
+end
+
 ControlUtility.Row = function(Tab: { [string]: any }, Name: string, Desc: string?, Icon: string?)
     local h = Desc and 56 or 46
     local x = Icon and 46 or 16
@@ -178,10 +185,18 @@ ControlUtility.Row = function(Tab: { [string]: any }, Name: string, Desc: string
         InstanceUtility.Icon(Row, Icon, 18, UDim2.fromOffset(16, h / 2 - 9), White)
     end
 
-    InstanceUtility.Text(Row, Name, 15, NightZSettings.Fonts.Bold, White, UDim2.fromOffset(x, Desc and 9 or h / 2 - 9)).Name = "Title"
+    local Title = InstanceUtility.Text(Row, Name, 14, NightZSettings.Fonts.Bold, White, UDim2.fromOffset(x, Desc and 9 or h / 2 - 9))
+    Title.Name = "Title"
+    ControlUtility.Limit(Title, 18)
 
     if Desc then
-        InstanceUtility.Text(Row, Desc, 12, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(x, 30)).Name = "Desc"
+        local DescLabel = InstanceUtility.Text(Row, Desc, 11, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(x, 30))
+        DescLabel.Name = "Desc"
+        ControlUtility.Limit(DescLabel, 14)
+    end
+
+    if Tab.ColIdx and Tab.Parent and Tab.Parent.ColEst then
+        Tab.Parent.ColEst[Tab.ColIdx] += h + 2
     end
 
     if Tab.Window then
@@ -332,28 +347,41 @@ ControlUtility.AddSlider = function(Tab: { [string]: any }, Config: { [string]: 
     local Max = Config.Max or 100
     local Step = Config.Step or 1
     local Slider = { Value = Min }
-    local top = Row.Size.Y.Offset
+    local HasDesc = Row:FindFirstChild("Desc") ~= nil
+    local RowH = HasDesc and 76 or 58
 
-    -- keep the title short so it never runs under the bar
-    Row.Title.AutomaticSize = Enum.AutomaticSize.None
-    Row.Title.Size = UDim2.new(0.5, -40, 0, 18)
-    Row.Title.TextTruncate = Enum.TextTruncate.AtEnd
+    Row.Size = UDim2.new(1, 0, 0, RowH)
+    Row.Title.Position = UDim2.fromOffset(16, 10)
+    ControlUtility.Limit(Row.Title, 18, 84)
 
-    if Row:FindFirstChild("Desc") then
-        Row.Desc.AutomaticSize = Enum.AutomaticSize.None
-        Row.Desc.Size = UDim2.new(0.5, -40, 0, 16)
-        Row.Desc.TextTruncate = Enum.TextTruncate.AtEnd
+    if HasDesc then
+        Row.Desc.Position = UDim2.fromOffset(16, 29)
+        ControlUtility.Limit(Row.Desc, 14, 16)
     end
 
-    local Label = InstanceUtility.Text(Row, "", 13, NightZSettings.Fonts.Medium, NightZSettings.White, UDim2.new(1, -16, 0.5, -9))
-    Label.AnchorPoint = Vector2.new(1, 0)
-    Label.AutomaticSize = Enum.AutomaticSize.None
-    Label.Size = UDim2.fromOffset(76, 18)
-    Label.TextXAlignment = Enum.TextXAlignment.Right
+    -- value pill, top right
+    local Pill = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 8),
+        Size = UDim2.fromOffset(52, 22),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.9,
+    }, Row)
+
+    InstanceUtility.Corner(Pill, 7)
+
+    local Label = InstanceUtility.Create("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        FontFace = NightZSettings.Fonts.Medium,
+        Text = "",
+        TextSize = 12,
+        TextColor3 = NightZSettings.White,
+    }, Pill)
 
     local Bar = InstanceUtility.Create("Frame", {
-        Size = UDim2.new(0.5, -110, 0, 22),
-        Position = UDim2.new(0.5, 0, 0.5, -11),
+        Size = UDim2.new(1, -32, 0, 18),
+        Position = UDim2.new(0, 16, 1, -26),
         BackgroundTransparency = 1,
     }, Row)
 
@@ -434,6 +462,8 @@ ControlUtility.AddDropdown = function(Tab: { [string]: any }, Config: { [string]
     local Values = Config.Values or {}
     local Dropdown = { Value = Config.Default, Multi = Config.Multi == true, Open = false, Options = {} }
     local top = Row.Size.Y.Offset
+    ControlUtility.Limit(Row.Title, 18, 176)
+    if Row:FindFirstChild("Desc") then ControlUtility.Limit(Row.Desc, 14, 176) end
 
     if Dropdown.Multi then
         Dropdown.Value = {}
@@ -670,6 +700,8 @@ ControlUtility.AddColor = function(Tab: { [string]: any }, Config: { [string]: a
     local Row = ControlUtility.Row(Tab, Config.Name, Config.Desc, Config.Icon)
     local Picker = { Value = Config.Default or NightZSettings.Accent, Open = false }
     local top = Row.Size.Y.Offset
+    ControlUtility.Limit(Row.Title, 18, 196)
+    if Row:FindFirstChild("Desc") then ControlUtility.Limit(Row.Desc, 14, 196) end
     local h, s, v = Picker.Value:ToHSV()
 
     Row.ClipsDescendants = true
@@ -869,37 +901,52 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
     local Fonts = NightZSettings.Fonts
 
     Tab.SectionCount = (Tab.SectionCount or 0) + 1
+    Tab.ColEst = Tab.ColEst or { 0, 0 }
+
+    -- put the card in the shorter of the two columns
+    local Cols = Tab.Container:FindFirstChild("Cols")
+    local Idx = Tab.ColEst[1] <= Tab.ColEst[2] and 1 or 2
+    local Parent = Cols and Cols:FindFirstChild(Idx == 1 and "ColA" or "ColB") or Tab.Container
+
+    Tab.ColEst[Idx] += Config.Desc and Config.Desc ~= "" and 62 or 46
 
     local Card = InstanceUtility.Create("Frame", {
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.94,
         LayoutOrder = Tab.SectionCount,
-    }, Tab.Container)
+    }, Parent)
 
+    InstanceUtility.Corner(Card, 16)
+    InstanceUtility.Stroke(Card, Color3.new(1, 1, 1), 0.9, 1)
+    InstanceUtility.Create("UIGradient", {
+        Rotation = 90,
+        Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.5) }),
+    }, Card)
     InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, Card)
+    InstanceUtility.Create("UIPadding", { PaddingBottom = UDim.new(0, 6) }, Card)
+
+    local HasDesc = Config.Desc and Config.Desc ~= ""
 
     local Head = InstanceUtility.Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 30),
+        Size = UDim2.new(1, 0, 0, HasDesc and 50 or 36),
         BackgroundTransparency = 1,
     }, Card)
 
-    InstanceUtility.Text(Head, Config.Name, 12, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(16, 9))
+    local Name = InstanceUtility.Text(Head, Config.Name, 14, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(16, 10))
+    ControlUtility.Limit(Name, 18, 16)
 
-    if Config.Desc and Config.Desc ~= "" then
-        local Desc = InstanceUtility.Text(Head, Config.Desc, 11, Fonts.Medium, Color3.fromRGB(120, 126, 128), UDim2.new(1, -16, 0, 10))
-        Desc.AnchorPoint = Vector2.new(1, 0)
-        Desc.AutomaticSize = Enum.AutomaticSize.None
-        Desc.Size = UDim2.fromOffset(260, 14)
-        Desc.TextXAlignment = Enum.TextXAlignment.Right
-        Desc.TextTruncate = Enum.TextTruncate.AtEnd
+    if HasDesc then
+        local Desc = InstanceUtility.Text(Head, Config.Desc, 11, Fonts.Medium, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(16, 29))
+        ControlUtility.Limit(Desc, 14, 16)
     end
 
     InstanceUtility.Create("Frame", {
-        Position = UDim2.new(0, 16, 1, -1),
-        Size = UDim2.new(1, -32, 0, 1),
+        Position = UDim2.new(0, 14, 1, -1),
+        Size = UDim2.new(1, -28, 0, 1),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.93,
+        BackgroundTransparency = 0.92,
         BorderSizePixel = 0,
     }, Head)
 
@@ -911,6 +958,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
     }, Card)
 
     InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, Body)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }, Body)
 
     return Methods({
         Window = Tab.Window,
@@ -918,6 +966,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
         Title = Config.Name,
         Container = Body,
         Compact = true,
+        ColIdx = Idx,
     })
 end
 
@@ -934,8 +983,36 @@ TabUtility.CreateContainer = function(Parent: Instance, Slot: number)
         ScrollBarImageTransparency = 0.4,
     }, Parent)
 
-    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, Container)
+    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, Container)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 14) }, Container)
+
+    -- two columns of section cards (direct controls on the tab sit above them)
+    local Cols = InstanceUtility.Create("Frame", {
+        Name = "Cols",
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        LayoutOrder = 1000000,
+    }, Container)
+
+    InstanceUtility.Create("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        Padding = UDim.new(0, 10),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        VerticalAlignment = Enum.VerticalAlignment.Top,
+    }, Cols)
+
+    for Order, Name in ipairs({ "ColA", "ColB" }) do
+        local Col = InstanceUtility.Create("Frame", {
+            Name = Name,
+            Size = UDim2.new(0.5, -5, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            LayoutOrder = Order,
+        }, Cols)
+
+        InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Col)
+    end
 
     return Container
 end
