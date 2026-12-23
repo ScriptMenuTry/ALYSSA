@@ -9,7 +9,10 @@ local Lighting = game:GetService("Lighting")
 -- Yin Hub UI library: compact black/white glow dashboard (icon rail, search bar, flat rows, white accent)
 local NightZSettings = {
     Logo = "rbxassetid://112912821686427",
-    Size = Vector2.new(740, 440),
+    Background = "rbxassetid://93438673947488", -- put your black/white curve image asset id here ("" = drawn curve)
+    BackgroundOpacity = 0.35,
+    Size = Vector2.new(870, 440),
+    RailWidth = 208,
     Accent = Color3.fromRGB(244, 244, 248),
     OnAccent = Color3.fromRGB(6, 6, 8),
     Black = Color3.fromRGB(8, 8, 10),
@@ -1009,43 +1012,85 @@ TabUtility.AddSubTab = function(Tab: { [string]: any }, Name: string)
     return SubTab
 end
 
--- icon rail item: icon on top, small label below
+-- tab list card: icon tile, title, description, chevron
 TabUtility.PaintSide = function(Window: { [string]: any }, Tab: { [string]: any }, Hover: boolean?)
     if not Tab.SideItem then return end
 
     local Active = Window.Current == Tab.PageName
 
-    InstanceUtility.Tween(Tab.SideItem, 0.2, { BackgroundTransparency = Active and 0.86 or (Hover and 0.94 or 1) })
-    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(190, 196, 198) })
-    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(150, 156, 158) })
+    InstanceUtility.Tween(Tab.SideItem, 0.2, { BackgroundTransparency = Active and 0.84 or (Hover and 0.91 or 0.95) })
+    InstanceUtility.Tween(Tab.SideStroke, 0.2, { Transparency = Active and 0.2 or (Hover and 0.8 or 0.93) })
+    InstanceUtility.Tween(Tab.SideTile, 0.2, { BackgroundTransparency = Active and 0.8 or 0.92 })
+    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(200, 200, 205) })
+    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = (Active or Hover) and Color3.new(1, 1, 1) or Color3.fromRGB(225, 225, 230) })
+    InstanceUtility.Tween(Tab.SideArrow, 0.2, { ImageTransparency = Active and 0 or 0.6 })
 end
 
 TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: any })
     local Item = InstanceUtility.Create("TextButton", {
-        Size = UDim2.fromOffset(64, 54),
+        Size = UDim2.new(1, -4, 0, 56),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 1,
+        BackgroundTransparency = 0.95,
         AutoButtonColor = false,
         Text = "",
         LayoutOrder = Tab.Index,
     }, Window.Rail)
 
-    InstanceUtility.Corner(Item, 12)
+    InstanceUtility.Corner(Item, 14)
+    Tab.SideStroke = InstanceUtility.Stroke(Item, Color3.new(1, 1, 1), 0.93, 1.2)
 
-    Tab.SideIcon = InstanceUtility.Icon(Item, Tab.Icon, 22, UDim2.new(0.5, -11, 0, 7), Color3.fromRGB(190, 196, 198))
+    Tab.SideTile = InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(9, 10),
+        Size = UDim2.fromOffset(36, 36),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.92,
+    }, Item)
+
+    InstanceUtility.Corner(Tab.SideTile, 10)
+
+    Tab.SideIcon = InstanceUtility.Icon(Tab.SideTile, Tab.Icon, 20, UDim2.fromOffset(8, 8), Color3.fromRGB(200, 200, 205))
+
+    if Tab.SideIcon.Image == "" then
+        Tab.SideIcon.Image = NightZSettings.Icons["settings"]
+    end
+
+    local HasDesc = Tab.Desc ~= nil and Tab.Desc ~= ""
 
     Tab.SideName = InstanceUtility.Create("TextLabel", {
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(0, 33),
-        Size = UDim2.new(1, 0, 0, 14),
+        Position = UDim2.fromOffset(55, HasDesc and 10 or 0),
+        Size = UDim2.new(1, -80, 0, HasDesc and 18 or 56),
         FontFace = NightZSettings.Fonts.Bold,
         Text = Tab.Label,
-        TextSize = 11,
-        TextColor3 = Color3.fromRGB(150, 156, 158),
+        TextSize = 14,
+        TextColor3 = Color3.fromRGB(225, 225, 230),
+        TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
     }, Item)
 
+    if HasDesc then
+        InstanceUtility.Create("TextLabel", {
+            Name = "Sub",
+            BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(55, 29),
+            Size = UDim2.new(1, -80, 0, 14),
+            FontFace = NightZSettings.Fonts.Medium,
+            Text = Tab.Desc,
+            TextSize = 11,
+            TextColor3 = Color3.fromRGB(140, 140, 148),
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        }, Item)
+    end
+
+    Tab.SideArrow = InstanceUtility.Icon(Item, "chevron-right", 12, UDim2.new(1, -22, 0.5, -6), Color3.new(1, 1, 1))
+    Tab.SideArrow.ImageTransparency = 0.6
+
     Tab.SideItem = Item
+
+    if Window.TabCount then
+        Window.TabCount.Text = tostring(#Window.Tabs)
+    end
 
     Item.MouseEnter:Connect(function()
         TabUtility.PaintSide(Window, Tab, true)
@@ -1100,7 +1145,8 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
         TabUtility.PaintSide(Window, Tab, false)
     end
 
-    InstanceUtility.Tween(Window.AboutItem, 0.2, { BackgroundTransparency = Name == "About" and 0.86 or 1 })
+    InstanceUtility.Tween(Window.AboutItem, 0.2, { BackgroundTransparency = Name == "About" and 0.84 or 0.95 })
+    InstanceUtility.Tween(Window.AboutStroke, 0.2, { Transparency = Name == "About" and 0.2 or 0.93 })
 end
 
 WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: any })
@@ -1892,7 +1938,33 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     end))
 
     -- smooth white curve (crescent) glowing in from the bottom-right, behind all content
-    local Swoosh = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 0 }, Window.Main)
+    local BgImage = Config.Background
+    if BgImage == nil then BgImage = NightZSettings.Background end
+
+    if type(BgImage) == "number" then BgImage = "rbxassetid://" .. BgImage end
+
+    if BgImage and BgImage ~= "" then
+        local Picture = InstanceUtility.Create("ImageLabel", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Image = BgImage,
+            ScaleType = Enum.ScaleType.Crop,
+            ImageTransparency = 1 - (Config.BackgroundOpacity or NightZSettings.BackgroundOpacity),
+            ZIndex = 0,
+        }, Window.Main)
+
+        InstanceUtility.Corner(Picture, 20)
+
+        InstanceUtility.Create("UIGradient", {
+            Rotation = 90,
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.35),
+                NumberSequenceKeypoint.new(1, 0),
+            }),
+        }, Picture)
+    end
+
+    local Swoosh = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 0, Visible = not (BgImage and BgImage ~= "") }, Window.Main)
 
     local Arc = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1956,60 +2028,93 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         end
     end
 
-    -- left icon rail
+    -- left tab list panel
+    local RW = NightZSettings.RailWidth
+
     local Rail = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(10, 10),
-        Size = UDim2.fromOffset(78, 420),
+        Size = UDim2.fromOffset(RW, 420),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.95,
+        BackgroundTransparency = 0.96,
     }, Window.Main)
 
-    InstanceUtility.Corner(Rail, 16)
+    InstanceUtility.Corner(Rail, 18)
     InstanceUtility.Stroke(Rail, Color3.new(1, 1, 1), 0.88, 1)
 
     local Logo = InstanceUtility.Create("ImageLabel", {
-        Position = UDim2.new(0.5, -19, 0, 12),
-        Size = UDim2.fromOffset(38, 38),
+        Position = UDim2.fromOffset(14, 11),
+        Size = UDim2.fromOffset(28, 28),
         BackgroundTransparency = 1,
         Image = NightZSettings.Logo,
     }, Rail)
 
-    InstanceUtility.Corner(Logo, 8)
+    InstanceUtility.Corner(Logo, 7)
+
+    local TabsTitle = InstanceUtility.Text(Rail, "T A B S", 11, Fonts.Heavy, Color3.fromRGB(140, 140, 148), UDim2.fromOffset(50, 18))
+
+    local Badge = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 12),
+        Size = UDim2.fromOffset(30, 26),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.88,
+    }, Rail)
+
+    InstanceUtility.Corner(Badge, 13)
+
+    Window.TabCount = InstanceUtility.Create("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        FontFace = Fonts.Bold,
+        Text = "0",
+        TextSize = 12,
+        TextColor3 = White,
+    }, Badge)
+
+    InstanceUtility.Create("Frame", {
+        Position = UDim2.fromOffset(14, 48),
+        Size = UDim2.new(1, -28, 0, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.9,
+        BorderSizePixel = 0,
+    }, Rail)
 
     Window.Rail = InstanceUtility.Create("ScrollingFrame", {
-        Position = UDim2.fromOffset(7, 60),
-        Size = UDim2.fromOffset(64, 292),
+        Position = UDim2.fromOffset(8, 56),
+        Size = UDim2.new(1, -16, 0, 292),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         CanvasSize = UDim2.new(),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollBarThickness = 0,
-        ScrollBarImageTransparency = 1,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = Color3.new(1, 1, 1),
+        ScrollBarImageTransparency = 0.6,
     }, Rail)
 
-    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Rail)
+    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, Window.Rail)
 
-    -- About button at the bottom of the rail (player avatar)
+    -- About button pinned to the bottom (player avatar)
     Window.AboutItem = InstanceUtility.Create("TextButton", {
-        Position = UDim2.new(0.5, -32, 1, -62),
-        Size = UDim2.fromOffset(64, 54),
+        Position = UDim2.new(0, 8, 1, -60),
+        Size = UDim2.new(1, -16, 0, 52),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 1,
+        BackgroundTransparency = 0.95,
         AutoButtonColor = false,
         Text = "",
     }, Rail)
 
-    InstanceUtility.Corner(Window.AboutItem, 12)
+    InstanceUtility.Corner(Window.AboutItem, 14)
+    Window.AboutStroke = InstanceUtility.Stroke(Window.AboutItem, Color3.new(1, 1, 1), 0.93, 1.2)
 
     local Me = Players.LocalPlayer
     local Avatar = InstanceUtility.Create("ImageLabel", {
-        Position = UDim2.new(0.5, -15, 0, 4),
-        Size = UDim2.fromOffset(30, 30),
-        BackgroundColor3 = Color3.fromRGB(60, 64, 66),
+        Position = UDim2.fromOffset(9, 9),
+        Size = UDim2.fromOffset(34, 34),
+        BackgroundColor3 = Color3.fromRGB(40, 40, 44),
         Image = "",
     }, Window.AboutItem)
 
-    InstanceUtility.Corner(Avatar, 15)
+    InstanceUtility.Corner(Avatar, 17)
 
     task.spawn(function()
         local ok, Image = pcall(Players.GetUserThumbnailAsync, Players, Me.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
@@ -2021,22 +2126,49 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     InstanceUtility.Create("TextLabel", {
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(0, 37),
-        Size = UDim2.new(1, 0, 0, 14),
+        Position = UDim2.fromOffset(55, 8),
+        Size = UDim2.new(1, -80, 0, 18),
         FontFace = Fonts.Bold,
         Text = "About",
-        TextSize = 11,
-        TextColor3 = Color3.fromRGB(190, 196, 198),
+        TextSize = 14,
+        TextColor3 = Color3.fromRGB(225, 225, 230),
+        TextXAlignment = Enum.TextXAlignment.Left,
     }, Window.AboutItem)
 
-    InstanceUtility.Hover(Window.AboutItem, 1, 0.94)
+    InstanceUtility.Create("TextLabel", {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(55, 27),
+        Size = UDim2.new(1, -80, 0, 14),
+        FontFace = Fonts.Medium,
+        Text = Me.DisplayName,
+        TextSize = 11,
+        TextColor3 = Color3.fromRGB(140, 140, 148),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, Window.AboutItem)
+
+    local AboutArrow = InstanceUtility.Icon(Window.AboutItem, "chevron-right", 12, UDim2.new(1, -22, 0.5, -6), Color3.new(1, 1, 1))
+    AboutArrow.ImageTransparency = 0.6
+
+    Window.AboutItem.MouseEnter:Connect(function()
+        if Window.Current ~= "About" then
+            InstanceUtility.Tween(Window.AboutItem, 0.2, { BackgroundTransparency = 0.91 })
+        end
+    end)
+
+    Window.AboutItem.MouseLeave:Connect(function()
+        if Window.Current ~= "About" then
+            InstanceUtility.Tween(Window.AboutItem, 0.2, { BackgroundTransparency = 0.95 })
+        end
+    end)
+
     Window.AboutItem.MouseButton1Click:Connect(function()
         PageUtility.Show(Window, "About")
     end)
 
     -- top bar: search, minimize, close
     Window.SearchBox = InstanceUtility.Create("TextBox", {
-        Position = UDim2.fromOffset(100, 12),
+        Position = UDim2.fromOffset(RW + 22, 12),
         Size = UDim2.fromOffset(516, 38),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = 0.93,
@@ -2114,25 +2246,25 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         }, Parent)
     end
 
-    RoundButton(638, function(Button)
+    RoundButton(RW + 560, function(Button)
         Bar(Button, 12, 0)
     end)
 
-    RoundButton(680, function(Button)
+    RoundButton(RW + 602, function(Button)
         Bar(Button, 14, 45)
         Bar(Button, 14, -45)
     end)
 
     -- content area
     Window.Content = InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(100, 62),
+        Position = UDim2.fromOffset(RW + 22, 62),
         Size = UDim2.fromOffset(630, 368),
         BackgroundTransparency = 1,
         ClipsDescendants = true,
     }, Window.Main)
 
     Window.Results = InstanceUtility.Create("ScrollingFrame", {
-        Position = UDim2.fromOffset(100, 62),
+        Position = UDim2.fromOffset(RW + 22, 62),
         Size = UDim2.fromOffset(630, 368),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
