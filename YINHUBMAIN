@@ -36463,6 +36463,29 @@ end)() then
 						if tbl21.Dimension(arg, "Heavenly Dimension", "HeavenlyDimension", "Cloudy grey") then
 							return
 						end
+
+						-- Cake Queen only takes damage from Yama or Tushita: any other weapon shows "Elemental immunity",
+						-- the 2 minute song runs out and she kills you instead of sending you to the Heavenly Dimension.
+						-- So fight her with a sword and keep Tushita (or Yama) in hand.
+						pcall(function()
+							if not tbl21.SwordForced then
+								tbl21.SwordForced = true
+								if tbl14 and tbl14.weapon then
+									tbl14.weapon:Set("Sword")
+								end
+							end
+
+							local _, body = nightZHub.GetBody()
+							local character = game:GetService("Players").LocalPlayer.Character
+							local held = character and character:FindFirstChildOfClass("Tool")
+
+							if not held or (held.Name ~= "Tushita" and held.Name ~= "Yama") then
+								if not shared.Equip("Tushita") then
+									shared.Equip("Yama")
+								end
+							end
+						end)
+
 						tbl19.Hunt(arg, { "Cake Queen" })
 					end
 
@@ -37739,13 +37762,35 @@ end)() then
 				end
 
 				hunt.Elite = function(arg, arg2)
-					if not string.find(string.lower(hunt.QuestTitle()), string.lower(arg2.Name), 1, true) then
-						nightZHub.Invoke("AbandonQuest")
-						nightZHub.Invoke("EliteHunter")
-						nightZHub.Wait(arg, 1)
+					-- guarded: a failing quest read / remote must never pause the whole feature
+					local ok, err = pcall(function()
+						local title = string.lower(tostring(hunt.QuestTitle() or ""))
+						local name = string.lower(tostring(arg2.Name))
+
+						if not string.find(title, name, 1, true) then
+							local hasElite = false
+
+							-- an elite quest is already running on the server: keep it instead of abandoning it
+							for _, elite in ipairs(hunt.Data.Elites or {}) do
+								if string.find(title, string.lower(elite), 1, true) then
+									hasElite = true
+									break
+								end
+							end
+
+							if not hasElite then
+								nightZHub.Invoke("AbandonQuest")
+								nightZHub.Invoke("EliteHunter")
+								nightZHub.Wait(arg, 1)
+							end
+						end
+					end)
+
+					if not ok then
+						pcall(log, "[Elite] quest step failed: " .. tostring(err))
 					end
 
-					nightZHub.Kill(arg, arg2.Name)
+					return nightZHub.Kill(arg, arg2.Name)
 				end
 
 				hunt.Equip = function(arg, arg2)
