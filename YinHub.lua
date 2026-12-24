@@ -1893,6 +1893,496 @@ end
 
 -- the dictionary for the picked language (English = none)
 LanguageUtility.Active = function(Window: { [string]: any })
+    if Window.Language == "Tiếng Việt" then return Window.Dictionary or {} end
+
+    return Window.Translations and Window.Translations[Window.Language]
+end
+
+-- language codes for the automatic translator (fills every string the built-in dictionaries do not have)
+LanguageUtility.Codes = {
+    ["Tiếng Việt"] = "vi",
+    ["Bahasa Indonesia"] = "id",
+    ["Filipino"] = "tl",
+    ["Русский"] = "ru",
+    ["Português"] = "pt",
+    ["ไทย"] = "th",
+    ["中文"] = "zh-CN",
+    ["日本語"] = "ja",
+}
+
+LanguageUtility.Auto = {}                                      -- [Language] = { english = translated }
+LanguageUtility.Waiting = {}                                   -- [Language] = { english = { [Item] = true } }
+LanguageUtility.Queue = { High = {}, Low = {} }                -- strings still to translate
+LanguageUtility.Queued = {}                                    -- [Language][english] = true
+LanguageUtility.Failed = {}
+
+LanguageUtility.Enabled = function()
+    local Env = (getgenv and getgenv()) or _G
+
+    return not Env.YinNoAutoTranslate
+end
+
+LanguageUtility.Eligible = function(Text: string)
+    if #Text < 2 or #Text > 140 then return false end
+    if string.find(Text, "[\n<]") then return false end
+
+    -- never translate the brand or the player's own names
+    local Me = game:GetService("Players").LocalPlayer
+
+    if string.lower(Text) == "yin hub" or Text == Me.Name or Text == Me.DisplayName then return false end
+    if not string.find(Text, "%a") and not string.find(Text, "[\128-\255]") then return false end
+
+    return true
+end
+
+LanguageUtility.CacheFile = function(Code: string)
+    return "YinHub_Lang_" .. Code .. ".json"
+end
+
+LanguageUtility.LoadCache = function(Language: string)
+    if LanguageUtility.Auto[Language] then return end
+
+    LanguageUtility.Auto[Language] = {}
+
+    local Code = LanguageUtility.Codes[Language]
+
+    if not Code or not isfile or not readfile then return end
+
+    pcall(function()
+        local File = LanguageUtility.CacheFile(Code)
+
+        if isfile(File) then
+            for English, Translated in pairs(game:GetService("HttpService"):JSONDecode(readfile(File))) do
+                LanguageUtility.Auto[Language][English] = Translated
+            end
+        end
+    end)
+end
+
+LanguageUtility.SaveCache = function(Language: string)
+    local Code = LanguageUtility.Codes[Language]
+
+    if not Code or not writefile then return end
+
+    pcall(function()
+        writefile(LanguageUtility.CacheFile(Code), game:GetService("HttpService"):JSONEncode(LanguageUtility.Auto[Language]))
+    end)
+end
+
+LanguageUtility.Lookup = function(Window: { [string]: any }, English: string)
+    local Dictionary = LanguageUtility.Active(Window)
+    local Known = Dictionary and Dictionary[English]
+
+    if Known then return Known end
+
+    local Auto = LanguageUtility.Auto[Window.Language]
+
+    return Auto and Auto[English]
+end
+
+LanguageUtility.Request = function(Code: string, Text: string)
+    local Http = (syn and syn.request) or http_request or request or (fluxus and fluxus.request)
+    local Body = "client=gtx&sl=en&tl=" .. Code .. "&dt=t&q=" .. game:GetService("HttpService"):UrlEncode(Text)
+    local Raw
+
+    if Http then
+        local Ok, Result = pcall(Http, {
+            Url = "https://translate.googleapis.com/translate_a/single",
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/x-www-form-urlencoded" },
+            Body = Body,
+        })
+
+        Raw = Ok and Result and Result.StatusCode == 200 and Result.Body or nil
+    else
+        local Ok, Result = pcall(game.HttpGet, game, "https://translate.googleapis.com/translate_a/single?" .. Body)
+
+        Raw = Ok and Result or nil
+    end
+
+    if not Raw then return nil end
+
+    local Ok, Data = pcall(game:GetService("HttpService").JSONDecode, game:GetService("HttpService"), Raw)
+
+    if not Ok or type(Data) ~= "table" or type(Data[1]) ~= "table" then return nil end
+
+    local Out = {}
+
+    for _, Segment in ipairs(Data[1]) do
+        if type(Segment) == "table" and type(Segment[1]) == "string" then
+            table.insert(Out, Segment[1])
+        end
+    end
+
+    return table.concat(Out)
+end
+
+-- translate a batch (one string per line); returns { english = translated } or nil
+LanguageUtility.Batch = function(Code: string, List: { string })
+    local Result = {}
+    local Joined = table.concat(List, "\n")
+    local Out = LanguageUtility.Request(Code, Joined)
+
+    if Out then
+        local Lines = string.split(Out, "\n")
+
+        if Lines[#Lines] == "" and #Lines == #List + 1 then table.remove(Lines) end
+
+        if #Lines == #List then
+            for Index, English in ipairs(List) do
+                if Lines[Index] ~= "" then Result[English] = Lines[Index] end
+            end
+
+            return Result
+        end
+    end
+
+    -- line count drifted: fall back to one request per string
+    for _, English in ipairs(List) do
+        local One = LanguageUtility.Request(Code, English)
+
+        if One and One ~= "" then Result[English] = (string.gsub(One, "\n", " ")) end
+        task.wait(0.15)
+    end
+
+    return next(Result) and Result or nil
+end
+
+LanguageUtility.Pump = function(Window: { [string]: any })
+    if LanguageUtility.Pumping then return end
+
+    LanguageUtility.Pumping = true
+
+    task.spawn(function()
+        while Window.Gui and Window.Gui.Parent do
+            local Language = Window.Language
+            local Code = LanguageUtility.Codes[Language]
+            local List, Chars = {}, 0
+
+            if not Code then break end
+
+            for _, Name in ipairs({ "High", "Low" }) do
+                local Queue = LanguageUtility.Queue[Name]
+
+                while #Queue > 0 and #List < 30 and Chars < 1200 do
+                    local Entry = table.remove(Queue, 1)
+
+                    if Entry.Language == Language then
+                        table.insert(List, Entry.English)
+                        Chars += #Entry.English + 1
+                    end
+                end
+
+                if #List >= 30 or Chars >= 1200 then break end
+            end
+
+            if #List == 0 then break end
+
+            local Done = LanguageUtility.Batch(Code, List)
+            local Auto = LanguageUtility.Auto[Language]
+
+            for _, English in ipairs(List) do
+                local Translated = Done and Done[English]
+
+                if LanguageUtility.Queued[Language] then LanguageUtility.Queued[Language][English] = nil end
+
+                if Translated then
+                    Auto[English] = Translated
+
+                    local Waiting = LanguageUtility.Waiting[Language] and LanguageUtility.Waiting[Language][English]
+
+                    if Waiting then
+                        LanguageUtility.Waiting[Language][English] = nil
+
+                        for Item in pairs(Waiting) do
+                            if Item.Parent and Window.Language == Language then
+                                LanguageUtility.Translate(Window, Item)
+                            end
+                        end
+                    end
+                end
+            end
+
+            if not Done then
+                task.wait(8)
+            else
+                task.wait(0.2)
+            end
+        end
+
+        LanguageUtility.SaveCache(Window.Language)
+        LanguageUtility.Pumping = false
+
+        -- the language may have changed while we were busy
+        if Window.Gui and Window.Gui.Parent and (#LanguageUtility.Queue.High > 0 or #LanguageUtility.Queue.Low > 0) then
+            LanguageUtility.Pump(Window)
+        end
+    end)
+end
+
+LanguageUtility.Want = function(Window: { [string]: any }, Item: Instance, English: string)
+    local Language = Window.Language
+
+    if not LanguageUtility.Codes[Language] or not LanguageUtility.Enabled() then return end
+
+    LanguageUtility.Waiting[Language] = LanguageUtility.Waiting[Language] or {}
+
+    local Waiting = LanguageUtility.Waiting[Language]
+
+    Waiting[English] = Waiting[English] or setmetatable({}, { __mode = "k" })
+    Waiting[English][Item] = true
+
+    LanguageUtility.Queued[Language] = LanguageUtility.Queued[Language] or {}
+
+    if LanguageUtility.Queued[Language][English] then return end
+
+    LanguageUtility.Queued[Language][English] = true
+
+    local Visible = Item:IsA("GuiObject") and Item.Visible and Item.AbsoluteSize.X > 0
+
+    table.insert(LanguageUtility.Queue[Visible and "High" or "Low"], { Language = Language, English = English })
+    LanguageUtility.Pump(Window)
+end
+
+LanguageUtility.Translate = function(Window: { [string]: any }, Item: Instance)
+    if not Item:IsA("TextLabel") and not Item:IsA("TextButton") then return end
+
+    local Dictionary = LanguageUtility.Active(Window)
+    local english = Item:GetAttribute("En")
+    local last = Item:GetAttribute("Tr")
+
+    -- the script changed the text after we translated it: treat the new text as the English one
+    if english and Item.Text ~= english and Item.Text ~= last then
+        english = nil
+        Item:SetAttribute("En", nil)
+        Item:SetAttribute("Tr", nil)
+    end
+
+    if not Dictionary then
+        -- English: put back what we changed
+        if english then
+            Item.Text = english
+            Item:SetAttribute("En", nil)
+            Item:SetAttribute("Tr", nil)
+        end
+
+        return
+    end
+
+    if not english then
+        english = Item.Text
+
+        if not LanguageUtility.Eligible(english) then return end
+
+        Item:SetAttribute("En", english)
+    end
+
+    local translated = LanguageUtility.Lookup(Window, english)
+
+    if translated then
+        Item.Text = translated
+        Item:SetAttribute("Tr", translated)
+    else
+        Item.Text = english
+        Item:SetAttribute("Tr", english)
+        LanguageUtility.Want(Window, Item, english)
+    end
+end
+
+LanguageUtility.Say = function(Text: string)
+    local Window = LanguageUtility.Window
+    local Dictionary = Window and LanguageUtility.Active(Window)
+
+    if not Dictionary then return Text end
+
+    local parts = {}
+
+    for part in string.gmatch(Text, "[^,]+") do
+        part = string.gsub(part, "^%s+", "")
+        table.insert(parts, LanguageUtility.Lookup(Window, part) or part)
+    end
+
+    return table.concat(parts, ", ")
+end
+
+LanguageUtility.Apply = function(Window: { [string]: any })
+    LanguageUtility.LoadCache(Window.Language)
+
+    -- visible text first, so the open tab translates before the rest
+    local Rest = {}
+
+    for _, Item in Window.Gui:GetDescendants() do
+        if (Item:IsA("TextLabel") or Item:IsA("TextButton")) and Item:IsA("GuiObject") and Item.Visible and Item.AbsoluteSize.X > 0 then
+            LanguageUtility.Translate(Window, Item)
+        else
+            table.insert(Rest, Item)
+        end
+    end
+
+    for _, Item in ipairs(Rest) do
+        LanguageUtility.Translate(Window, Item)
+    end
+
+    for Dropdown in LanguageUtility.Dropdowns do
+        pcall(Dropdown.Refresh)
+    end
+end
+
+
+------------------------------------------------------------------ window open / close
+
+WindowUtility.SetOpen = function(Window: { [string]: any }, Open: boolean)
+    Window.Open = Open
+    Window.Home = if Open then Window.Home or Window.Main.Position else Window.Main.Position
+    Window.Main.Visible = true
+
+    local Tween = TweenService:Create(Window.Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Open and Enum.EasingDirection.Out or Enum.EasingDirection.In), {
+        Position = Open and Window.Home or Window.Home + UDim2.fromScale(0, 1.2),
+    })
+
+    Window.Sliding = true
+
+    Tween.Completed:Connect(function()
+        Window.Sliding = false
+        if Window.Open then return end
+
+        Window.Main.Visible = false
+    end)
+
+    Tween:Play()
+
+    -- frosted glass: blur the game behind the hub while it is open
+    if Window.Blur then
+        TweenService:Create(Window.Blur, TweenInfo.new(0.4), { Size = Open and 8 or 0 }):Play()
+    end
+
+    InstanceUtility.Tween(Window.ToggleStroke, 0.3, { Transparency = Open and 0.2 or 0.6 })
+end
+
+WindowUtility.BuildToggle = function(Window: { [string]: any })
+    local Button = InstanceUtility.Create("ImageButton", {
+        Name = "Toggle",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, 70, 0, 110),
+        Size = UDim2.fromOffset(58, 58),
+        BackgroundColor3 = NightZSettings.Black,
+        AutoButtonColor = false,
+        Image = "",
+        ZIndex = 10,
+    }, Window.Gui)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Button)
+
+    Window.ToggleStroke = InstanceUtility.Create("UIStroke", {
+        Color = NightZSettings.Accent,
+        Thickness = 1.5,
+        Transparency = 0.2,
+    }, Button)
+
+    InstanceUtility.Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromScale(0.72, 0.72),
+        BackgroundTransparency = 1,
+        Image = NightZSettings.Logo,
+        ZIndex = 11,
+    }, Button)
+
+    local Scale = InstanceUtility.Create("UIScale", { Scale = 1 }, Button)
+    local origin
+    local start
+    local moved = false
+    local tracked: InputObject? = nil
+
+    -- keeps the bubble fully inside the screen (edge barrier)
+    local Clamp = function(Position: UDim2): UDim2
+        local Screen = Window.Gui.AbsoluteSize
+        local Half = Button.AbsoluteSize / 2 + Vector2.new(8, 8)
+
+        if Screen.X <= 0 or Screen.Y <= 0 then return Position end
+
+        local x = math.clamp(Position.X.Scale * Screen.X + Position.X.Offset, Half.X, math.max(Half.X, Screen.X - Half.X))
+        local y = math.clamp(Position.Y.Scale * Screen.Y + Position.Y.Offset, Half.Y, math.max(Half.Y, Screen.Y - Half.Y))
+
+        return UDim2.fromOffset(x, y)
+    end
+
+    Button.InputBegan:Connect(function(Input: InputObject)
+        if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+        -- a second finger must not hijack the drag
+        if tracked then return end
+
+        tracked = Input
+        origin = Input.Position
+        start = Button.Position
+        moved = false
+        InstanceUtility.Tween(Scale, 0.15, { Scale = 0.9 })
+    end)
+
+    table.insert(Window.Connections, UserInputService.InputChanged:Connect(function(Input: InputObject)
+        if not origin or not tracked then return end
+
+        -- follow only the finger that started on the bubble (mouse moves are fine)
+        if Input.UserInputType == Enum.UserInputType.Touch then
+            if Input ~= tracked then return end
+        elseif Input.UserInputType ~= Enum.UserInputType.MouseMovement then
+            return
+        end
+
+        local d = Input.Position - origin
+
+        if d.Magnitude > 6 then
+            moved = true
+        end
+
+        if not moved then return end
+
+        Button.Position = Clamp(UDim2.new(start.X.Scale, start.X.Offset + d.X, start.Y.Scale, start.Y.Offset + d.Y))
+    end))
+
+    table.insert(Window.Connections, UserInputService.InputEnded:Connect(function(Input: InputObject)
+        if not origin or not tracked then return end
+        if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+        -- ignore other fingers lifting
+        if Input.UserInputType == Enum.UserInputType.Touch and Input ~= tracked then return end
+
+        origin = nil
+        tracked = nil
+        InstanceUtility.Tween(Scale, 0.2, { Scale = 1 })
+
+        if moved then
+            Button.Position = Clamp(Button.Position)
+            return
+        end
+
+        WindowUtility.SetOpen(Window, not Window.Open)
+    end))
+
+    -- if the screen size changes (rotation, split view) pull the bubble back in
+    table.insert(Window.Connections, Window.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+        Button.Position = Clamp(Button.Position)
+    end))
+
+    -- safety net: if it ever ends up off-screen, bring it back
+    task.defer(function()
+        Button.Position = Clamp(Button.Position)
+    end)
+
+    Window.ToggleButton = Button
+end
+
+
+WindowUtility.Fit = function(Window: { [string]: any })
+    local Viewport = workspace.CurrentCamera.ViewportSize
+    local Size = NightZSettings.Size
+
+    Window.Scale.Scale = math.min(1, (Viewport.X - 24) / Size.X, (Viewport.Y - 24) / Size.Y) * (Window.Zoom or 1)
+end
+
+-- the dictionary for the picked language (English = none)
+LanguageUtility.Active = function(Window: { [string]: any })
     if Window.Language == "Tiếng Việt" then return Window.Dictionary end
 
     return Window.Translations and Window.Translations[Window.Language]
