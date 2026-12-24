@@ -1043,9 +1043,12 @@ TabUtility.CreateContainer = function(Parent: Instance, Slot: number)
         Size = UDim2.fromScale(1, 1),
         CanvasSize = UDim2.new(),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollBarThickness = 2,
+        ScrollBarThickness = 3,
         ScrollBarImageColor3 = NightZSettings.Accent,
         ScrollBarImageTransparency = 0.5,
+        HorizontalScrollBarInset = Enum.ScrollBarInset.None,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        ElasticBehavior = Enum.ElasticBehavior.Never,
     }, Parent)
 
     InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Container)
@@ -1154,6 +1157,21 @@ TabUtility.PaintSide = function(Window: { [string]: any }, Tab: { [string]: any 
     })
 
     Tab.SideName.Visible = Active
+
+    if Active and not Hover then
+        task.defer(function()
+            local Rail = Window.Rail
+
+            if not Rail or not Tab.SideItem.Parent then return end
+
+            local Target = Tab.SideItem.AbsolutePosition.X - Rail.AbsolutePosition.X + Rail.CanvasPosition.X
+            local Want = Target - (Rail.AbsoluteSize.X - Tab.SideItem.AbsoluteSize.X) / 2
+
+            TweenService:Create(Rail, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {
+                CanvasPosition = Vector2.new(math.max(0, Want), 0),
+            }):Play()
+        end)
+    end
 end
 
 TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: any })
@@ -2730,13 +2748,17 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         AutomaticCanvasSize = Enum.AutomaticSize.X,
         ScrollingDirection = Enum.ScrollingDirection.X,
         ScrollBarThickness = 0,
+        ScrollBarImageTransparency = 1,
+        HorizontalScrollBarInset = Enum.ScrollBarInset.None,
+        VerticalScrollBarInset = Enum.ScrollBarInset.None,
+        ElasticBehavior = Enum.ElasticBehavior.Never,
         ZIndex = 3,
     }, Dock)
 
     InstanceUtility.Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         Padding = UDim.new(0, 6),
-        HorizontalAlignment = Enum.HorizontalAlignment.Center,
+        HorizontalAlignment = Enum.HorizontalAlignment.Left,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
     }, Window.Rail)
