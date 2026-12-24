@@ -68958,14 +68958,14 @@ end)() then
 					["Factory"] = "https://discord.com/api/webhooks/1585149681594269757/OQTnTfLEFrYu_PKr4hVsc4mDrOIivIlua3mUXd-L0FgxzVwNgZlQp1EvOclkyG6uq7_A",
 					["Legendary Haki"] = "https://discord.com/api/webhooks/1577603074095194245/TWBF15yAbdMQwKrFzpVfCqOHMf7HN6V2TmCTGnjUSebYimsCvun7bxlXm6dSv0gCXUCF",
 					["Legendary Sword"] = "https://discord.com/api/webhooks/1577603138024644688/rxPxzRWmCkcc4MWHkqH_fMfAzc6N1IGqhSWR-e3JYL6WVbSXe3grvmX7qQptKG19GWce",
-					["Full Moon"] = "https://discord.com/api/webhooks/1583766435933454417/uYn0TSWZx1Pca6uTc3VB3Qn3k0WFUBnAhW-YZENr8vnN6acxKVaVF65V7Z8S9ebIfu7r",
+					["Full Moon"] = "https://discord.com/api/webhooks/1577602775842562159/sqPaI6T3ZVbEwYjYJ1Eq5cWh2SVE0KV0Q2X0jMzXKb8Hgy6mnhfvZgl_ZCsbZvBNg0u5",
 					["Near Full Moon"] = "https://discord.com/api/webhooks/1585149371656446042/hcd5R7M9InFwDETOtJcU1tBCwgblWyryFMbw7pAsqdbQXsjIK6dathVgzUh5UFAbV0_G",
 					["Mirage Island"] = "https://discord.com/api/webhooks/1577602975512272967/pA_WZmbY241qiE1v1JM5rbyftz9i1rDvPjYNDV7G_OkovAnj6yRWbCDZrO7d8RPjz6Dz",
 					["Prehistoric"] = "https://discord.com/api/webhooks/1585149478875439218/14ltNuO2LNzdHfCAuvqr12ROr3WbrZcm3OBMPaWqbFFJDlRjN2pXDx5wTKV-2oYO7eiZ",
 					["Kitsune Island"] = "https://discord.com/api/webhooks/1577603227476697178/wD7-rvKbNENK1CyA5bQ-NUbu9Js8XG-81GkN-X4lpnt7UoztM0Mj_afvBjq6ntyxBN1X",
 					["Elite Hunter"] = "https://discord.com/api/webhooks/1585149566133735524/rtb-gx9SfeXiW5QI2XcRv997-4WcpaI5QaMwCqJV70o1m0_U3i8xqs-oDTY5QD0MwdjE",
 					["Fruit"] = "https://discord.com/api/webhooks/1577603284246462565/SzdssRlqygScHN8ym_zyF06C_CRxMIw7SgZ0CjGmdM8dz-m6VKN3wjKezPbrlfPQrjvc",
-					["Berry"] = "https://discord.com/api/webhooks/1583766758068592650/1V5gQJu_G-0zy0qtxFyWrLUPTQRaUDO2dE-Lyd5GHfWyUpCX211Xi19gYPdKBTLH7D0O",
+					["Berry"] = "https://discord.com/api/webhooks/1585149800813166624/IUGLQWEU9jP_OB2yBusduqbOmZbhkI2U1YHvpT_dYWNcorG5OinD7kUoFhbH6LSwCZUo",
 				}
 
 				-- every boss found in a server also goes to the boss finder channel
