@@ -68993,9 +68993,9 @@ end)() then
 								username = "Zen Hub Server Finder",
 								embeds = {
 									{
-										description = "# <:172414blackwhitecats:1578598408313376862> Server Found\n" .. table.concat(names, "\n"),
+										description = "# Server Found\n" .. table.concat(names, "\n"),
 										color = 16777215,
-										thumbnail = { url = "https://cdn.discordapp.com/emojis/1578598408313376862.png?size=128" },
+										thumbnail = { url = "https://cdn.discordapp.com/icons/1189265387217490051/70aad32ef05e558e5867852def682994.png?size=1024" },
 										image = { url = "https://cdn.discordapp.com/attachments/1548214686057758764/1585189078608126093/7C18AB67-37B3-49F4-9F54-B2BFAF210FC7.png?ex=6b2cc1df&is=6b2b705f&hm=8b7f0a4acd3441f6eb776717aca9b209ead991c70d2507e75eab477707101e63&" },
 										fields = {
 											{ name = "Sea", value = tostring(tbl33.Sea()), inline = true },
