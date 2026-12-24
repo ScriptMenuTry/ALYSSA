@@ -28687,6 +28687,40 @@ end)() then
 						arg.Busy = false
 					end
 
+					-- automatic anti-freeze (no toggle): while a skill plays or the client stutters, optional
+					-- background work (ESP, scans, refreshers) is pushed back a little so the frame can finish
+					nightZHub.Freeze = { SkillAt = 0, LagUntil = 0 }
+
+					do
+						local freezeUis = game:GetService("UserInputService")
+						local skillKeys = {
+							[Enum.KeyCode.Z] = true, [Enum.KeyCode.X] = true, [Enum.KeyCode.C] = true,
+							[Enum.KeyCode.V] = true, [Enum.KeyCode.F] = true,
+						}
+
+						table.insert(v11.Connections, freezeUis.InputBegan:Connect(function(input)
+							if skillKeys[input.KeyCode] then
+								nightZHub.Freeze.SkillAt = os.clock()
+							end
+						end))
+
+						table.insert(v11.Connections, game:GetService("RunService").Heartbeat:Connect(function(dt)
+							if dt > 0.06 then
+								local now = os.clock()
+								local until_ = now + (dt > 0.3 and 3 or 1)
+
+								if until_ > nightZHub.Freeze.LagUntil then
+									nightZHub.Freeze.LagUntil = until_
+								end
+							end
+						end))
+					end
+
+					nightZHub.Freezing = function()
+						local now = os.clock()
+						return now < nightZHub.Freeze.LagUntil or now - nightZHub.Freeze.SkillAt < 1.2
+					end
+
 					nightZHub.Due = function(arg, arg2)
 						if arg.Busy then
 							return
@@ -28695,6 +28729,18 @@ end)() then
 						if arg2 < arg.At then
 							return
 						end
+
+						-- fast combat ticks (< 0.25s) always run; slower optional ones wait, at most 4 times in a row
+						if arg.Every >= 0.25 and not arg.Critical and nightZHub.Freezing() then
+							arg.Skips = (arg.Skips or 0) + 1
+
+							if arg.Skips <= 4 then
+								arg.At = arg2 + 0.3
+								return
+							end
+						end
+
+						arg.Skips = 0
 
 						if arg.When then
 							local ok, result = pcall(arg.When)
@@ -53454,6 +53500,9 @@ end)() then
 
 				tbl19.Guard = function()
 					local now = os.clock()
+					if nightZHub.Freezing and nightZHub.Freezing() then
+						return true
+					end
 					if now < tbl19.LagUntil then
 						return true
 					end
