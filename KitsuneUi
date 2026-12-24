@@ -13,8 +13,8 @@ local KitsuneSettings = {
     DevicePath = "KitsuneHub/Device.json",
     Size = Vector2.new(960, 660),
     Accent = Color3.fromRGB(145, 145, 154),
-    AccentDeep = Color3.fromRGB(58, 58, 64),
-    Surface = Color3.fromRGB(17, 17, 20),
+    AccentDeep = Color3.fromRGB(46, 46, 50),
+    Surface = Color3.fromRGB(11, 11, 12),
     Black = Color3.fromRGB(6, 6, 7),
     White = Color3.fromRGB(250, 250, 250),
     Muted = Color3.fromRGB(165, 165, 172),
@@ -82,6 +82,14 @@ local KitsuneSettings = {
         { Name = "Trim1", Mesh = "rbxassetid://104420356737513", Size = Vector3.new(4.6220, 1.0530, 2.0414), Position = Vector3.new(0.2910, 0.5235, 0.0000) },
     },
     TabTurn = 14,
+    IconGlow = { Transparency = 0.82, Scale = 2.4 },
+    Wave = {
+        Strands = 13,
+        Segments = 28,
+        Speed = 0.6,
+        Interval = 1 / 24,
+        Color = Color3.fromRGB(245, 245, 248),
+    },
     Pixel = {
         Cell = 32,
         Radius = 56,
@@ -122,6 +130,7 @@ local LanguageUtility = { Dropdowns = setmetatable({}, { __mode = "k" }) }
 local ConfigUtility = {}
 local SearchUtility = {}
 local PixelUtility = {}
+local WaveUtility = {}
 
 InstanceUtility.Junk = function()
     local Chars = {}
@@ -178,6 +187,21 @@ InstanceUtility.Icon = function(Parent: Instance, Name: string, Size: number, Po
         Position = Position,
         Image = KitsuneSettings.Icons[Name] or "",
         ImageColor3 = Color,
+    }, Parent)
+end
+
+InstanceUtility.Glow = function(Parent: Instance, Center: UDim2, IconSize: number, ZIndex: number)
+    local Size = IconSize * KitsuneSettings.IconGlow.Scale
+
+    return InstanceUtility.Create("ImageLabel", {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = Center,
+        Size = UDim2.fromOffset(Size, Size),
+        Image = KitsuneSettings.Glow,
+        ImageColor3 = Color3.new(1, 1, 1),
+        ImageTransparency = KitsuneSettings.IconGlow.Transparency,
+        ZIndex = ZIndex,
     }, Parent)
 end
 
@@ -288,6 +312,88 @@ PixelUtility.Step = function(Window: { [string]: any }, dt: number)
     PixelUtility.Paint(Field)
 end
 
+WaveUtility.Height = function(u: number, Strand: number, Phase: number)
+    local crest = math.exp(-((u - 0.66) / 0.17) ^ 2)
+    local spine = 0.8 - 0.4 * u - 0.16 * crest + 0.03 * math.sin(u * 2.2 * math.pi - Phase)
+    local spread = 0.03 + 0.22 * math.abs(math.sin(math.pi * (u * 1.35 + 0.1)))
+    local ripple = 0.018 * math.sin((u * 2 + Strand) * 2 * math.pi - Phase * 2)
+
+    return spine + (Strand - 0.5) * spread + ripple
+end
+
+WaveUtility.Paint = function(Waves: { [string]: any })
+    local Width, Height = KitsuneSettings.Size.X, KitsuneSettings.Size.Y
+    local Count = KitsuneSettings.Wave.Segments
+
+    for _, Strand in ipairs(Waves.Strands) do
+        local px, py = 0, WaveUtility.Height(0, Strand.Offset, Waves.Phase) * Height
+
+        for Index, Segment in ipairs(Strand.Segments) do
+            local u = Index / Count
+            local x, y = u * Width, WaveUtility.Height(u, Strand.Offset, Waves.Phase) * Height
+            local dx, dy = x - px, y - py
+
+            Segment.Position = UDim2.fromOffset((px + x) / 2, (py + y) / 2)
+            Segment.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + 1, Strand.Thickness)
+            Segment.Rotation = math.deg(math.atan2(dy, dx))
+            px, py = x, y
+        end
+    end
+end
+
+WaveUtility.Build = function(Window: { [string]: any })
+    local Settings = KitsuneSettings.Wave
+
+    local Group = InstanceUtility.Create("CanvasGroup", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        GroupTransparency = 1,
+        ZIndex = 4,
+    }, Window.Main)
+
+    InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, KitsuneSettings.Pixel.Radius) }, Group)
+
+    local Waves = { Group = Group, Strands = {}, Phase = 0, Elapsed = 0 }
+
+    for Order = 1, Settings.Strands do
+        local offset = (Order - 1) / math.max(1, Settings.Strands - 1)
+        local edge = math.abs(offset - 0.5) * 2
+        local Strand = { Offset = offset, Thickness = 1.5 + 22 * (1 - edge), Segments = {} }
+
+        for Index = 1, Settings.Segments do
+            Strand.Segments[Index] = InstanceUtility.Create("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                BackgroundColor3 = Settings.Color,
+                BackgroundTransparency = 0.91 - 0.4 * edge ^ 3,
+                BorderSizePixel = 0,
+            }, Group)
+        end
+
+        Waves.Strands[Order] = Strand
+    end
+
+    Window.Waves = Waves
+    WaveUtility.Paint(Waves)
+end
+
+WaveUtility.GetTarget = function(Window: { [string]: any })
+    return if Window.Current == "Page" or Window.TabByPage[Window.Current] then 0 else 1
+end
+
+WaveUtility.Step = function(Window: { [string]: any }, dt: number)
+    local Settings = KitsuneSettings.Wave
+    local Waves = Window.Waves
+    if Window.Lite or not Window.Main.Visible or Waves.Group.GroupTransparency >= 0.99 then return end
+
+    Waves.Elapsed += dt
+    if Waves.Elapsed < Settings.Interval then return end
+
+    Waves.Phase = (Waves.Phase + math.min(Waves.Elapsed, 0.1) * Settings.Speed) % (2 * math.pi)
+    Waves.Elapsed = 0
+
+    WaveUtility.Paint(Waves)
+end
+
 CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     local Card = InstanceUtility.Create("TextButton", {
         Size = Size,
@@ -315,7 +421,7 @@ CardUtility.Create = function(Parent: Instance, Size: UDim2, Position: UDim2)
     }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(215, 215, 222)),
+        Color = ColorSequence.new(Color3.fromRGB(245, 245, 248)),
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.15),
             NumberSequenceKeypoint.new(0.82, 1),
@@ -344,7 +450,8 @@ CardUtility.Tile = function(Card: Instance, Icon: string, Position: UDim2)
 
     InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(0, 16) }, Tile)
     InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(180, 180, 188), Transparency = 0.55 }, Tile)
-    InstanceUtility.Icon(Tile, Icon, 26, UDim2.fromOffset(12, 12), KitsuneSettings.White)
+    InstanceUtility.Glow(Tile, UDim2.fromScale(0.5, 0.5), 26, 1)
+    InstanceUtility.Icon(Tile, Icon, 26, UDim2.fromOffset(12, 12), KitsuneSettings.White).ZIndex = 2
 
     return Tile
 end
@@ -542,6 +649,7 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
 
     CameraUtility.Go(Window, { PageUtility.GetPose(Window, Name) })
     Window.Current = Name
+    InstanceUtility.Tween(Window.Waves.Group, 0.6, { GroupTransparency = WaveUtility.GetTarget(Window) })
 
     New.Position = UDim2.new(PageUtility.GetSlot(Name), 0, 0, KitsuneSettings.SlideDrop)
     InstanceUtility.Slide(New, { Position = UDim2.fromScale(PageUtility.GetSlot(Name), 0) })
@@ -1001,7 +1109,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
     }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(215, 215, 222)),
+        Color = ColorSequence.new(Color3.fromRGB(245, 245, 248)),
         Rotation = 35,
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.3),
@@ -1804,7 +1912,8 @@ TabUtility.AddCard = function(Window: { [string]: any }, Tab: { [string]: any },
         Desc.TextWrapped = true
         Desc.TextYAlignment = Enum.TextYAlignment.Top
 
-        InstanceUtility.Icon(Card, Tab.Icon, 36, UDim2.new(1, -56, 0.5, -18), KitsuneSettings.Accent)
+        InstanceUtility.Glow(Card, UDim2.new(1, -38, 0.5, 0), 36, 1)
+        InstanceUtility.Icon(Card, Tab.Icon, 36, UDim2.new(1, -56, 0.5, -18), KitsuneSettings.White).ZIndex = 2
     end
 
     Card.MouseButton1Click:Connect(function()
@@ -1930,7 +2039,7 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
     local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(215, 215, 222)),
+        Color = ColorSequence.new(Color3.fromRGB(245, 245, 248)),
         Rotation = 35,
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.15),
@@ -2017,7 +2126,7 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
     local Stroke = InstanceUtility.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5 }, Card)
 
     InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(Color3.fromRGB(215, 215, 222)),
+        Color = ColorSequence.new(Color3.fromRGB(245, 245, 248)),
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.15),
             NumberSequenceKeypoint.new(0.8, 1),
@@ -2137,6 +2246,7 @@ WindowUtility.BuildToggle = function(Window: { [string]: any })
         Transparency = 0.2,
     }, Button)
 
+    InstanceUtility.Glow(Button, UDim2.fromScale(0.5, 0.5), 36, 10)
     InstanceUtility.Create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -2217,7 +2327,9 @@ WindowUtility.BuildTop = function(Window: { [string]: any }, Config: { [string]:
         ZIndex = 6,
     }, Window.Main)
 
+    InstanceUtility.Glow(Top, UDim2.fromOffset(62, 58), 46, 1)
     InstanceUtility.Create("ImageLabel", {
+        ZIndex = 2,
         BackgroundTransparency = 1,
         Size = UDim2.fromOffset(64, 64),
         Position = UDim2.fromOffset(30, 26),
@@ -2326,7 +2438,7 @@ WindowUtility.BuildStage = function(Window: { [string]: any })
         FontFace = KitsuneSettings.Fonts.Heavy,
         Text = "KITSUNE",
         TextSize = 82,
-        TextColor3 = Color3.fromRGB(215, 215, 222),
+        TextColor3 = Color3.fromRGB(245, 245, 248),
         TextTransparency = 0.74,
         ZIndex = 2,
     }, Main)
@@ -2500,6 +2612,7 @@ IntroUtility.Prepare = function(Window: { [string]: any })
     Window.Ghost.TextTransparency = 1
     Window.GlowImage.ImageTransparency = 1
     Window.Topo.ImageTransparency = 1
+    Window.Waves.Group.GroupTransparency = 1
     Window.Pixels.Reveal = 0
     Window.Pixels.Target = 0
     PixelUtility.Paint(Window.Pixels)
@@ -2540,6 +2653,7 @@ IntroUtility.Finish = function(Window: { [string]: any })
     InstanceUtility.Tween(Window.GlowImage, 1.2, { ImageTransparency = 0.35 })
     InstanceUtility.Tween(Window.Topo, 1.2, { ImageTransparency = 0.8 })
     Window.Pixels.Target = 1
+    InstanceUtility.Tween(Window.Waves.Group, 1.2, { GroupTransparency = WaveUtility.GetTarget(Window) })
 end
 
 IntroUtility.Play = function(Window: { [string]: any })
@@ -2639,6 +2753,7 @@ Kitsune.CreateWindow = function(Config: { [string]: any })
 
     PixelUtility.Build(Window)
     WindowUtility.BuildStage(Window)
+    WaveUtility.Build(Window)
     Window.Layout = InstanceUtility.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 }, Window.Main)
 
     PageUtility.BuildHome(Window)
@@ -2657,6 +2772,7 @@ Kitsune.CreateWindow = function(Config: { [string]: any })
     Window.Step = RunService.Heartbeat:Connect(function(dt: number)
         CameraUtility.Step(Window, dt)
         PixelUtility.Step(Window, dt)
+        WaveUtility.Step(Window, dt)
     end)
 
     Window.SetDevice = function(Kind: string)
