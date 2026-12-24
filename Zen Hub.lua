@@ -44325,7 +44325,7 @@ end)() then
 					end
 				end
 
-				tbl24.KillAura = function(arg)
+				tbl24.KillAura = function(arg, radius)
 					if isnetworkowner then
 						pcall(sethiddenproperty, Players.LocalPlayer, "MaxSimulationRadius", math.huge)
 						pcall(sethiddenproperty, Players.LocalPlayer, "SimulationRadius", math.huge)
@@ -44345,7 +44345,7 @@ end)() then
 
 								if v26 then
 									if v24.Health > 0 then
-										if (v26.Position - arg).Magnitude < 700 then
+										if (v26.Position - arg).Magnitude < (radius or 700) then
 											if isnetworkowner(v26) then
 												v24.Health = 0
 												pcall(v24.ChangeState, v24, Enum.HumanoidStateType.Dead)
@@ -44379,7 +44379,18 @@ end)() then
 						local v19, v20 = tbl24.TopIsland(v18.Position)
 						v20 = tbl24.Level() or v20
 						local flag3 = tbl20.RaidKillAura and v20 and v20 >= 4
-						local v21 = hunt.NearestEnemy(v18.Position, 1000)
+
+						-- Islands 4-5 are huge and spread out: sweep the whole island every step
+						-- (not only while a target is in range) and search farther for mobs
+						if flag3 then
+							pcall(tbl24.KillAura, v18.Position, 2500)
+
+							if v19 then
+								pcall(tbl24.KillAura, v19.Position, 2500)
+							end
+						end
+
+						local v21 = hunt.NearestEnemy(v18.Position, flag3 and 3000 or 1000)
 						local humanoidRootPart = v21 and v21:FindFirstChild("HumanoidRootPart")
 						tbl.RaidUntil = os.clock() + 30
 
@@ -44394,7 +44405,7 @@ end)() then
 										local v25 = v24
 
 										if v25 then
-											tbl24.KillAura(v25.Position)
+											tbl24.KillAura(v25.Position, 2500)
 										end
 									end
 
