@@ -74825,6 +74825,80 @@ end)() then
 					end)
 				end
 
+				-- Update Logs tab
+				if v11.AddRawTab then
+					pcall(function()
+						local logs = v11:AddRawTab({ Name = "Update Logs", Desc = "What's new", Icon = "tag" })
+
+						local releases = {
+							{
+								"v30.2.0 · Latest",
+								"Dec 24, 2026 · New UI, material farm, FPS",
+								{
+									"New black / white glass UI: tab list, search bar, Home / About pill, window dots",
+									"Auto-translate: every tab now translates in all 9 languages",
+									"Added Material section: Select Material + Auto Material (Farm > Material)",
+									"Added Auto Collect Dragon Egg and Auto Collect Bones (Events > Islands)",
+									"Added FPS Unlocker + FPS Limit (replaces FPS Boost / Ultra Fix Lag)",
+									"Improved Unstore: max value slider, skips held fruits, Auto Unstore",
+									"Dynamic Island shows the farm material name and amount",
+									"Added this Update Logs tab",
+								},
+							},
+							{
+								"v30.1.9 · Fixes",
+								"Dec 23, 2026 · Bug fixes",
+								{
+									"Auto Prehistoric no longer kills your character when an island is done",
+									"Auto Prehistoric no longer walks into the Draco trial portal",
+									"Auto CDK: fights Cake Queen with Tushita / Yama so she can be damaged",
+									"Auto Elite Hunter keeps the running quest and no longer pauses on errors",
+									"No server hop while a raid is starting or running",
+									"Auto CDK boat loop (Castle > Hydra > Port Town) fixed",
+								},
+							},
+							{
+								"v30.1 and earlier",
+								"Previous updates",
+								{
+									"Dragonstorm Range Gun slider (1 - 1000) and Gun Aura range",
+									"Server Finder webhooks per sea event, item and boss",
+									"Berry, Legendary Sword and Legendary Haki detection",
+									"Sea Event notifications, ESP Boat, Farm Body ESP, Gun Aura",
+									"Hop Elite Hunter, Safe Start, Info tab, Dynamic Island",
+								},
+							},
+						}
+
+						local invite = "https://discord.gg/rkraCFBn4G"
+						local community = logs:AddSection({ Name = "Version v30.2.0", Desc = "Join the Discord for updates and support", Icon = "message-circle" })
+
+						community:AddButton({
+							Name = "Discord Invite",
+							Desc = invite .. " (tap to copy)",
+							Callback = function()
+								local copied = pcall(function()
+									setclipboard(invite)
+								end)
+
+								v11.Notify({
+									Title = "Discord",
+									Content = copied and "Invite copied: " .. invite or invite,
+									Duration = 5,
+								})
+							end,
+						})
+
+						for _, release in ipairs(releases) do
+							local section = logs:AddSection({ Name = release[1], Desc = release[2], Icon = "tag" })
+
+							for _, line in ipairs(release[3]) do
+								section:AddLabel("• " .. line)
+							end
+						end
+					end)
+				end
+
 				if YinWhitelist[lp.UserId] and v11.AddRawTab then
 					pcall(function()
 						local admin = v11:AddRawTab({ Name = "Admin", Desc = "Whitelisted only", Icon = "crown" })
