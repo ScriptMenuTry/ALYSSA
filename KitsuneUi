@@ -96,9 +96,10 @@ local KitsuneSettings = {
     SlideTime = 1.05,
     SlideDrop = 34,
     Looks = {
-        { Prefix = "TailGlow", Color = Color3.fromRGB(190, 190, 196), Transparency = 0.8 },
+        { Prefix = "TailGlow", Color = Color3.fromRGB(10, 10, 12), Transparency = 0.8, Material = Enum.Material.SmoothPlastic },
         { Prefix = "Glow", Color = Color3.fromRGB(255, 255, 255), Transparency = 0.82 },
-        { Prefix = "Tail", Color = Color3.fromRGB(215, 215, 222), Transparency = 0 },
+        { Prefix = "Tail", Color = Color3.fromRGB(10, 10, 12), Transparency = 0, Material = Enum.Material.SmoothPlastic },
+        { Prefix = "Paint", Color = Color3.fromRGB(10, 10, 12), Transparency = 0, Material = Enum.Material.SmoothPlastic },
         { Prefix = "Light", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
         { Prefix = "Dash", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
         { Prefix = "Text", Color = Color3.fromRGB(255, 255, 255), Transparency = 0 },
@@ -358,7 +359,7 @@ CarUtility.Paint = function(Part: BasePart)
     local Look = CarUtility.GetLook(Part)
 
     Part.Color = Look and Look.Color or Color3.new(1, 1, 1)
-    Part.Material = Look and Enum.Material.Neon or Enum.Material.SmoothPlastic
+    Part.Material = Look and (Look.Material or Enum.Material.Neon) or Enum.Material.SmoothPlastic
     Part.Transparency = Look and Look.Transparency or 0
     Part.Anchored = true
     Part.CastShadow = false
