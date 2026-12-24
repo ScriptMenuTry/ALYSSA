@@ -32774,6 +32774,32 @@ end)() then
 
 						table.sort(tbl9.names)
 						tbl9.selected = tbl9.names[1]
+
+						-- Farm -> Material: pick a material and farm the mobs that drop it
+						ui.Section = ui.Farm:AddSubTab("Material"):AddSection({ Name = "Material", Desc = "Collect mob drops", Icon = "tag" })
+
+						tbl14.material = tbl13.Pick(ui.Section, "Select Material", "Chọn Nguyên Liệu", "MaterialPick", tbl9.names[1] and tbl9.names or { "None" }, tbl9.names[1] or "None", function(arg)
+							if type(arg) == "table" then arg = arg[1] end
+
+							if table.find(tbl9.names, arg) then
+								tbl9.selected = arg
+								tbl9.loggedAt = 0
+							end
+
+							fn11()
+						end)
+
+						tbl14.autoMaterial = tbl13.Toggle(ui.Section, "Auto Material", "Tự Động Nguyên Liệu", "AutoMaterial", function(isOn)
+							tbl9.isOn = isOn
+							tbl.StopSeaEvent(isOn)
+
+							if isOn and not tbl9.selected then
+								tbl.Toast("Auto Material Paused: No Material Selected", "Material")
+							end
+
+							fn59()
+							fn11()
+						end)
 						ui.Section = ui.FarmFruit:AddSection({ Name = "Finder", Desc = "Get fruits on the map", Icon = "eye" })
 						local pick = tbl13.Pick
 						local section = ui.Section
@@ -38163,6 +38189,10 @@ end)() then
 				end
 
 				hunt.Join = function(arg)
+					if arg ~= game.JobId and nightZHub.RaidBusy and nightZHub.RaidBusy() then
+						return false
+					end
+
 					local serverBrowser = ReplicatedStorage:FindFirstChild("__ServerBrowser")
 					if serverBrowser then
 						task.spawn(pcall, serverBrowser.InvokeServer, serverBrowser, "teleport", arg)
@@ -44292,6 +44322,12 @@ end)() then
 					return Players.LocalPlayer:GetAttribute("IslandRaiding") == true or tbl24.Level() ~= nil
 				end
 
+				-- no server hop while a raid is starting or running (a hop here throws the whole raid away)
+				nightZHub.RaidBusy = function()
+					local ok, busy = pcall(tbl24.Lock)
+					return ok and busy == true
+				end
+
 				tbl24.Level = function()
 					return tonumber(string.match(tostring(Players.LocalPlayer:GetAttribute("CurrentLocation")), "^Island (%d)$"))
 				end
@@ -47020,8 +47056,14 @@ end)() then
 								v22 = v24
 							end
 
-							v22("Island Done, Reset To " .. v21(value))
-							v18.Health = 0
+							-- killing the character after every island was the "reset" bug: only do it when asked for
+							if getgenv().YinPrehistoricReset == true then
+								v22("Island Done, Reset To " .. v21(value))
+								v18.Health = 0
+							else
+								v22("Island Done")
+							end
+
 							nightZHub.Wait(arg, 6)
 							return
 						end
@@ -47981,6 +48023,67 @@ end)() then
 						end,
 					}
 
+					tbl27.CollectCore = function()
+						local island = v4.Map:FindFirstChild("PrehistoricIsland")
+						return island and island:FindFirstChild("Core"), island
+					end
+
+					local tbl47b = {
+						In = "Islands",
+						Name = "Auto Collect Dragon Egg",
+						Vietnamese = "Tự Động Nhặt Dragon Egg",
+						Desc = "Picks up every Dragon Egg on the Prehistoric Island",
+						Sea = "Sea3",
+						Run = function(arg)
+							local core = tbl27.CollectCore()
+							local egg = core and tbl27.DragonEgg(core)
+
+							if egg then
+								if not tbl27.Prompt(arg, egg, "Dragon Egg") then
+									nightZHub.Wait(arg, 1)
+								end
+								return
+							end
+
+							arg.Log("Wait Dragon Egg")
+							return nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							local core = tbl27.CollectCore()
+
+							if core and tbl27.DragonEgg(core) then
+								return 55
+							end
+						end,
+					}
+
+					local tbl47c = {
+						In = "Islands",
+						Name = "Auto Collect Bones",
+						Vietnamese = "Tự Động Nhặt Xương",
+						Desc = "Picks up every Dino Bone on the Prehistoric Island",
+						Sea = "Sea3",
+						Run = function(arg)
+							local bone = v4:FindFirstChild("DinoBone")
+
+							if bone and bone:IsA("BasePart") then
+								arg.Log("Pick Dino Bone")
+								nightZHub.MoveTo(arg, bone.Position, "Dino Bone", 3)
+								return nightZHub.Wait(arg, 0.5)
+							end
+
+							arg.Log("Wait Dino Bone")
+							return nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							local bone = v4:FindFirstChild("DinoBone")
+
+							if bone and bone:IsA("BasePart") then
+								return 55
+							end
+						end,
+					}
+
 					local tbl48 = {
 						In = "Farm",
 						Name = "Auto Chest",
@@ -48025,6 +48128,8 @@ end)() then
 					autos[19] = tbl48
 					autos[20] = tbl49
 					autos[21] = tbl50
+					autos[22] = tbl47b
+					autos[23] = tbl47c
 					tbl29.Autos = autos
 				end
 
@@ -49500,6 +49605,30 @@ end)() then
 
 			local tbl17 = { "Infinite Zoom", "Zoom Vô Hạn", "Zoom the camera far out", player.Zoom }
 
+			player.FpsLimits = { Unlimited = 0, ["60"] = 60, ["90"] = 90, ["120"] = 120, ["144"] = 144, ["240"] = 240, ["360"] = 360 }
+			player.FpsLimit = "Unlimited"
+
+			player.ApplyFps = function()
+				if not setfpscap then
+					if player.FpsOn then
+						nightZHub.Notify("FPS Unlocker", "Your executor has no setfpscap")
+					end
+					return
+				end
+
+				if player.FpsOn then
+					if player.FpsBefore == nil then
+						player.FpsBefore = (getfpscap and getfpscap()) or 60
+						if player.FpsBefore == 0 then player.FpsBefore = 60 end
+					end
+
+					pcall(setfpscap, player.FpsLimits[player.FpsLimit] or 0)
+				elseif player.FpsBefore then
+					pcall(setfpscap, player.FpsBefore)
+					player.FpsBefore = nil
+				end
+			end
+
 			player.Util = player.Section("Utility", "AFK, rejoin, screen", "settings", {
 				{ "Anti AFK", "Chống AFK", "Never get idle kicked", Default = true },
 				{ "Auto Rejoin", "Tự Vào Lại", "Rejoin after a disconnect" },
@@ -49526,35 +49655,12 @@ end)() then
 				},
 				tbl17,
 				{
-					"Unlock FPS",
+					"FPS Unlocker",
 					"Mở Khoá FPS",
-					"Removes the frame cap",
+					"Remove or raise the frame cap (pick the limit below)",
 					function(arg)
-						if setfpscap then
-							if arg then
-								local v = player
-								local fpsBefore = player.FpsBefore
-
-								if not fpsBefore then
-									if getfpscap then
-										fpsBefore = getfpscap() or 0
-									else
-										fpsBefore = 0
-										v.FpsBefore = fpsBefore
-										setfpscap(0)
-										return
-									end
-								end
-
-								v.FpsBefore = fpsBefore
-								setfpscap(0)
-							elseif player.FpsBefore then
-								setfpscap(player.FpsBefore)
-								player.FpsBefore = nil
-							end
-
-							return
-						end
+						player.FpsOn = arg == true
+						player.ApplyFps()
 					end,
 				},
 			})
@@ -50733,8 +50839,19 @@ end)() then
 			})
 
 			player.LowEffects(v11.Flags.ZPLowEffects.Value == true)
-			nightZHub.Button(player.Util, "FPS Boost", "Tăng FPS", "Turn off shadows and effects", player.FpsBoost)
-			nightZHub.Button(player.Util, "Ultra Fix Lag", "Siêu Giảm Lag", "No skill effects, race V4, damage numbers or death effects", player.UltraFixLag)
+			nightZHub.Add(player.Util, "Dropdown", {
+				Name = "FPS Limit",
+				Vietnamese = "Giới Hạn FPS",
+				Desc = "Used by FPS Unlocker",
+				Flag = "ZPFpsLimit",
+				Options = { "Unlimited", "60", "90", "120", "144", "240", "360" },
+				Default = "Unlimited",
+				Callback = function(arg)
+					if type(arg) == "table" then arg = arg[1] end
+					player.FpsLimit = tostring(arg or "Unlimited")
+					player.ApplyFps()
+				end,
+			})
 			nightZHub.Button(player.Util, "Redeem All Codes", "Nhập Tất Cả Code", "Try every known code", player.Redeem)
 
 			player.Rows.Info = nightZHub.Button(player.Util, "Server Info", "Thông Tin Server", "Click to copy Job Id", function()
@@ -57327,8 +57444,13 @@ end)() then
 					v15("Bring Fruit", str3)
 				end)
 
-				tbl22.Button(tbl21.Ui.Dealer, "Unstore Fruits Below 1M", "Takes stored fruits worth under 1M Beli out of storage", function()
-					task.spawn(function()
+				tbl22.Unstore = function(maxPrice, silent)
+					if tbl22.Unstoring then
+						return
+					end
+
+					tbl22.Unstoring = true
+
 						-- built-in Beli prices, used when the item metadata has no price field
 						local known = {
 							Rocket = 5000, Spin = 7500, Blade = 30000, Spring = 60000, Bomb = 80000, Smoke = 100000,
@@ -57378,10 +57500,26 @@ end)() then
 									local base = string.match(key, "^(.-)%-") or key
 									local price = metaPrice(info, 0, {}) or known[base]
 
-									if type(price) == "number" and price < 1000000 then
-										nightZHub.Invoke("LoadFruit", key)
-										loaded += 1
-										task.wait(1)
+									if type(price) == "number" and price < maxPrice then
+										-- skip a fruit we already hold (the game refuses a second copy)
+										local held = false
+										for _, container in { Players.LocalPlayer.Character, Players.LocalPlayer:FindFirstChildOfClass("Backpack") } do
+											if container then
+												for _, tool in container:GetChildren() do
+													if tool:IsA("Tool") and tool:GetAttribute("OriginalName") == key then
+														held = true
+													end
+												end
+											end
+										end
+
+										if held then
+											skipped += 1
+										else
+											nightZHub.Invoke("LoadFruit", key)
+											loaded += 1
+											task.wait(0.45)
+										end
 									else
 										skipped += 1
 									end
@@ -57389,15 +57527,61 @@ end)() then
 							end
 
 							nightZHub.Inventory.At = 0
-							nightZHub.Notify("Unstore Fruits", "Unstored " .. loaded .. ", kept " .. skipped .. " (1M or unknown price)")
+							if not silent or loaded > 0 then
+								nightZHub.Notify("Unstore Fruits", "Unstored " .. loaded .. ", kept " .. skipped .. " (over " .. math.floor(maxPrice / 1000) .. "K or unknown price)")
+							end
 						end)
+
+						tbl22.Unstoring = false
 
 						if not ok then
 							nightZHub.Notify("Unstore Fruits", "Failed, see console")
 							warn("[Yin Unstore] " .. tostring(err))
 						end
-					end)
+				end
+
+				tbl22.UnstoreMax = 1000000
+
+				nightZHub.Add(tbl21.Ui.Dealer, "Slider", {
+					Name = "Unstore Max Value (K Beli)",
+					Vietnamese = "Giá Tối Đa Khi Lấy Trái (K)",
+					Desc = "Only fruits worth less than this come out of storage",
+					Flag = "ZUnstoreMax",
+					Min = 100,
+					Max = 5000,
+					Step = 100,
+					Default = 1000,
+					Callback = function(arg)
+						tbl22.UnstoreMax = (tonumber(arg) or 1000) * 1000
+					end,
+				})
+
+				tbl22.Button(tbl21.Ui.Dealer, "Unstore Fruits", "Takes stored fruits under the max value out of storage", function()
+					task.spawn(tbl22.Unstore, tbl22.UnstoreMax, false)
 				end)
+
+				nightZHub.Add(tbl21.Ui.Dealer, "Toggle", {
+					Name = "Auto Unstore Fruits",
+					Vietnamese = "Tự Động Lấy Trái Ra",
+					Desc = "Every 30 seconds takes cheap stored fruits out of storage",
+					Flag = "ZAutoUnstore",
+					Default = false,
+					Callback = function(arg)
+						tbl22.AutoUnstore = (tbl22.AutoUnstore or 0) + 1
+						local mine = tbl22.AutoUnstore
+
+						if arg then
+							task.spawn(function()
+								while tbl22.AutoUnstore == mine do
+									pcall(tbl22.Unstore, tbl22.UnstoreMax, true)
+									task.wait(30)
+								end
+							end)
+						else
+							tbl22.AutoUnstore = mine + 1
+						end
+					end,
+				})
 
 				tbl22.Button(tbl21.Ui.Dealer, "Next Fruit Spawn", "Minutes until the next world fruit", function()
 					local n
@@ -69437,6 +69621,10 @@ end)() then
 				end
 
 				tbl33.Join = function(arg, arg2)
+					if nightZHub.RaidBusy and nightZHub.RaidBusy() then
+						return
+					end
+
 					local serverBrowser = ReplicatedStorage2:FindFirstChild("__ServerBrowser")
 					if not serverBrowser then
 						return
@@ -70606,6 +70794,7 @@ end)() then
 						{ "Fruit", "Fruit" },
 						{ "Quest", "Quest" },
 						{ "Boss", "Boss" },
+						{ "Material", "Collect" },
 						{ "Collect", "Collect" },
 						{ "Bring", "Collect" },
 						{ "Wait", "Wait" },
@@ -71388,9 +71577,37 @@ end)() then
 						if flag then
 							return "Auto Farm"
 						end
+
+						if tbl9 and tbl9.isOn then
+							return "Auto Material"
+						end
 					elseif flag then
 						return "Auto Farm"
+					elseif tbl9 and tbl9.isOn then
+						return "Auto Material"
 					end
+				end
+
+				-- "Fish Tail x24": the material the farm is collecting and how many you own
+				tbl31.MaterialText = function()
+					if tbl9 and tbl9.isOn and tbl9.selected then
+						local ok, count = pcall(nightZHub.CountMaterial, tbl9.selected)
+						return tbl9.selected .. " x" .. tostring(ok and count or 0)
+					end
+				end
+
+				tbl31.Abbr = function(n)
+					n = tonumber(n) or 0
+
+					if n >= 1000000000 then
+						return string.format("%.1fB", n / 1000000000)
+					elseif n >= 1000000 then
+						return string.format("%.1fM", n / 1000000)
+					elseif n >= 1000 then
+						return string.format("%.1fK", n / 1000)
+					end
+
+					return tostring(math.floor(n))
 				end
 
 				tbl31.Rest = function()
@@ -71440,7 +71657,11 @@ end)() then
 						str3 = ""
 					end
 
-					v22.Sub = v23 .. v25 .. str3
+					local fragments = tonumber(nightZHub.GetData("Fragments")) or 0
+					local sea = tostring(nightZHub.GetSea() or "")
+					local beliValue = beli and tonumber(beli.Value) or 0
+
+					v22.Sub = v23 .. tbl31.Abbr(beliValue) .. "  •  " .. tbl31.Lang("Frag ", "Mảnh ") .. tbl31.Abbr(fragments) .. (sea ~= "" and ("  •  " .. string.gsub(sea, "Sea", "Sea ")) or "") .. (tbl31.MaterialText() and ("\n" .. tbl31.MaterialText()) or "") .. str3
 					local v26 = tostring
 					local v27, v28, str4
 
@@ -71943,6 +72164,12 @@ end)() then
 						v26(tbl46, "• " .. v27 .. " — " .. v28 .. str3 .. "\n   " .. tbl31.Where("Auto Farm"))
 					end
 
+					local materialLine = tbl31.MaterialText()
+
+					if materialLine then
+						table.insert(tbl46, "• " .. tbl31.Word("Auto Material") .. " — " .. materialLine .. "\n   " .. tbl31.Where("Auto Material"))
+					end
+
 					for _, v21 in nightZHub.Stack.Entries do
 						if v21.On then
 							local insert = table.insert
@@ -72112,6 +72339,12 @@ end)() then
 						end
 
 						v20.Value = v21 .. str3
+					end
+
+					local materialText = tbl31.MaterialText()
+
+					if materialText and v20.Value and (v20.Kind == "Farm" or v20.Kind == "Collect") and not string.find(v20.Value, materialText, 1, true) then
+						v20.Value = v20.Value .. "  ·  " .. materialText
 					end
 
 					if v20.Title == v19.Info.Title then
