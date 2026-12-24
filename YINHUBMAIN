@@ -38188,6 +38188,58 @@ end)() then
 					return nightZHub.MoveTo(arg, arg2:GetPivot().Position + Vector3.new(0, 300, 0), "Mirage Island", 200)
 				end
 
+				-- join a Job Id: the game's server browser first, then plain TeleportService on this sea and the other two
+				-- ("unexpected error" is what Roblox says when the id belongs to another sea, is full, or is already gone)
+				nightZHub.JoinJob = function(jobId)
+					jobId = string.gsub(tostring(jobId or ""), "%s", "")
+
+					if #jobId < 30 then
+						return nightZHub.Notify("Server", "Paste a valid Job Id")
+					end
+
+					if nightZHub.JoiningJob and os.clock() - nightZHub.JoiningJob < 25 then
+						return nightZHub.Notify("Server", "Already joining, wait a moment")
+					end
+
+					nightZHub.JoiningJob = os.clock()
+
+					task.spawn(function()
+						local TeleportService = game:GetService("TeleportService")
+						local lp = game:GetService("Players").LocalPlayer
+						local lastResult = nil
+						local failed = TeleportService.TeleportInitFailed:Connect(function(_, result)
+							lastResult = result
+						end)
+
+						local places = { game.PlaceId }
+
+						for _, id in { 2753915549, 4442272183, 7449423635 } do
+							if not table.find(places, id) then
+								table.insert(places, id)
+							end
+						end
+
+						local serverBrowser = ReplicatedStorage:FindFirstChild("__ServerBrowser")
+
+						if serverBrowser then
+							nightZHub.Notify("Server", "Joining via server browser")
+							pcall(serverBrowser.InvokeServer, serverBrowser, "teleport", jobId)
+							task.wait(6)
+						end
+
+						for _, placeId in places do
+							lastResult = nil
+							nightZHub.Notify("Server", "Teleporting (" .. (placeId == game.PlaceId and "this sea" or "sea " .. placeId) .. ")")
+							pcall(TeleportService.TeleportToPlaceInstance, TeleportService, placeId, jobId, lp)
+							task.wait(6)
+						end
+
+						failed:Disconnect()
+						nightZHub.JoiningJob = nil
+						nightZHub.Notify("Server", "Could not join: " .. tostring(lastResult or "server full, closed or on another place"))
+					end)
+				end
+
 				hunt.Join = function(arg)
 					if arg ~= game.JobId and nightZHub.RaidBusy and nightZHub.RaidBusy() then
 						return false
@@ -53785,7 +53837,7 @@ end)() then
 						Vietnamese = "Tự Động Elite Hunter",
 						Desc = "Take the quest and kill elites",
 						Sea = "Sea3",
-						Hop = false,
+						Hop = true,
 						Bosses = hunt.Data.Elites,
 						Quest = true,
 						Route = "Elite",
@@ -58108,38 +58160,12 @@ end)() then
 				end
 
 				tbl21.Join = function(arg)
-					local serverBrowser = ReplicatedStorage:FindFirstChild("__ServerBrowser")
-
-					if serverBrowser then
-						pvp.Seen[arg] = os.time()
-						task.spawn(pcall, serverBrowser.InvokeServer, serverBrowser, "teleport", arg)
-						return
-					end
+					pvp.Seen[arg] = os.time()
+					nightZHub.JoinJob(arg)
 				end
 
 				tbl21.Spam = function()
-					local v = string.gsub(pvp.JobId, "%s", "")
-					if #v < 30 then
-						return nightZHub.Notify("Server", "Paste a valid Job Id")
-					end
-					local n = 5
-					local n2 = 1
-					local n3 = 0 + n2
-					local n4 = 0 + n2
-
-					while true do
-						nightZHub.Notify("Server", "Joining, try " .. n4)
-						tbl21.Join(v)
-						task.wait(4)
-						local v15 = n3
-
-						if n3 + n2 <= n then
-							n3 += n2
-							n4 = v15 + n2
-						else
-							break
-						end
-					end
+					nightZHub.JoinJob(pvp.JobId)
 				end
 
 				tbl21.Hop = function()
