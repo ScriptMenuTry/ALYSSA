@@ -2958,7 +2958,7 @@ end)() then
 							end
 						end
 
-						local function fn49(Y,s)if not(Y.on)then return;end;if  genv .__BFCustomTween~=Y.hd then  fn46 (Y,"Replaced");return;end;if  fn42 (s)then if s<=0 then return;end;else return;end;s=math.min(s,0.1);local D= Players .LocalPlayer;local T=D and D.Character;local a,O=T and(T:FindFirstChildOfClass("Humanoid")),T and(T:FindFirstChild("HumanoidRootPart"));if a then if a.SeatPart then if os.clock()-( tbl .SailBeat or 0)>0.5 then if os.clock()-(Y.us or 0)>0.5 then Y.us=os.clock();D=a.SeatPart:FindFirstChild("SeatWeld");a.Sit=false;if D then D:Destroy();end;a:ChangeState(Enum.HumanoidStateType.Jumping);if O then O.CFrame=O.CFrame+Vector3.new(0,8,0);end;end;end;end;end;D=T and T:IsDescendantOf(workspace)and a and a.Health>0 and O and O:IsA("BasePart")and not O.Anchored and not a.SeatPart;if(if D then Y.c~=T else not D)or Y.h~=a or Y.r~=O then local I,k= fn45 (Y);if not(I)then  fn46 (Y,"Error",k);return;end;if not D then Y.st="WaitingForCharacter";Y.er="Move Paused: Character Unavailable";return;end; fn48 (Y,T,a,O);Y.lc=nil;end;D=Y.at;if(if D then Y.at.Parent~=O else not D)or not Y.lv then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.lv.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.ao then if Y.ao.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;else  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;for I,g in Y.pc,nil,nil do if I:IsDescendantOf(T)then I.CanCollide=false;else if not(I.CanCollide)then I.CanCollide=g;end;Y.pc[I]=nil;end;end;a.AutoRotate=false;a.PlatformStand=false;for I,I in  tbl18 ,nil,nil do if a:GetStateEnabled(I)then a:SetStateEnabled(I,false);end;end;if a:GetState()~=Enum.HumanoidStateType.Running then a:ChangeState(Enum.HumanoidStateType.Running);end;a:Move(Vector3.new(0.0,0.0,0.0),false);D,a,T= fn44 (Y.t);if D then if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Position");return;end;end;if not( fn43 (O.Position))then  fn46 (Y,"Error","Move Failed: Invalid Character Position");return;end;if D then local I,g=Vector3.new,Y.ht~=nil and Y.ht or a and 25;D+=I(0,g or 0,0);if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Offset");return;end;Y.q=D;D=Y.q;Y.er=nil;else D=O.Position;Y.q=nil;Y.st="WaitingForTarget";Y.er=T;end;if Y.lc then if  fn43 (Y.lc)then if(O.Position-Y.lc).Magnitude>25 then if Y.rb then if(O.Position-Y.rb).Magnitude>50 then Y.rb=O.Position;Y.rbn=1;else Y.rbn=Y.rbn+1;if Y.rbn>3 then Y.slow=true;end;end;else Y.rb=O.Position;Y.rbn=1;end;end;end;end;a,T=Y.sp,D-O.Position;local I,g=a*s,T.Magnitude;if not( fn42 (g))then  fn46 (Y,"Error","Move Failed: Invalid Distance");return;end;local f,V=g<=I and D or O.Position+T*(I/g),T*Vector3.new(1,0,1);if V.Magnitude>1 then Y.f=V.Unit;end;T=CFrame.lookAt(Vector3.new(0.0,0.0,0.0),Y.f,(Vector3.new(0.0,1.0,0.0)))+f;Y.lv.VectorVelocity,Y.ao.CFrame=Vector3.new(0.0,0.0,0.0),T.Rotation;O.AssemblyLinearVelocity,O.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0),Vector3.new(0.0,0.0,0.0);O.CFrame=T;Y.lc=f;if Y.q then Y.st=g<=I+0.001 and"Arrived"or"Moving";end;end
+						local function fn49(Y,s)if not(Y.on)then return;end;if  genv .__BFCustomTween~=Y.hd then  fn46 (Y,"Replaced");return;end;if  fn42 (s)then if s<=0 then return;end;else return;end;s=math.min(s,0.1);local D= Players .LocalPlayer;local T=D and D.Character;local a,O=T and(T:FindFirstChildOfClass("Humanoid")),T and(T:FindFirstChild("HumanoidRootPart"));if a then if a.SeatPart then if os.clock()-( tbl .SailBeat or 0)>0.5 then if os.clock()-(Y.us or 0)>0.5 then Y.us=os.clock();D=a.SeatPart:FindFirstChild("SeatWeld");a.Sit=false;if D then D:Destroy();end;a:ChangeState(Enum.HumanoidStateType.Jumping);if O then O.CFrame=O.CFrame+Vector3.new(0,8,0);end;end;end;end;end;D=T and T:IsDescendantOf(workspace)and a and a.Health>0 and O and O:IsA("BasePart")and not O.Anchored and not a.SeatPart;if(if D then Y.c~=T else not D)or Y.h~=a or Y.r~=O then local I,k= fn45 (Y);if not(I)then  fn46 (Y,"Error",k);return;end;if not D then Y.st="WaitingForCharacter";Y.er="Move Paused: Character Unavailable";return;end; fn48 (Y,T,a,O);Y.lc=nil;end;D=Y.at;if(if D then Y.at.Parent~=O else not D)or not Y.lv then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.lv.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.ao then if Y.ao.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;else  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;for I,g in Y.pc,nil,nil do if I:IsDescendantOf(T)then I.CanCollide=false;else if not(I.CanCollide)then I.CanCollide=g;end;Y.pc[I]=nil;end;end;a.AutoRotate=false;a.PlatformStand=false;for I,I in  tbl18 ,nil,nil do if a:GetStateEnabled(I)then a:SetStateEnabled(I,false);end;end;if a:GetState()~=Enum.HumanoidStateType.Running then a:ChangeState(Enum.HumanoidStateType.Running);end;a:Move(Vector3.new(0.0,0.0,0.0),false);D,a,T= fn44 (Y.t);if D then if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Position");return;end;end;if not( fn43 (O.Position))then  fn46 (Y,"Error","Move Failed: Invalid Character Position");return;end;if D then local I,g=Vector3.new,Y.ht~=nil and Y.ht or a and 25;D+=I(0,g or 0,0);if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Offset");return;end;Y.q=D;D=Y.q;Y.er=nil;else D=O.Position;Y.q=nil;Y.st="WaitingForTarget";Y.er=T;end;if Y.lc then if  fn43 (Y.lc)then if(O.Position-Y.lc).Magnitude>25 then if Y.rb then if(O.Position-Y.rb).Magnitude>50 then Y.rb=O.Position;Y.rbn=1;else Y.rbn=Y.rbn+1;if Y.rbn>3 then Y.slow=true;end;end;else Y.rb=O.Position;Y.rbn=1;end;end;end;end;a,T=Y.sp,D-O.Position;local I,g=a*s,T.Magnitude;if not( fn42 (g))then  fn46 (Y,"Error","Move Failed: Invalid Distance");return;end;local f,V=g<=I and D or O.Position+T*(I/g),T*Vector3.new(1,0,1);if V.Magnitude>1 then Y.f=V.Unit;end;T=CFrame.lookAt(Vector3.new(0.0,0.0,0.0),Y.f,(Vector3.new(0.0,1.0,0.0)))+f;Y.lv.VectorVelocity,Y.ao.CFrame=Vector3.new(0.0,0.0,0.0),T.Rotation;O.AssemblyLinearVelocity,O.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0),Vector3.new(0.0,0.0,0.0);pcall(function()local c=game:GetService("CollectionService");local pl=Players.LocalPlayer;Y.tg=os.clock();if not Y.tgOn then Y.tgOn=true;if not c:HasTag(pl,"Teleporting")then c:AddTag(pl,"Teleporting");end;task.spawn(function()repeat task.wait(0.5);until os.clock()-Y.tg>1.5 or not Y.on;pcall(c.RemoveTag,c,pl,"Teleporting");Y.tgOn=false;end);end;end);O.CFrame=T;Y.lc=f;if Y.q then Y.st=g<=I+0.001 and"Arrived"or"Moving";end;end
 
 						return function(t, arg)
 							if t == nil then
@@ -8664,6 +8664,11 @@ end)() then
 						end
 
 						fn34 = function(arg, arg2, arg3, arg4, arg5)
+							-- Christmas chimney rooms sit far below the map: not water, just fly straight
+							if game:GetService("Players").LocalPlayer:HasTag("ChristmasIndoors") then
+								return false
+							end
+
 							if fn56(arg, arg2, arg3, arg4) then
 								return true
 							end
@@ -48912,6 +48917,3432 @@ end)() then
 						end,
 					}
 
+					-- ===== Christmas chimney deliveries =====
+					xmas.Mouths = function()
+						local best, bestDist = nil, math.huge
+						local _, _, root = nightZHub.GetBody()
+						xmas.Closed = xmas.Closed or {}
+
+						if root then
+							for _, mouth in xmas.CS:GetTagged("ChristmasChimneyMouth") do
+								if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and mouth:GetAttribute("Open") == true and (xmas.Closed[mouth] or 0) < os.clock() then
+									local d = (mouth.Position - root.Position).Magnitude
+
+									if d < bestDist then
+										best, bestDist = mouth, d
+									end
+								end
+							end
+						end
+
+						return best, bestDist
+					end
+
+					xmas.Room = function(root)
+						local map = v4:FindFirstChild("Map")
+						local rooms = map and map:FindFirstChild("ChristmasChimneyRooms")
+						local bestRoom, anchor, bestDist = nil, nil, 200
+
+						if rooms and root then
+							for _, room in rooms:GetChildren() do
+								local a = room:FindFirstChild("GiftAnchor", true)
+
+								if a and a:IsA("BasePart") and (a.Position - root.Position).Magnitude < bestDist then
+									bestRoom, anchor, bestDist = room, a, (a.Position - root.Position).Magnitude
+								end
+							end
+						end
+
+						return bestRoom, anchor
+					end
+
+					xmas.Tap = function(key, hold)
+						pcall(function()
+							local vim = game:GetService("VirtualInputManager")
+							vim:SendKeyEvent(true, key, false, game)
+							task.wait(hold or 0.06)
+							vim:SendKeyEvent(false, key, false, game)
+						end)
+					end
+
+					-- talk to an NPC / advance dialogue: E, gamepad X and a tap on the dialogue button
+					xmas.Interact = function()
+						if os.clock() < (xmas.TapAt or 0) then return end
+
+						xmas.TapAt = os.clock() + 0.9
+						xmas.Tap(Enum.KeyCode.E, 0.08)
+						xmas.Tap(Enum.KeyCode.ButtonX, 0.06)
+
+						pcall(function()
+							local cam = workspace.CurrentCamera
+							local vim = game:GetService("VirtualInputManager")
+							local size = cam.ViewportSize
+
+							for _, spot in { Vector2.new(0.73, 0.42), Vector2.new(0.70, 0.54) } do
+								local x, y = size.X * spot.X, size.Y * spot.Y
+								vim:SendMouseMoveEvent(x, y, game)
+								task.wait(0.05)
+								vim:SendMouseButtonEvent(x, y, 0, true, game, 0)
+								task.wait(0.05)
+								vim:SendMouseButtonEvent(x, y, 0, false, game, 0)
+							end
+						end)
+					end
+
+					xmas.Prompt = function(arg, prompt, from)
+						local _, _, root = nightZHub.GetBody()
+
+						if not (prompt and prompt.Parent and root) then return false end
+
+						if (from.Position - root.Position).Magnitude > math.max(6, prompt.MaxActivationDistance * 0.8) then
+							nightZHub.MoveTo(arg, from.Position + Vector3.new(0, 3, 0), "Chimney", 4, 15)
+							return true
+						end
+
+						local hold = math.max(0.1, prompt.HoldDuration) + 0.1
+
+						if fireproximityprompt then
+							pcall(fireproximityprompt, prompt)
+						end
+
+						-- still there: press it like a player would (hold the prompt, then the key)
+						task.wait(0.3)
+
+						if prompt.Parent and prompt.Enabled then
+							pcall(function()
+								prompt:InputHoldBegin()
+								task.wait(hold)
+								prompt:InputHoldEnd()
+							end)
+						end
+
+						if prompt.Parent and prompt.Enabled then
+							local key = prompt.KeyboardKeyCode ~= Enum.KeyCode.Unknown and prompt.KeyboardKeyCode or Enum.KeyCode.E
+							xmas.Tap(key, hold)
+						end
+
+						task.wait(0.2)
+						return true
+					end
+
+					xmas.Left = function()
+						local remote = xmas.Remotes and xmas.Remotes:FindFirstChild("ChristmasEvent")
+
+						if os.clock() >= (xmas.LeftAt or 0) and remote and not xmas.LeftBusy then
+							xmas.LeftAt = os.clock() + 8
+							xmas.LeftBusy = true
+							local ok, data = pcall(remote.InvokeServer, remote, "Status")
+							xmas.LeftBusy = false
+							xmas.Deliver = ok and type(data) == "table" and data or nil
+						end
+
+						local data = xmas.Deliver
+						local spent = game:GetService("Players").LocalPlayer:GetAttribute("ChristmasDeliveriesSpent")
+
+						if type(spent) == "number" and spent > v4:GetServerTimeNow() then
+							return 0
+						end
+
+						if data and data.Left ~= nil then
+							return data.Left
+						end
+
+						return 1
+					end
+
+					xmas.EChimney = {
+						In = "Christmas",
+						Name = "Auto Deliver Gifts via Chimney",
+						Vietnamese = "Tự Động Giao Quà Qua Ống Khói",
+						Desc = "Drops into open chimneys, clears the room, delivers the gift and climbs back out",
+						Run = function(arg)
+							local char, hum, root = nightZHub.GetBody()
+							local player = game:GetService("Players").LocalPlayer
+
+							if not root then return nightZHub.Wait(arg, 1) end
+
+							-- inside a room
+							if player:HasTag("ChristmasIndoors") then
+								local room, anchor = xmas.Room(root)
+
+								if not room then
+									arg.Log("Loading room")
+									return nightZHub.Wait(arg, 0.5)
+								end
+
+								if root.Anchored then
+									arg.Log("Waiting for room scene")
+									return nightZHub.Wait(arg, 0.3)
+								end
+
+								-- leave once the gift is delivered
+								local exitZone = room:FindFirstChild("ExitZone", true) or v4:FindFirstChild("ChimneyPointer")
+								local give = anchor:FindFirstChild("GiveGift")
+								local goal = ""
+								local gui = player:FindFirstChildOfClass("PlayerGui")
+								gui = gui and gui:FindFirstChild("ChristmasObjective")
+
+								if gui then
+									for _, label in gui:GetDescendants() do
+										if label:IsA("TextLabel") and label.TextTransparency < 1 and label.Text ~= "" then
+											goal = label.Text
+											break
+										end
+									end
+								end
+
+								local lower = goal:lower()
+
+								if v4:FindFirstChild("ChimneyPointer") or lower:find("head back up the chimney", 1, true) then
+									arg.Log("Leaving chimney")
+
+									if exitZone and exitZone:IsA("BasePart") then
+										if (exitZone.Position - root.Position).Magnitude > 8 then
+											nightZHub.MoveTo(arg, exitZone.Position, "Chimney Exit", 6, 15)
+										else
+											root.CFrame = CFrame.new(exitZone.Position + Vector3.new(0, 2, 0))
+										end
+									end
+
+									return nightZHub.Wait(arg, 0.3)
+								end
+
+								-- fight whatever is in the room
+								local nearest, nd = nil, 145
+								local enemies = v4:FindFirstChild("Enemies")
+
+								if enemies then
+									for _, mob in enemies:GetChildren() do
+										local hum2 = mob:FindFirstChildOfClass("Humanoid")
+										local mroot = mob:FindFirstChild("HumanoidRootPart")
+
+										if hum2 and hum2.Health > 0 and mroot and (mroot.Position - anchor.Position).Magnitude < nd then
+											nearest, nd = mob, (mroot.Position - anchor.Position).Magnitude
+										end
+									end
+								end
+
+								if nearest then
+									arg.Log("Room fight | " .. nearest.Name)
+									nightZHub.Attack(arg, nearest)
+									return
+								end
+
+								if lower:find("dodge the chains", 1, true) then
+									arg.Log(goal)
+									local t = os.clock() * 1.3
+									root.CFrame = CFrame.new(anchor.Position + Vector3.new(math.cos(t) * 13, 3, math.sin(t) * 13 - 5))
+									return nightZHub.Wait(arg, 0.1)
+								end
+
+								if give and give.Enabled then
+									arg.Log("Delivering gift")
+									xmas.Prompt(arg, give, anchor)
+									return
+								end
+
+								for _, prompt in room:GetDescendants() do
+									if prompt:IsA("ProximityPrompt") and prompt.Enabled and prompt ~= give and prompt.Parent and prompt.Parent:IsA("BasePart") then
+										arg.Log(prompt.ActionText ~= "" and prompt.ActionText or "Interacting")
+										xmas.Prompt(arg, prompt, prompt.Parent)
+										return
+									end
+								end
+
+								local rings = v4:FindFirstChild("ChristmasTalkRings")
+								local hint = rings and rings:FindFirstChild("TalkHint")
+
+								if hint and hint:IsA("BasePart") and (hint.Position - root.Position).Magnitude < 200 then
+									arg.Log("Approaching NPC")
+
+									if (hint.Position - root.Position).Magnitude > 6 then
+										nightZHub.MoveTo(arg, hint.Position, "NPC", 5, 15)
+									else
+										xmas.Interact()
+										nightZHub.Wait(arg, 0.5)
+									end
+
+									return
+								end
+
+								arg.Log(goal ~= "" and goal or "Waiting for next objective")
+								xmas.Interact()
+								return nightZHub.Wait(arg, 0.4)
+							end
+
+							-- outside: find an open chimney and drop in
+							local left = xmas.Left()
+
+							if left <= 0 then
+								arg.Log("No deliveries available")
+								return nightZHub.Wait(arg, 5)
+							end
+
+							local mouth, dist = xmas.Mouths()
+
+							if not mouth then
+								arg.Log("No open chimney")
+								return nightZHub.Wait(arg, 4)
+							end
+
+							if char:FindFirstChildOfClass("Tool") then
+								hum:UnequipTools()
+							end
+
+							arg.Log("Entering chimney | " .. tostring(left) .. " left")
+							local above = mouth.Position + Vector3.new(0, 12, 0)
+
+							if (above - root.Position).Magnitude > 10 then
+								nightZHub.MoveTo(arg, above, "Chimney", 6, 40)
+
+								-- could not get there in 40s: skip this one for a while
+								if (above - root.Position).Magnitude > 200 then
+									xmas.Closed[mouth] = os.clock() + 40
+								end
+
+								return
+							end
+
+							local float = root:FindFirstChild("FloatForce")
+
+							if float then float:Destroy() end
+
+							root.CFrame = CFrame.new(mouth.Position + Vector3.new(0, 6, 0))
+							root.AssemblyLinearVelocity = Vector3.new(0, -10, 0)
+							task.wait(1.2)
+
+							if not player:HasTag("ChristmasIndoors") then
+								xmas.Closed[mouth] = os.clock() + 40
+							end
+						end,
+						Ready = function()
+							if game:GetService("Players").LocalPlayer:HasTag("ChristmasIndoors") then
+								return 59
+							end
+
+							if xmas.Left() > 0 and xmas.Mouths() then
+								return 55
+							end
+						end,
+					}
+					xmas.Wrap(xmas.EChimney, "Christmas", "Christmas")
+
+					xmas.Settings = { ["Select Weapon"] = "Melee" }
+
+					xmas.Teddy = function()
+						local RunService = game:GetService("RunService")
+						local Settings = xmas.Settings
+						local tbl3 = { Stopped = false }
+						local tbl2 = {
+							localPlayer = game:GetService("Players").LocalPlayer,
+							callGameModule = function(f, ...)
+								return pcall(f, ...)
+							end,
+							restoreThreadCapabilities = function() end,
+						}
+						local FarmRuntime = nil
+						local v15 = { SetText = function(t) local l = xmas.Labels and xmas.Labels.Christmas if l and l.Parent then l.Text = tostring(t) end end }
+						local v16 = { SetText = function(t) local l = xmas.Labels and xmas.Labels.Elf if l and l.Parent then l.Text = tostring(t) end end }
+
+						local function fn6()
+							local char = tbl2.localPlayer.Character
+							if char then
+								local hum = char:FindFirstChildOfClass("Humanoid")
+								local root = char:FindFirstChild("HumanoidRootPart")
+								if hum and hum.Health > 0 and root then
+									return char, hum, root
+								end
+							end
+							return nil
+						end
+
+						local function fn7()
+							local char = fn6()
+							if not char then return false end
+							local stun, busy = char:FindFirstChild("Stun"), char:FindFirstChild("Busy")
+							if stun and stun.Value ~= 0 then return false end
+							if busy and busy.Value == true then return false end
+							return true
+						end
+
+						local function fn8(model)
+							if model and model.Parent then
+								local hum = model:FindFirstChildOfClass("Humanoid")
+								local root = model:FindFirstChild("HumanoidRootPart")
+								if hum and hum.Health > 0 and root then
+									return root, hum
+								end
+							end
+							return nil
+						end
+
+						local function fn17(_, f)
+							return f()
+						end
+
+						-- Teddy-style mover: PreSimulation stepper that follows the live goal, keeps rotation, zero velocity, noclip, Teleporting tag
+						local goal, goalSpeed, stepConn, idleAt = nil, 200, nil, 0
+						local CS = game:GetService("CollectionService")
+
+						local TweenManager = {}
+
+						TweenManager.CancelCurrent = function()
+							goal = nil
+						end
+
+						local function startStepper()
+							if stepConn then return end
+							stepConn = RunService.Heartbeat:Connect(function(dt)
+								local plr = tbl2.localPlayer
+								if not goal then
+									if idleAt > 0 and os.clock() > idleAt then
+										idleAt = 0
+										pcall(CS.RemoveTag, CS, plr, "Teleporting")
+									end
+									return
+								end
+								local char, _, root = fn6()
+								if not root then return end
+								pcall(CS.AddTag, CS, plr, "Teleporting")
+								idleAt = os.clock() + 1.5
+								for _, part in char:GetDescendants() do
+									if part:IsA("BasePart") and part.CanCollide then
+										part.CanCollide = false
+									end
+								end
+								local diff = goal - root.Position
+								local dist = diff.Magnitude
+								local rot = root.CFrame - root.Position
+								if dist <= 1.5 then
+									root.CFrame = CFrame.new(goal) * rot
+									root.AssemblyLinearVelocity = Vector3.zero
+									goal = nil
+									return
+								end
+								local speed = dist > 1500 and 350 or goalSpeed
+								local step = math.min(dist, speed * math.min(dt, 0.1))
+								root.CFrame = CFrame.new(root.Position + diff.Unit * step) * rot
+								root.AssemblyLinearVelocity = Vector3.zero
+							end)
+						end
+
+						local function toTarget(cframe)
+							startStepper()
+							goal = cframe.Position
+						end
+
+						local function NameWeapon(kind)
+							local char = tbl2.localPlayer.Character
+							for _, parent in { char, tbl2.localPlayer:FindFirstChild("Backpack") } do
+								if parent then
+									for _, tool in parent:GetChildren() do
+										if tool:IsA("Tool") and tool.ToolTip == kind then
+											return tool.Name
+										end
+									end
+								end
+							end
+						end
+
+						local function equiptool(name)
+							local char, hum = fn6()
+							local tool = tbl2.localPlayer.Backpack:FindFirstChild(name)
+							if char and hum and tool then
+								hum:EquipTool(tool)
+							end
+						end
+
+						local combo = 0
+						local function ClickM1(mob)
+							local root = mob and mob:FindFirstChild("HumanoidRootPart")
+							if not root then return end
+							combo = combo + 1
+							local attack = tbl.Remote("RegisterAttack")
+							if attack then
+								pcall(attack.FireServer, attack, 0.4, combo % 3 + 1)
+							end
+							local hits = { { mob, root } }
+							if not pcall(tbl.SendHits, nightZHub.GetCombat(), root, hits) then
+								local hit = tbl.Remote("RegisterHit")
+								if hit then
+									pcall(hit.FireServer, hit, root, hits)
+								end
+							end
+						end
+
+							local str3 = "Auto Break Gifts & Kill Christmas Mobs"
+							local str4 = "Auto Deliver Gifts via Chimney"
+							local str5 = "Auto Summon & Kill Krampus"
+							local localPlayer = game:GetService("Players").LocalPlayer
+							local CollectionService = game:GetService("CollectionService")
+							local VirtualInputManager = game:GetService("VirtualInputManager")
+							local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+							local ok, result = pcall(require, game:GetService("ReplicatedStorage").Modules.Net)
+							local v17
+							local v18
+
+							if ok then
+								v17 = nil
+								v18 = nil
+
+								if result then
+									v17 = nil
+									v18 = nil
+
+									if type(result.RemoteEvent) == "function" then
+										local v19
+										v19, v17 = tbl2.callGameModule(result.RemoteEvent, result, "RegisterAttack", true)
+										local v20
+										v20, v18 = tbl2.callGameModule(result.RemoteEvent, result, "RegisterHit", true)
+
+										if not (v19 and v17) then
+											v17 = nil
+										end
+
+										if v20 then
+											v18 = v18 or nil
+										else
+											v18 = nil
+										end
+									end
+								end
+							end
+
+							local v19 = v18
+							local str6 = ""
+							local str7 = ""
+							local n3 = 0
+							local v20
+							local v21
+							local v22
+							local v23
+							local obj2 = setmetatable({}, { __mode = "k" })
+							local obj3 = setmetatable({}, { __mode = "k" })
+							local n4 = 0
+							local tbl7 = {}
+							local tbl8 = {}
+							local n5 = 0
+							local v24
+							local v25
+							local n6 = 0
+							local tbl9 = {}
+							local v26
+							local v27
+							local v28
+							local v29
+							local v30
+							local n7
+							local n8
+							local v31
+							local v32
+							local n9 = 0
+							local flag2
+							local v33
+							local n10
+							local connection2
+							local flag3
+							local v34
+							local tbl10
+							local tbl11
+							local tbl12
+							local obj4 = setmetatable({}, { __mode = "k" })
+
+							local function fn38()
+								local attribute = localPlayer:GetAttribute("ChristmasDeliveriesSpent")
+								local flag4 = type(attribute) == "number"
+								if flag4 then
+									return attribute > workspace:GetServerTimeNow()
+								end
+								return flag4
+							end
+
+							local function fn39()
+								if Settings[str4] then
+									local christmasEvent = remotes and remotes:FindFirstChild("ChristmasEvent")
+									if connection2 or not christmasEvent then
+										return
+									end
+									local onClientEvent = christmasEvent.OnClientEvent
+
+									local function fn40(arg, arg2, arg3, arg4, room, origin, butler, host, arg5)
+										if tbl3.Stopped or not Settings[str4] then
+											if connection2 then
+												connection2:Disconnect()
+												connection2 = nil
+												return
+											end
+
+											return
+										end
+
+										if arg == "RoomScene" then
+											if arg2 ~= "Finish" then
+												if arg2 ~= "Objective" then
+													if arg2 == "End" then
+														flag3 = nil
+														v34 = nil
+														tbl10 = nil
+														tbl11 = nil
+														tbl12 = nil
+														return
+													end
+												else
+													if type(arg3) ~= "string" or not arg3 then
+														arg3 = ""
+													end
+
+													v34 = arg3
+												end
+											else
+												flag3 = true
+
+												if arg2 == "End" then
+													flag3 = nil
+													v34 = nil
+													tbl10 = nil
+													tbl11 = nil
+													tbl12 = nil
+													return
+												end
+											end
+
+											return
+										end
+
+										if arg ~= "ChimneyArrive" or arg2 ~= "Ride" then
+											if arg ~= "RoomHouse" or arg2 ~= "Inspector" then
+												if arg ~= "RoomHouse" or arg2 ~= "SnowGlobe" then
+													if arg == "RoomHouse" and arg2 == "RichMan" then
+														if arg3 == "Open" then
+															if type(arg5) ~= "table" or not arg5 then
+																arg5 = {}
+															end
+
+															local tbl13 = { mode = "Guard" }
+
+															if typeof(room) ~= "Instance" or not room then
+																room = nil
+															end
+
+															tbl13.room = room
+
+															if typeof(origin) ~= "CFrame" or not origin then
+																origin = nil
+															end
+
+															tbl13.origin = origin
+
+															if typeof(butler) ~= "Instance" or not butler then
+																butler = nil
+															end
+
+															tbl13.butler = butler
+
+															if typeof(host) ~= "Instance" or not host then
+																host = nil
+															end
+
+															tbl13.host = host
+															local ming
+
+															if typeof(arg5.Ming) ~= "Instance" then
+																ming = nil
+															else
+																ming = arg5.Ming or nil
+															end
+
+															tbl13.ming = ming
+															local plinth
+
+															if typeof(arg5.Plinth) ~= "Instance" then
+																plinth = nil
+															else
+																plinth = arg5.Plinth
+
+																if not plinth then
+																	plinth = nil
+																	tbl13.plinth = plinth
+																	tbl13.hits = 0
+																	tbl13.hitAttempts = 0
+																	tbl13.nextHitAt = 0
+																	tbl13.errandAt = 0
+																	tbl10 = tbl13
+																	return
+																end
+															end
+
+															tbl13.plinth = plinth
+															tbl13.hits = 0
+															tbl13.hitAttempts = 0
+															tbl13.nextHitAt = 0
+															tbl13.errandAt = 0
+															tbl10 = tbl13
+															return
+														end
+
+														if tbl10 then
+															if arg3 ~= "Hit" then
+																if arg3 ~= "Errand" then
+																	if arg3 ~= "Late" then
+																		if arg3 ~= "Bored" then
+																			if arg3 == "Release" then
+																				tbl10.mode = "Scene"
+																			end
+																		else
+																			tbl10.mode = "Scene"
+																		end
+
+																		return
+																	end
+
+																	tbl10.mode = "Scene"
+																	return
+																end
+
+																tbl10.mode = "Errand"
+																tbl10.errandAt = os.clock()
+																tbl10.hitAttempts = 0
+																return
+															end
+
+															tbl10.hits = (tbl10.hits or 0) + 1
+															tbl10.lastHitAt = os.clock()
+															return
+														end
+													end
+
+													return
+												end
+
+												if arg3 ~= "Open" then
+													if arg3 ~= "Guide" then
+														if arg3 ~= "Cannon" then
+															if arg3 == "Escape" then
+																if tbl11 then
+																	tbl11.mode = "Done"
+																	return
+																end
+															elseif arg3 ~= "Fell" then
+																if arg3 == "Rest" and tbl11 then
+																	tbl11.mode = "Done"
+																	return
+																end
+															elseif tbl11 then
+																tbl11.mode = "Done"
+																return
+															end
+
+															return
+														end
+
+														tbl11 = tbl11 or { room = nil, cannonAt = 0 }
+														tbl11.mode = "Cannon"
+														tbl11.cannonAt = os.clock()
+														return
+													end
+
+													tbl11 = tbl11 or { room = nil, cannonAt = 0 }
+													tbl11.mode = "Guide"
+													return
+												end
+
+												local tbl13 = { mode = "Open" }
+
+												if typeof(room) ~= "Instance" or not room then
+													room = nil
+												end
+
+												tbl13.room = room
+												tbl13.cannonAt = 0
+												tbl11 = tbl13
+												return
+											end
+
+											if arg3 ~= "Open" then
+												if arg3 ~= "Swing" then
+													if arg3 ~= "Course" then
+														if arg3 ~= "Press" then
+															if arg3 ~= "Calm" then
+																if arg3 == "Topple" and tbl12 then
+																	tbl12.mode = "Done"
+																end
+															elseif tbl12 then
+																tbl12.mode = "Done"
+															end
+
+															return
+														end
+
+														if tbl12 then
+															tbl12.mode = "Done"
+															return
+														end
+														return
+													end
+
+													tbl12 = tbl12 or { button = nil, nextTapAt = 0 }
+													tbl12.mode = "Course"
+													local v35 = tbl12
+
+													if type(room) ~= "number" or not room then
+														room = 5
+													end
+
+													v35.tap = room
+													tbl12.nextTapAt = 0
+													return
+												end
+
+												tbl12 = tbl12 or { button = nil, tap = 5, nextTapAt = 0 }
+												if tbl12.mode ~= "Course" then
+													tbl12.mode = "Swing"
+													return
+												end
+												return
+											end
+
+											if type(room) ~= "table" or not room then
+												room = {}
+											end
+
+											local tbl13 = { mode = "Open" }
+											local button
+
+											if typeof(room.Button) ~= "Instance" then
+												button = nil
+											else
+												button = room.Button
+
+												if not button then
+													button = nil
+													tbl13.button = button
+													tbl13.tap = 5
+													tbl13.nextTapAt = 0
+													tbl12 = tbl13
+													return
+												end
+											end
+
+											tbl13.button = button
+											tbl13.tap = 5
+											tbl13.nextTapAt = 0
+											tbl12 = tbl13
+											return
+										end
+
+										flag3 = nil
+										v34 = nil
+										tbl10 = nil
+										tbl11 = nil
+										tbl12 = nil
+									end
+
+									connection2 = onClientEvent:Connect(fn40)
+									return
+								end
+
+								if connection2 then
+									connection2:Disconnect()
+									connection2 = nil
+								end
+
+								flag3 = nil
+								v34 = nil
+								tbl10 = nil
+								tbl11 = nil
+								tbl12 = nil
+							end
+
+							local function fn40(arg)
+								local map = workspace:FindFirstChild("Map")
+
+								if map then
+									map = map:FindFirstChild("KrampusArena")
+
+									if map then
+										map = map:GetAttribute("KrampusArenaCenter")
+
+										if map then
+											map = arg - map
+
+											if map then
+												local flag4 = map.Y > -150
+
+												if flag4 then
+													flag4 = map.Y < 450
+													if flag4 then
+														return Vector2.new(map.X, map.Z).Magnitude <= 420
+													end
+												end
+
+												return flag4
+											end
+										end
+									end
+								end
+
+								return map
+							end
+
+							local function fn41(arg)
+								if arg ~= str6 then
+									str6 = arg
+									v15.SetText("Christmas | " .. arg)
+									return
+								end
+							end
+
+							local function fn42(arg)
+								if arg and arg.Items then
+									local tbl13 = {}
+									local v35, v36, v37 = ipairs(arg.Items)
+
+									for _, v38 in v35, v36, v37 do
+										table.insert(tbl13, tostring(v38.Item):gsub("^Christmas ", "") .. " " .. tostring(v38.Have) .. "/" .. tostring(v38.Need))
+									end
+
+									local str8 = table.concat(tbl13, " | ")
+
+									if str8 ~= "" and str8 ~= str7 then
+										str7 = str8
+										v16.SetText("Tree Elf | " .. str8)
+									end
+								end
+							end
+
+							local function fn43(arg, arg2, arg3)
+								if (arg.next or 0) <= arg3 and not arg.busy then
+									local v35 = remotes and remotes:FindFirstChild(arg2)
+									arg.next = arg3 + 5
+
+									if v35 then
+										arg.busy = true
+										local ok2, data = pcall(v35.InvokeServer, v35, "Status")
+										arg.busy = false
+
+										if not (ok2 and type(data) == "table" and data) then
+											data = nil
+										end
+
+										arg.data = data
+										arg.next = os.clock() + 6
+
+										if arg == tbl7 then
+											if Settings[str5] then
+												fn42(arg.data)
+											elseif Settings[str3] then
+												fn42(arg.data)
+											end
+										end
+									end
+								end
+
+								return arg.data
+							end
+
+							local function fn44(arg)
+								if arg then
+									if arg.Open then
+										if arg.Fight then
+											return false
+										end
+
+										if arg.Items then
+											if #arg.Items ~= 0 then
+												for _, item in ipairs(arg.Items) do
+													local n11 = tonumber(item.Have) or 0
+													local num = tonumber(item.Need)
+
+													if num then
+														if not (n11 < num) then
+															continue
+														end
+														return false
+													end
+
+													if not (n11 < math.huge) then
+														continue
+													end
+													return false
+												end
+
+												return true
+											end
+
+											return false
+										end
+
+										return false
+									end
+
+									return false
+								end
+
+								return false
+							end
+
+							local function fn45(arg)
+								local attribute = workspace:GetAttribute("ChristmasKrampusFight")
+
+								if localPlayer:HasTag("ChristmasIndoors") then
+									if Settings[str4] then
+										local str8 = "Auto Deliver Gifts via Chimney"
+										if str4 then
+											return str8
+										end
+										return nil
+									end
+
+									return nil
+								end
+
+								if Settings[str5] then
+									if flag2 then
+										return "Auto Summon & Kill Krampus"
+									end
+									local now = os.clock()
+									local v35 = n10
+
+									if n10 then
+										if now < v35 then
+											return "Auto Summon & Kill Krampus"
+										end
+									elseif now < 0 then
+										return "Auto Summon & Kill Krampus"
+									end
+
+									if attribute == "Open" then
+										return "Auto Summon & Kill Krampus"
+									end
+
+									if attribute == "Summoning" then
+										return "Auto Summon & Kill Krampus"
+									end
+
+									if attribute == "Fighting" then
+										return "Auto Summon & Kill Krampus"
+									end
+
+									if fn40(arg.Position) then
+										return "Auto Summon & Kill Krampus"
+									end
+
+									if fn44(tbl7.data) then
+										return "Auto Summon & Kill Krampus"
+									end
+								end
+
+								if Settings[str3] and v20 and fn8(v20) then
+									return "Auto Break Gifts & Kill Christmas Mobs"
+								end
+
+								if Settings[str4] and not fn38() then
+									local now, retry
+
+									if tbl8.data then
+										if (tbl8.data.Left or 0) > 0 then
+											now = os.clock()
+											retry = tbl8.retry
+
+											if retry then
+												if retry <= now then
+													return "Auto Deliver Gifts via Chimney"
+												end
+											elseif now >= 0 then
+												return "Auto Deliver Gifts via Chimney"
+											end
+										end
+									else
+										now = os.clock()
+										retry = tbl8.retry
+
+										if retry then
+											if retry <= now then
+												return "Auto Deliver Gifts via Chimney"
+											end
+										elseif now >= 0 then
+											return "Auto Deliver Gifts via Chimney"
+										end
+									end
+								end
+
+								if Settings[str3] then
+									return "Auto Break Gifts & Kill Christmas Mobs"
+								end
+
+								if Settings[str5] then
+									return "Auto Summon & Kill Krampus"
+								end
+
+								if Settings[str4] then
+									return "Auto Deliver Gifts via Chimney"
+								end
+							end
+
+							local flag4 = false
+
+							local function fn46()
+								if flag4 then
+									flag4 = false
+
+									if TweenManager and type(TweenManager.CancelCurrent) == "function" then
+										pcall(TweenManager.CancelCurrent)
+									end
+								end
+							end
+
+							local function fn47(arg, arg2)
+								flag4 = false
+
+								fn17(arg, function()
+									toTarget(CFrame.new(arg2), true, true)
+								end, false)
+							end
+
+							local function fn48(arg, arg2)
+								flag4 = true
+
+								fn17(arg, function()
+									toTarget(CFrame.new(arg2), true, false)
+								end, false)
+							end
+
+							local function fn49(arg)
+								local selectWeapon = Settings["Select Weapon"] or "Melee"
+
+								if arg then
+									local tool = arg:FindFirstChildOfClass("Tool")
+									if tool and tool.ToolTip == selectWeapon then
+										return true
+									end
+								end
+
+								if type(UsedualFlock) == "function" then
+									pcall(UsedualFlock)
+								end
+
+								if arg then
+									local tool = arg:FindFirstChildOfClass("Tool")
+
+									if tool then
+										if tool.ToolTip == selectWeapon then
+											return true
+										end
+
+										if selectWeapon == nil then
+											return true
+										end
+									end
+								end
+
+								if type(NameWeapon) == "function" and type(equiptool) == "function" then
+									local Melee = NameWeapon(selectWeapon)
+
+									if Melee then
+										pcall(equiptool, Melee)
+									else
+										Melee = NameWeapon("Melee")
+
+										if Melee then
+											pcall(equiptool, Melee)
+										end
+									end
+								end
+
+								if arg then
+									return arg:FindFirstChildOfClass("Tool") ~= nil
+								end
+								return arg
+							end
+
+							local function fn50(arg, arg2)
+								n3 = os.clock() + 0.48
+
+								local function fn51()
+									VirtualInputManager:SendMouseButtonEvent(arg, arg2, 0, true, game, 0)
+									task.wait(0.09)
+									VirtualInputManager:SendMouseButtonEvent(arg, arg2, 0, false, game, 0)
+								end
+
+								if pcall(fn51) then
+									return
+								end
+								tbl2.restoreThreadCapabilities()
+								pcall(fn51)
+							end
+
+							local function fn51(arg, arg2)
+								local function fn52()
+									VirtualInputManager:SendTouchEvent(1, 0, arg, arg2)
+									task.wait(0.09)
+									VirtualInputManager:SendTouchEvent(1, 2, arg, arg2)
+								end
+
+								if pcall(fn52) then
+									return
+								end
+								tbl2.restoreThreadCapabilities()
+								pcall(fn52)
+							end
+
+							local function fn52(arg, arg2)
+								local function fn53()
+									VirtualInputManager:SendMouseMoveEvent(arg, arg2, game)
+									task.wait(0.08)
+									VirtualInputManager:SendMouseButtonEvent(arg, arg2, 0, true, game, 0)
+									task.wait(0.06)
+									VirtualInputManager:SendMouseButtonEvent(arg, arg2, 0, false, game, 0)
+								end
+
+								if not pcall(fn53) then
+									tbl2.restoreThreadCapabilities()
+
+									if not pcall(fn53) then
+										fn51(arg, arg2)
+									end
+								end
+							end
+
+							local function fn53()
+								n3 = os.clock() + 0.9
+
+								local function fn54()
+									VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.ButtonX, false, game)
+									task.wait(0.06)
+									VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.ButtonX, false, game)
+								end
+
+								if not pcall(fn54) then
+									tbl2.restoreThreadCapabilities()
+
+									if not pcall(fn54) then
+										local currentCamera = workspace.CurrentCamera
+
+										if currentCamera then
+											local viewportSize = currentCamera.ViewportSize
+											fn50(viewportSize.X * 0.73, viewportSize.Y * 0.42)
+										end
+									end
+								end
+							end
+
+							local function fn54(arg, arg2, arg3)
+								if arg3 then
+									if not (arg.MaxActivationDistance * 0.8 < (arg2.Position - arg3.Position).Magnitude) then
+										n3 = os.clock() + 1.5
+
+										pcall(function()
+											arg:InputHoldBegin()
+											task.wait(math.max(0.1, arg.HoldDuration) + 0.1)
+
+											if arg.Parent then
+												arg:InputHoldEnd()
+											end
+										end)
+
+										return true
+									end
+
+									return false
+								end
+
+								return false
+							end
+
+							local function fn55(arg)
+								if arg and obj3[arg] then
+									obj3[arg] = nil
+
+									if FarmRuntime and type(FarmRuntime.ReleaseFrozenMob) == "function" then
+										pcall(FarmRuntime.ReleaseFrozenMob, arg)
+									end
+								end
+							end
+
+							local function fn56(arg)
+								if arg and arg.Name ~= "Krampus" then
+									if type(sizepart) == "function" then
+										pcall(sizepart, arg, true)
+									end
+
+									if Settings["Bring Mob"] == true and type(BringMob) == "function" then
+										pcall(BringMob, arg)
+									end
+
+									local humanoidRootPart = arg:FindFirstChild("HumanoidRootPart")
+
+									if humanoidRootPart and humanoidRootPart.Anchored then
+										obj3[arg] = true
+									end
+								end
+							end
+
+							local n11 = 0
+
+							local function fn57(arg, arg2, arg3, arg4, arg5, arg6)
+								local v35, v36 = fn8(arg4)
+
+								if not v35 then
+									fn55(arg4)
+									if v21 ~= arg4 then
+										return
+									end
+									v21 = nil
+									fn46()
+									return
+								end
+
+								local function fn58()
+									return arg5() and localPlayer.Character == arg2 and fn6() == arg2 and arg4.Parent == workspace:FindFirstChild("Enemies") and fn8(arg4) == v35 and localPlayer:HasTag("ChristmasIndoors") == arg6, 92593801
+								end
+
+								if fn58() then
+									local now = os.clock()
+									local magnitude = (arg3.Position - v35.Position).Magnitude
+
+									if v21 ~= arg4 then
+										local health = v36.Health
+										v21 = arg4
+										v22 = health
+										v23 = now
+									else
+										local health = v36.Health
+										local v37 = v22
+										local health2, health3
+
+										if v22 then
+											if not (health < v37) then
+												if magnitude > 48 then
+													health2 = v36.Health
+													v21 = arg4
+													v22 = health2
+													v23 = now
+												end
+											else
+												health3 = v36.Health
+												v21 = arg4
+												v22 = health3
+												v23 = now
+											end
+										elseif not (health < math.huge) then
+											if magnitude > 48 then
+												health2 = v36.Health
+												v21 = arg4
+												v22 = health2
+												v23 = now
+											end
+										else
+											health3 = v36.Health
+											v21 = arg4
+											v22 = health3
+											v23 = now
+										end
+									end
+
+									local n12 = now - v23
+
+									if not (n12 > 10) or arg4.Name == "Krampus" then
+										fn56(arg4)
+										fn49(arg2)
+
+										if fn58() then
+											local n13
+
+											if arg6 then
+												n13 = 6
+											else
+												n13 = 14
+											end
+
+											local n14
+
+											if Settings["Select Weapon"] == "Blox Fruit" then
+												n14 = math.min(n13, getgenv().YPosFruit or n13)
+											else
+												n14 = n13
+											end
+
+											local vector
+
+											if n12 > 3 then
+												vector = Vector3.new(0, 3, 4)
+											else
+												vector = Vector3.new(4, n14, 0)
+											end
+
+											fn48(arg, v35.Position + vector)
+
+											if fn58() then
+												if (arg3.Position - v35.Position).Magnitude <= 65 then
+													local clickM1
+
+													if type(ClickM1) ~= "function" then
+														clickM1 = getgenv().ClickM1
+													else
+														clickM1 = ClickM1 or getgenv().ClickM1
+													end
+
+													if type(clickM1) == "function" then
+														local ok2, result2 = pcall(clickM1, arg4)
+
+														if not ok2 and n11 <= os.clock() then
+															n11 = os.clock() + 5
+															warn("[Christmas][Combat] ClickM1 failed:", result2)
+															return
+														end
+													end
+												end
+
+												return
+											end
+
+											return
+										end
+
+										return
+									end
+
+									obj2[arg4] = now + 4
+									fn55(arg4)
+									v21 = nil
+									v20 = nil
+									v30 = nil
+									fn46()
+									return
+								end
+
+								fn46()
+							end
+
+							local function fn58(arg, arg2, arg3, arg4, arg5)
+								fn46()
+								local parent = arg5 and arg5.Parent
+								if not parent then
+									return
+								end
+
+								if parent:GetAttribute("GiftBoxState") ~= "Broken" then
+									local tool = arg2:FindFirstChildOfClass("Tool")
+
+									if tool and tool.ToolTip == "Melee" then
+										local n12 = arg5.Position - arg4.Position
+
+										if not (n12.Magnitude > 7) then
+											if fn7() then
+												if game:GetService("UserInputService"):GetFocusedTextBox() then
+													return
+												end
+												local vector = Vector3.new(n12.X, 0, n12.Z)
+
+												if vector.Magnitude > 0.1 then
+													arg4.CFrame = CFrame.lookAlong(arg4.Position, vector)
+												end
+
+												local now = os.clock()
+
+												if not (now < n4) then
+													if v17 then
+														if v19 then
+															if tbl2.callGameModule(function()
+																v17:FireServer(0.4, 1)
+																local v35, v36, v37 = ipairs({ "BoxLid", "RibbonLid", "RibbonBow", "RibbonBody", "BoxBody" })
+
+																for _, v38 in v35, v36, v37 do
+																	local v39 = parent:FindFirstChild(v38, true)
+
+																	if v39 and v39:IsA("BasePart") then
+																		v19:FireServer(v39)
+																	end
+																end
+															end) then
+																n4 = now + 0.55
+															else
+																fn41("Gift box remote failed")
+															end
+
+															return
+														end
+
+														fn41("Gift box remote unavailable")
+														return
+													end
+
+													fn41("Gift box remote unavailable")
+													return
+												end
+
+												return
+											end
+
+											return
+										end
+
+										fn47(arg, arg5.Position + Vector3.new(0, 2, 5))
+										return
+									end
+
+									local Melee = NameWeapon("Melee", true)
+
+									if Melee then
+										arg3:EquipTool(Melee)
+										n3 = os.clock() + 0.45
+										return
+									end
+
+									fn41("Equip a melee style")
+								end
+							end
+
+							local function fn59(arg, arg2, arg3, arg4, arg5, arg6)
+								local enemies = workspace:FindFirstChild("Enemies")
+								local huge, exitTo
+
+								if v20 and v20.Parent == enemies and fn8(v20) then
+									huge = math.huge
+
+									if CollectionService:HasTag(v20, "ChristmasGiftMob") then
+										exitTo = 1
+									else
+										exitTo = 2
+									end
+								else
+									exitTo = 2
+								end
+
+								if exitTo == 2 then
+									fn55(v20)
+									v20 = nil
+									local v35, v36, v37 = ipairs(CollectionService:GetTagged("ChristmasGiftMob"))
+									huge = math.huge
+
+									for _, v38 in v35, v36, v37 do
+										if v38.Parent == enemies then
+											local v39 = fn8(v38)
+
+											if v39 then
+												local v40 = obj2[v38]
+
+												if v40 then
+													if not (v40 <= arg5) then
+														continue
+													end
+												elseif not (arg5 >= 0) then
+													continue
+												end
+
+												local magnitude = (v39.Position - arg4.Position).Magnitude
+												if not (magnitude < huge) then
+													continue
+												end
+												v20 = v38
+												huge = magnitude
+											end
+										end
+									end
+								end
+
+								if v20 then
+									v24 = nil
+									fn41("Fight " .. v20.Name)
+									fn57(arg, arg2, arg4, v20, arg6, false)
+									return
+								end
+
+								local exitTo2
+
+								if v24 then
+									if not v24.Parent then
+										v24 = nil
+										n3 = arg5 + 1.25
+										return
+									end
+
+									if v24:GetAttribute("GiftBoxState") == "Broken" then
+										v24 = nil
+										n3 = arg5 + 1.25
+										return
+									end
+
+									if v24:FindFirstChild("Core") then
+										exitTo2 = 1
+
+										if v24 then
+											exitTo2 = 3
+										else
+											exitTo2 = 2
+										end
+									else
+										v24 = nil
+										if huge == huge then
+											n3 = arg5 + 1.25
+											return
+										end
+										exitTo2 = 2
+									end
+								else
+									exitTo2 = 1
+
+									if v24 then
+										exitTo2 = 3
+									else
+										exitTo2 = 2
+									end
+								end
+
+								if exitTo2 == 2 then
+									local christmasGiftBoxes = workspace:FindFirstChild("ChristmasGiftBoxes")
+									if not christmasGiftBoxes then
+										fn41("Waiting for gift boxes")
+										return
+									end
+									local v35, v36, v37 = pairs(tbl9)
+
+									for k, v38 in v35, v36, v37 do
+										if not (v38 <= arg5) then
+											if k.Parent then
+												continue
+											end
+											tbl9[k] = nil
+											continue
+										end
+
+										tbl9[k] = nil
+									end
+
+									local v38, v39, v40 = ipairs(christmasGiftBoxes:GetChildren())
+
+									for _, v41 in v38, v39, v40 do
+										local core = v41:FindFirstChild("Core")
+
+										if core and not tbl9[v41] and v41:GetAttribute("GiftBoxState") ~= "Broken" then
+											local magnitude = (core.Position - arg4.Position).Magnitude
+											if not (magnitude < huge) then
+												continue
+											end
+											v24 = v41
+											huge = magnitude
+										end
+									end
+
+									if not v24 then
+										fn41("Waiting for next gift")
+										return
+									end
+									v25 = nil
+									n6 = arg5
+								end
+
+								local attribute = v24:GetAttribute("GiftBoxHits") or 0
+
+								if v25 ~= attribute then
+									v25 = attribute
+									n6 = arg5
+									fn41("Break gift | Hits " .. attribute)
+									fn58(arg, arg2, arg3, arg4, v24.Core)
+									return
+								end
+
+								if not ((v24.Core.Position - arg4.Position).Magnitude > 9) then
+									if not (arg5 - n6 > 7) then
+										fn41("Break gift | Hits " .. attribute)
+										fn58(arg, arg2, arg3, arg4, v24.Core)
+										return
+									end
+
+									tbl9[v24] = arg5 + 20
+									v24 = nil
+									return
+								end
+
+								v25 = attribute
+								n6 = arg5
+								fn41("Break gift | Hits " .. attribute)
+								fn58(arg, arg2, arg3, arg4, v24.Core)
+							end
+
+							local function fn60()
+								local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+
+								if playerGui then
+									local dialogueGui = playerGui:FindFirstChild("DialogueGui")
+
+									if dialogueGui then
+										local dialogueWindow = dialogueGui:FindFirstChild("DialogueWindow")
+
+										if dialogueWindow then
+											if dialogueGui.Enabled then
+												if dialogueWindow.Visible then
+													local v35, v36, v37 = ipairs(dialogueWindow:GetDescendants())
+													local v38
+													local v39
+													local flag5 = false
+
+													for _, v40 in v35, v36, v37 do
+														if v40:IsA("GuiButton") and v40.Visible and v40.AbsoluteSize.X > 0 and v40.AbsoluteSize.Y > 0 then
+															if v40.Name ~= "PageButton" then
+																if v40.Name ~= "ArrowTapButton" then
+																	v39 = v39 or v40
+																else
+																	v38 = v38 or v40
+																end
+															else
+																v38 = v38 or v40
+															end
+														elseif v40:IsA("TextLabel") and v40.Visible and v40.Text ~= "" and v40.TextTransparency < 1 then
+															flag5 = true
+														end
+													end
+
+													if not v39 then
+														v39 = v38
+
+														if not v39 then
+															if not flag5 then
+																return false
+															end
+															v39 = dialogueWindow
+														end
+													end
+
+													if v39.AbsoluteSize.X > 0 and v39.AbsoluteSize.Y > 0 then
+														local n12 = v39.AbsolutePosition + v39.AbsoluteSize / 2
+
+														if not dialogueGui.IgnoreGuiInset then
+															n12 += game:GetService("GuiService"):GetGuiInset()
+														end
+
+														fn50(n12.X, n12.Y)
+													end
+
+													return true
+												end
+
+												return false
+											end
+
+											return false
+										end
+									end
+								end
+
+								return false
+							end
+
+							local function fn61(arg, arg2)
+								if arg then
+									if arg.origin then
+										local v35 = arg.origin:PointToObjectSpace(arg2)
+
+										if not (math.abs(v35.X) > 21.8) then
+											if not (v35.Z < 24.6) then
+												if not (v35.Z > 43.6) then
+													local x = v35.X
+													local n12 = v35.Z - 34.95
+													return x * x + n12 * n12 <= 144
+												end
+
+												return false
+											end
+
+											return false
+										end
+
+										return false
+									end
+
+									return false
+								end
+
+								return false
+							end
+
+							local function fn62(arg)
+								if arg then
+									if arg.origin then
+										if arg.butler then
+											if arg.butler.Parent then
+												local humanoidRootPart = arg.butler:FindFirstChild("HumanoidRootPart")
+
+												if humanoidRootPart then
+													if humanoidRootPart:IsA("BasePart") then
+														local v35 = arg.origin:PointToObjectSpace(humanoidRootPart.Position)
+														local flag5 = v35.Z >= 20.5
+														if flag5 then
+															return math.abs(v35.X) <= 8.5
+														end
+														return flag5
+													end
+
+													return nil
+												end
+
+												return nil
+											end
+
+											return nil
+										end
+
+										return nil
+									end
+
+									return nil
+								end
+
+								return nil
+							end
+
+							local function fn63(arg)
+								if arg then
+									if arg.Parent then
+										local core = arg:FindFirstChild("Core")
+										if core and core:IsA("BasePart") then
+											return core
+										end
+
+										if arg:IsA("BasePart") then
+											return arg
+										end
+
+										if arg:IsA("Model") then
+											local primaryPart = arg.PrimaryPart
+											if primaryPart then
+												return primaryPart
+											end
+											return (arg:FindFirstChildWhichIsA("BasePart", true))
+										end
+
+										return nil
+									end
+
+									return nil
+								end
+
+								return nil
+							end
+
+							local function fn64(arg, arg2, arg3, arg4, arg5)
+								if not tbl10 then
+									local ming = v26 and v26:FindFirstChild("Ming", true)
+									local plinth = v26 and v26:FindFirstChild("Plinth", true)
+									if not ming then
+										return false
+									end
+
+									if not plinth then
+										return false
+									end
+
+									tbl10 = {
+										mode = "Guard",
+										room = v26,
+										origin = nil,
+										butler = v26:FindFirstChild("Butler", true),
+										host = nil,
+										ming = ming,
+										plinth = plinth,
+										hits = 0,
+										hitAttempts = 0,
+										nextHitAt = 0,
+										errandAt = 0,
+									}
+								end
+
+								if tbl10.mode == "Scene" then
+									return false
+								end
+
+								if tbl10.mode == "Errand" then
+									local v35 = fn62(tbl10)
+									local v36 = fn61(tbl10, arg4.Position)
+									local n12 = arg5 - (tbl10.errandAt or 0)
+
+									if v36 or (not (n12 > 2.5) or v35 ~= true) and not (n12 > 14) then
+										local christmasTalkRings = workspace:FindFirstChild("ChristmasTalkRings")
+										local position
+
+										if christmasTalkRings then
+											christmasTalkRings = christmasTalkRings:FindFirstChild("TalkHint")
+
+											if christmasTalkRings and christmasTalkRings:IsA("BasePart") and (christmasTalkRings.Position - arg4.Position).Magnitude < 200 then
+												position = christmasTalkRings.Position or tbl10.origin and tbl10.origin:PointToWorldSpace(Vector3.new(0, 1, 35))
+											else
+												position = tbl10.origin and tbl10.origin:PointToWorldSpace(Vector3.new(0, 1, 35))
+											end
+										else
+											position = tbl10.origin and tbl10.origin:PointToWorldSpace(Vector3.new(0, 1, 35))
+										end
+
+										if position then
+											fn41("Sneaking past Butler")
+
+											if arg2:FindFirstChildOfClass("Tool") then
+												arg3:UnequipTools()
+											end
+
+											local magnitude = (position - arg4.Position).Magnitude
+
+											if not (magnitude > 8) then
+												if not (magnitude > 4.5) then
+													if christmasTalkRings then
+														fn53()
+														return true
+													end
+													return true
+												end
+
+												arg4.CFrame = CFrame.new(position + Vector3.new(0, 1, 0) * 2)
+												arg4.AssemblyLinearVelocity = Vector3.zero
+												return true
+											end
+
+											fn47(arg, position)
+											return true
+										end
+									else
+										tbl10.mode = "Guard"
+									end
+								end
+
+								local ming, v35
+
+								if tbl10.ming and tbl10.ming.Parent then
+									local ming2 = tbl10.ming
+
+									if ming2 then
+										ming = ming2
+									else
+										v35 = v26
+
+										if v26 then
+											ming = v26:FindFirstChild("Ming", true)
+										else
+											ming = v35
+										end
+									end
+								else
+									v35 = v26
+
+									if v26 then
+										ming = v26:FindFirstChild("Ming", true)
+									else
+										ming = v35
+									end
+								end
+
+								local v36 = fn63(ming)
+								if not v36 then
+									return false
+								end
+								tbl10.ming = ming
+								local proximityPrompt = ming:FindFirstChildWhichIsA("ProximityPrompt", true)
+
+								if proximityPrompt and proximityPrompt.Enabled and proximityPrompt.Parent and proximityPrompt.Parent:IsA("BasePart") then
+									fn41("Distracting Butler (Vase)")
+									if fn54(proximityPrompt, proximityPrompt.Parent, arg4) then
+										return true
+									end
+									fn47(arg, proximityPrompt.Parent.Position + Vector3.new(0, 1, 0) * 2)
+									return true
+								end
+
+								local vector
+
+								if tbl10.origin then
+									vector = tbl10.origin:VectorToWorldSpace(Vector3.new(0, 0, 4.5))
+								else
+									vector = nil
+
+									if tbl10.butler then
+										vector = nil
+
+										if tbl10.butler.Parent then
+											local humanoidRootPart = tbl10.butler:FindFirstChild("HumanoidRootPart")
+											vector = nil
+
+											if humanoidRootPart then
+												vector = nil
+
+												if humanoidRootPart:IsA("BasePart") then
+													local vector2 = Vector3.new(humanoidRootPart.Position.X - v36.Position.X, 0, humanoidRootPart.Position.Z - v36.Position.Z)
+
+													if not (vector2.Magnitude > 0.1) then
+														vector = Vector3.new(0, 0, 4.5)
+													else
+														vector = vector2.Unit * 4.5 or Vector3.new(0, 0, 4.5)
+													end
+												end
+											end
+										end
+									end
+								end
+
+								local n12 = v36.Position + (vector or Vector3.new(0, 0, 4.5)) + Vector3.new(0, 1, 0) * 1.2
+								fn41("Distracting Butler (Vase)")
+
+								if not ((arg4.Position - n12).Magnitude > 6) then
+									local clickDetector = ming:FindFirstChildWhichIsA("ClickDetector", true)
+
+									if clickDetector and type(fireclickdetector) == "function" then
+										local nextHitAt = tbl10.nextHitAt
+
+										if nextHitAt then
+											if not (nextHitAt <= arg5) then
+												return true
+											end
+											tbl10.nextHitAt = arg5 + 0.7
+											pcall(fireclickdetector, clickDetector)
+											return true
+										end
+
+										if not (arg5 >= 0) then
+											return true
+										end
+										tbl10.nextHitAt = arg5 + 0.7
+										pcall(fireclickdetector, clickDetector)
+										return true
+									end
+
+									local tool = arg2:FindFirstChildOfClass("Tool")
+									local flag5 = not tool
+									local Melee
+
+									if tool then
+										if tool.ToolTip ~= "Melee" and type(NameWeapon) == "function" then
+											Melee = NameWeapon("Melee", true)
+
+											if Melee then
+												arg3:EquipTool(Melee)
+												n3 = arg5 + 0.45
+												return true
+											end
+										end
+									elseif flag5 and type(NameWeapon) == "function" then
+										Melee = NameWeapon("Melee", true)
+
+										if Melee then
+											arg3:EquipTool(Melee)
+											n3 = arg5 + 0.45
+											return true
+										end
+									end
+
+									if fn7() then
+										if game:GetService("UserInputService"):GetFocusedTextBox() then
+											return true
+										end
+										local vector2 = Vector3.new(v36.Position.X - arg4.Position.X, 0, v36.Position.Z - arg4.Position.Z)
+
+										if vector2.Magnitude > 0.1 then
+											arg4.CFrame = CFrame.lookAlong(arg4.Position, vector2)
+										end
+
+										local nextHitAt = tbl10.nextHitAt
+
+										if nextHitAt then
+											if not (nextHitAt <= arg5) then
+												return true
+											end
+										elseif not (arg5 >= 0) then
+											return true
+										end
+
+										tbl10.nextHitAt = arg5 + 0.65
+										tbl10.hitAttempts = (tbl10.hitAttempts or 0) + 1
+
+										if v17 and v19 then
+											tbl2.callGameModule(function()
+												v17:FireServer(0.4, 1)
+												v19:FireServer(v36)
+												local v37, v38, v39 = ipairs(ming:GetDescendants())
+												local n13 = 1
+
+												for _, v40 in v37, v38, v39 do
+													if v40:IsA("BasePart") and v40 ~= v36 and n13 < 5 then
+														v19:FireServer(v40)
+														n13 += 1
+													end
+												end
+											end)
+										end
+
+										if not (tbl10.hitAttempts >= 2) and v17 and v19 then
+											return true
+										end
+										local currentCamera = workspace.CurrentCamera
+
+										if currentCamera then
+											local v37, v38 = currentCamera:WorldToViewportPoint(v36.Position)
+											if v38 then
+												fn50(v37.X, v37.Y)
+												return true
+											end
+											return true
+										end
+
+										return true
+									end
+
+									return true
+								end
+
+								fn47(arg, n12)
+								return true
+							end
+
+							local function fn65(arg)
+								if arg then
+									arg = arg:FindFirstChild("SnowGlobe")
+
+									if arg then
+										arg = arg:FindFirstChild("Bubble")
+										arg = arg and arg:FindFirstChild("Dome")
+									end
+								end
+
+								local flag5 = arg ~= nil
+
+								if flag5 then
+									flag5 = arg:IsA("BasePart")
+									if flag5 then
+										return arg.Transparency >= 0.95
+									end
+								end
+
+								return flag5
+							end
+
+							local function fn66(arg, arg2, arg3, arg4, arg5, arg6, arg7, arg8)
+								local cannonSeat
+
+								if v26 then
+									cannonSeat = v26:FindFirstChild("CannonSeat", true)
+
+									if cannonSeat then
+										if not cannonSeat:IsA("BasePart") then
+											cannonSeat = nil
+										end
+									else
+										cannonSeat = nil
+									end
+								else
+									cannonSeat = nil
+								end
+
+								if tbl11 == nil then
+									if cannonSeat == nil then
+										return false
+									end
+
+									if v26:FindFirstChild("SnowGlobeGlass", true) == nil then
+										return false
+									end
+								end
+
+								if v27 then
+									local giveGift = v27:FindFirstChild("GiveGift")
+
+									if giveGift and giveGift.Enabled then
+										if tbl11 then
+											tbl11.mode = "Done"
+											return false
+										end
+										return false
+									end
+								end
+
+								if fn65(v26) then
+									if tbl11 then
+										tbl11.mode = "Done"
+										return false
+									end
+									return false
+								end
+
+								local v35, v36, v37 = ipairs({ "MarkOne", "MarkTwo", "MarkThree" })
+								local v38
+								local exitTo
+
+								for _, v39 in v35, v36, v37 do
+									v38 = v26:FindFirstChild(v39, true)
+
+									if v38 then
+										if v38:IsA("BasePart") then
+											if not (v38.Transparency <= 0.05) then
+												v38 = nil
+											else
+												exitTo = 1
+												break
+											end
+										else
+											v38 = nil
+										end
+									else
+										v38 = nil
+									end
+								end
+
+								local flag5 = arg3.SeatPart ~= nil and cannonSeat ~= nil and (arg3.SeatPart.Position - cannonSeat.Position).Magnitude > 6
+								local sit = arg3.Sit
+
+								if sit then
+									sit = not flag5
+
+									if not flag5 then
+										sit = cannonSeat ~= nil and (arg4.Position - cannonSeat.Position).Magnitude <= 8
+									end
+								end
+
+								local mode
+
+								if tbl11 then
+									mode = tbl11.mode or nil
+								else
+									mode = nil
+								end
+
+								if v38 == nil and arg7:find("cannon", 1, true) == nil and arg7:find("red x", 1, true) == nil and mode ~= "Guide" and mode ~= "Cannon" and not sit then
+									return false
+								end
+								fn46()
+
+								if flag5 then
+									fn41("Leaving ship seat")
+									arg3.Sit = false
+									arg3.Jump = true
+									n3 = arg8 + 0.35
+									return true
+								end
+
+								if v38 then
+									if arg6 == "" or not arg6 then
+										arg6 = "Aim " .. v38.Name
+									end
+
+									fn41(arg6)
+
+									if arg5 then
+										-- the cannon camera overwrites the camera every frame, so hold the aim on the red X while we shoot
+										local targetPos = v38.Position
+										local aimName = "YinXmasAim"
+										local rs = game:GetService("RunService")
+
+										pcall(rs.UnbindFromRenderStep, rs, aimName)
+										pcall(rs.BindToRenderStep, rs, aimName, Enum.RenderPriority.Camera.Value + 1, function()
+											if v38.Parent then
+												arg5.CFrame = CFrame.lookAt(arg5.CFrame.Position, v38.Position)
+											end
+										end)
+
+										n3 = arg8 + 1.6
+										task.wait(0.25)
+
+										local vs = arg5.ViewportSize
+										local v39, v40 = arg5:WorldToViewportPoint(targetPos)
+										local px, py = vs.X / 2, vs.Y / 2
+
+										if v40 and (Vector2.new(v39.X, v39.Y) - Vector2.new(px, py)).Magnitude < 120 then
+											px, py = v39.X, v39.Y
+										end
+
+										fn52(px, py)
+										task.wait(0.15)
+										pcall(rs.UnbindFromRenderStep, rs, aimName)
+										return true
+									end
+
+									return true
+								end
+
+								if arg7:find("red x", 1, true) then
+									fn41(arg6)
+									return true
+								end
+
+								if arg6 == "" or not arg6 then
+									arg6 = "Moving to cannon seat"
+								end
+
+								fn41(arg6)
+								if arg3.Sit then
+									return true
+								end
+
+								if cannonSeat and not arg4.Anchored then
+									local n12 = cannonSeat.Position + Vector3.new(0, 1, 0) * 2.5
+									local magnitude = (n12 - arg4.Position).Magnitude
+
+									if not (Vector2.new(cannonSeat.Position.X - arg4.Position.X, cannonSeat.Position.Z - arg4.Position.Z).Magnitude > 10) and not (magnitude > 14) then
+										if TweenManager and type(TweenManager.CancelCurrent) == "function" then
+											pcall(TweenManager.CancelCurrent)
+										end
+
+										local floatForce = arg4:FindFirstChild("FloatForce")
+
+										if floatForce then
+											floatForce:Destroy()
+										end
+
+										if magnitude > 1.5 then
+											local snowGlobeCannon = v26:FindFirstChild("SnowGlobeCannon")
+											local position
+
+											if snowGlobeCannon then
+												position = snowGlobeCannon:GetPivot().Position or cannonSeat.Position
+											else
+												position = cannonSeat.Position
+											end
+
+											local vector = Vector3.new(position.X - n12.X, 0, position.Z - n12.Z)
+											local cframe
+
+											if vector.Magnitude > 0.1 then
+												cframe = CFrame.lookAlong(n12, vector.Unit) or CFrame.new(n12)
+											else
+												cframe = CFrame.new(n12)
+												arg4.CFrame = cframe
+												arg4.AssemblyLinearVelocity = Vector3.zero
+												n3 = arg8 + 0.35
+												return true
+											end
+
+											arg4.CFrame = cframe
+										end
+
+										arg4.AssemblyLinearVelocity = Vector3.zero
+										n3 = arg8 + 0.35
+									else
+										local vector = Vector3.new(cannonSeat.Position.X, math.max(arg4.Position.Y, cannonSeat.Position.Y + 6), cannonSeat.Position.Z)
+										fn47(arg, vector)
+									end
+
+									return true
+								end
+
+								return true
+							end
+
+							local function fn67(arg, arg2, arg3, arg4, arg5, arg6)
+								local button
+
+								if tbl12 and tbl12.button and tbl12.button.Parent then
+									if v26 then
+										if tbl12.button:IsDescendantOf(v26) then
+											button = tbl12.button or v26 and v26:FindFirstChild("Button", true)
+										else
+											button = v26 and v26:FindFirstChild("Button", true)
+										end
+									else
+										button = tbl12.button or v26 and v26:FindFirstChild("Button", true)
+									end
+								else
+									button = v26 and v26:FindFirstChild("Button", true)
+								end
+
+								local cap
+
+								if button then
+									cap = button:FindFirstChild("Cap", true)
+
+									if not (cap and cap:IsA("BasePart")) then
+										if button:IsA("BasePart") then
+											cap = button
+										else
+											cap = button:IsA("Model") and (button.PrimaryPart or button:FindFirstChildWhichIsA("BasePart", true))
+										end
+									end
+								end
+
+								local flag5 = cap ~= nil and cap:FindFirstChild("Arrow") ~= nil
+
+								if tbl12 then
+									if tbl12.mode ~= "Course" and tbl12.mode ~= "Swing" and not flag5 then
+										return false
+									end
+								elseif not flag5 then
+									return false
+								end
+
+								if cap then
+									if cap:IsA("BasePart") then
+										fn46()
+
+										if arg2:FindFirstChildOfClass("Tool") then
+											arg3:UnequipTools()
+										end
+
+										local tap
+
+										if tbl12 and type(tbl12.tap) == "number" then
+											tap = tbl12.tap or 5
+										else
+											tap = 5
+										end
+
+										local n12 = math.max(2, math.min(4.5, tap - 0.5))
+										local magnitude = Vector3.new(arg4.Position.X - cap.Position.X, 0, arg4.Position.Z - cap.Position.Z).Magnitude
+										local n13 = cap.Position + Vector3.new(0, 1, 0) * (cap.Size.Y / 2 + 2.5)
+
+										if magnitude > n12 or math.abs(arg4.Position.Y - n13.Y) > 6 then
+											fn41("Moving to button")
+
+											if not (magnitude > 10) then
+												if TweenManager and type(TweenManager.CancelCurrent) == "function" then
+													pcall(TweenManager.CancelCurrent)
+												end
+
+												local floatForce = arg4:FindFirstChild("FloatForce")
+
+												if floatForce then
+													floatForce:Destroy()
+												end
+
+												arg4.CFrame = CFrame.new(n13)
+												arg4.AssemblyLinearVelocity = Vector3.zero
+												n3 = arg6 + 0.25
+												return true
+											end
+
+											fn47(arg, Vector3.new(cap.Position.X, math.max(arg4.Position.Y, cap.Position.Y + 4), cap.Position.Z))
+											return true
+										end
+
+										if TweenManager and type(TweenManager.CancelCurrent) == "function" then
+											pcall(TweenManager.CancelCurrent)
+										end
+
+										local floatForce = arg4:FindFirstChild("FloatForce")
+
+										if floatForce then
+											floatForce:Destroy()
+										end
+
+										arg4.AssemblyLinearVelocity = Vector3.zero
+										fn41("Pressing button")
+
+										if tbl12 then
+											local nextTapAt = tbl12.nextTapAt
+
+											if nextTapAt then
+												if not (nextTapAt <= arg6) or not arg5 then
+													return true
+												end
+											elseif not (arg6 >= 0) or not arg5 then
+												return true
+											end
+										elseif not (arg6 >= 0) or not arg5 then
+											return true
+										end
+
+										if tbl12 then
+											tbl12.nextTapAt = arg6 + 0.55
+										end
+
+										local viewportSize = arg5.ViewportSize
+										local v35, v36 = arg5:WorldToViewportPoint(cap.Position)
+										local flag6 = v36 and v35.X >= 0 and v35.X <= viewportSize.X and v35.Y >= 0 and v35.Y <= viewportSize.Y
+										local flag7 = false
+										local v37, fn68, guiInset
+
+										if flag6 then
+											v37 = v35
+
+											if game:GetService("UserInputService").MouseBehavior ~= Enum.MouseBehavior.LockCenter then
+												if flag7 then
+													fn68 = function()
+														VirtualInputManager:SendMouseButtonEvent(v37.X, v37.Y, 0, true, game, 0)
+														task.wait(0.05)
+														VirtualInputManager:SendMouseButtonEvent(v37.X, v37.Y, 0, false, game, 0)
+													end
+
+													if not pcall(fn68) then
+														tbl2.restoreThreadCapabilities()
+														pcall(fn68)
+													end
+												else
+													fn52(v37.X, v37.Y)
+												end
+											else
+												guiInset = game:GetService("GuiService"):GetGuiInset()
+												fn51(v37.X - guiInset.X, v37.Y - guiInset.Y)
+											end
+										elseif arg5.CameraType ~= Enum.CameraType.Scriptable then
+											arg5.CFrame = CFrame.lookAt(cap.Position + Vector3.new(0, 6, 6), cap.Position)
+											local v38, v39 = arg5:WorldToViewportPoint(cap.Position)
+
+											if v39 and v38.X >= 0 and v38.X <= viewportSize.X and v38.Y >= 0 then
+												local flag8 = v38.Y <= viewportSize.Y
+												v37 = v38
+												flag7 = flag8
+
+												if flag8 then
+													if game:GetService("UserInputService").MouseBehavior ~= Enum.MouseBehavior.LockCenter then
+														if flag7 then
+															fn68 = function()
+																VirtualInputManager:SendMouseButtonEvent(v37.X, v37.Y, 0, true, game, 0)
+																task.wait(0.05)
+																VirtualInputManager:SendMouseButtonEvent(v37.X, v37.Y, 0, false, game, 0)
+															end
+
+															if not pcall(fn68) then
+																tbl2.restoreThreadCapabilities()
+																pcall(fn68)
+															end
+														else
+															fn52(v37.X, v37.Y)
+														end
+													else
+														guiInset = game:GetService("GuiService"):GetGuiInset()
+														fn51(v37.X - guiInset.X, v37.Y - guiInset.Y)
+													end
+												end
+											end
+										end
+
+										return true
+									end
+
+									return false
+								end
+
+								return false
+							end
+
+							local function fn68(arg, arg2, arg3, arg4, arg5)
+								if fn60() then
+									fn46()
+									fn41("Talking to NPC")
+									return
+								end
+
+								local flag5 = not v27
+								local exitTo
+
+								if v27 then
+									local parent = v27.Parent
+									flag5 = not parent
+
+									if parent then
+										if (v27.Position - arg4.Position).Magnitude > 200 then
+											exitTo = 1
+										else
+											exitTo = 2
+										end
+									else
+										exitTo = 3
+
+										if flag5 then
+											exitTo = 1
+										else
+											exitTo = 2
+										end
+									end
+								else
+									exitTo = 3
+
+									if flag5 then
+										exitTo = 1
+									else
+										exitTo = 2
+									end
+								end
+
+								if exitTo == 1 then
+									fn46()
+									local v35 = v26
+									v26 = nil
+									v27 = nil
+									v30 = nil
+									n7 = nil
+									n8 = nil
+									flag3 = nil
+									v34 = nil
+									local map = workspace:FindFirstChild("Map")
+
+									if map then
+										local christmasChimneyRooms = map:FindFirstChild("ChristmasChimneyRooms")
+
+										if christmasChimneyRooms then
+											local v36, v37, v38 = ipairs(christmasChimneyRooms:GetChildren())
+											local n12 = 200
+
+											for _, v39 in v36, v37, v38 do
+												local giftAnchor = v39:FindFirstChild("GiftAnchor", true)
+
+												if giftAnchor and giftAnchor:IsA("BasePart") and (giftAnchor.Position - arg4.Position).Magnitude < n12 then
+													n12 = (giftAnchor.Position - arg4.Position).Magnitude
+													v26 = v39
+													v27 = giftAnchor
+												end
+											end
+										end
+									end
+
+									if not v26 then
+										fn41("Loading room")
+										return
+									end
+
+									if tbl10 then
+										if tbl10.room and tbl10.room ~= v26 then
+											tbl10 = nil
+										elseif not tbl10.room and v35 and v35 ~= v26 then
+											tbl10 = nil
+										end
+									end
+
+									if tbl11 then
+										if tbl11.room and tbl11.room ~= v26 then
+											tbl11 = nil
+
+											if v35 and v35 ~= v26 then
+												tbl12 = nil
+											end
+										elseif tbl11.room then
+											if v35 and v35 ~= v26 then
+												tbl12 = nil
+											end
+										elseif v35 then
+											if v35 ~= v26 then
+												tbl11 = nil
+											end
+
+											if v35 ~= v26 then
+												tbl12 = nil
+											end
+										end
+									elseif v35 and v35 ~= v26 then
+										tbl12 = nil
+									end
+								end
+
+								local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+								playerGui = playerGui and playerGui:FindFirstChild("ChristmasObjective")
+								local str8 = ""
+
+								if playerGui then
+									local v35, v36, v37 = ipairs(playerGui:GetDescendants())
+									local exitTo3
+
+									for _, v38 in v35, v36, v37 do
+										if v38:IsA("TextLabel") and v38.TextTransparency < 1 and v38.Text ~= "" then
+											str8 = v38.Text
+											exitTo3 = 1
+											break
+										end
+									end
+
+									if exitTo3 ~= 1 then
+										exitTo3 = 2
+									end
+
+									if str8 == "" or not str8 then
+										str8 = v34 or ""
+									end
+								else
+									str8 = v34 or ""
+								end
+
+								local str9 = str8:lower()
+								local currentCamera = workspace.CurrentCamera
+
+								if not flag3 and not (workspace:FindFirstChild("ChimneyPointer") or str9:find("head back up the chimney", 1, true)) then
+									local now = os.clock()
+									if fn66(arg, arg2, arg3, arg4, currentCamera, str8, str9, now) then
+										return
+									end
+
+									if arg4.Anchored then
+										fn41("Waiting for room scene")
+										return
+									end
+
+									if currentCamera and currentCamera.CameraType == Enum.CameraType.Scriptable then
+										fn41("Waiting for room scene")
+										return
+									end
+									local enemies = workspace:FindFirstChild("Enemies")
+									local flag6 = v30
+
+									if v30 then
+										flag6 = v30.Parent == enemies
+
+										if flag6 then
+											flag6 = fn8(v30)
+
+											if flag6 and (flag6.Position - v27.Position).Magnitude >= 145 then
+												v30 = nil
+												flag6 = nil
+											end
+										end
+									end
+
+									if enemies and not flag6 and (not n7 or n7 <= now) then
+										n7 = now + 0.55
+										v30 = nil
+										local v35, v36, v37 = ipairs(enemies:GetChildren())
+										local huge = math.huge
+
+										for _, v38 in v35, v36, v37 do
+											local v39 = fn8(v38)
+
+											if v39 then
+												local v40 = obj2[v38]
+
+												if v40 then
+													if not (v40 <= now) then
+														continue
+													end
+												elseif not (now >= 0) then
+													continue
+												end
+
+												if not ((v39.Position - v27.Position).Magnitude < 145) then
+													continue
+												end
+												local magnitude = (v39.Position - arg4.Position).Magnitude
+												if not (magnitude < huge) then
+													continue
+												end
+												v30 = v38
+												huge = magnitude
+											end
+										end
+									end
+
+									local v35 = v30 and fn8(v30)
+
+									if v35 and v30.Parent == enemies and (v35.Position - v27.Position).Magnitude < 145 then
+										fn41("Room fight | " .. v30.Name)
+										fn57(arg, arg2, arg4, v30, arg5, true)
+										return
+									end
+
+									fn46()
+
+									if str9:find("dodge the chains", 1, true) then
+										fn41(str8)
+										local n12 = now * 1.3
+										fn47(arg, v27.Position + Vector3.new(math.cos(n12) * 13, 0, math.sin(n12) * 13 - 5))
+										return
+									end
+
+									local giveGift = v27:FindFirstChild("GiveGift")
+
+									if giveGift and giveGift.Enabled then
+										fn41("Delivering gift")
+										if fn54(giveGift, v27, arg4) then
+											return
+										end
+										fn47(arg, v27.Position + Vector3.new(0, 1, 0) * 3)
+										return
+									end
+
+									if fn64(arg, arg2, arg3, arg4, now) then
+										return
+									end
+
+									if fn67(arg, arg2, arg3, arg4, currentCamera, now) then
+										return
+									end
+
+									if not n8 or n8 <= now then
+										n8 = now + 0.6
+										local v36, v37, v38 = ipairs(v26:GetDescendants())
+
+										for _, v39 in v36, v37, v38 do
+											if v39:IsA("ProximityPrompt") and v39.Enabled and v39 ~= giveGift and v39.Parent and v39.Parent:IsA("BasePart") then
+												local actionText
+
+												if v39.ActionText ~= "" then
+													actionText = v39.ActionText or "Interacting"
+												else
+													actionText = "Interacting"
+												end
+
+												fn41(actionText)
+												if fn54(v39, v39.Parent, arg4) then
+													return
+												end
+												fn47(arg, v39.Parent.Position + Vector3.new(0, 1, 0) * 3)
+												return
+											end
+										end
+									end
+
+									local christmasTalkRings = workspace:FindFirstChild("ChristmasTalkRings")
+
+									if christmasTalkRings then
+										local talkHint = christmasTalkRings:FindFirstChild("TalkHint")
+
+										if talkHint and talkHint:IsA("BasePart") then
+											local magnitude = (talkHint.Position - arg4.Position).Magnitude
+
+											if magnitude < 200 then
+												fn41("Approaching NPC")
+
+												if arg2:FindFirstChildOfClass("Tool") then
+													arg3:UnequipTools()
+												end
+
+												if not ((talkHint.Position - arg4.Position).Magnitude > 6) then
+													if magnitude > 199.99999999999997 then
+														return
+													end
+													fn53()
+													return
+												end
+
+												fn47(arg, talkHint.Position)
+												return
+											end
+										end
+									end
+
+									if str8 ~= "" then
+										fn41(str8)
+										return
+									end
+									fn41("Waiting for next objective")
+									return
+								end
+
+								fn46()
+								if arg4.Anchored then
+									return
+								end
+
+								if currentCamera and currentCamera.CameraType == Enum.CameraType.Scriptable then
+									return
+								end
+								local exitZone = v26:FindFirstChild("ExitZone", true)
+
+								if not exitZone then
+									exitZone = workspace:FindFirstChild("ChimneyPointer")
+									if not exitZone then
+										return
+									end
+								end
+
+								if exitZone:IsA("BasePart") then
+									fn41("Leaving chimney")
+									local magnitude = (exitZone.Position - arg4.Position).Magnitude
+
+									if not (magnitude > 8) then
+										if not (magnitude > 1.5) then
+											return
+										end
+										arg4.CFrame = CFrame.new(exitZone.Position + Vector3.new(0, 1, 0) * 2)
+										arg4.AssemblyLinearVelocity = Vector3.zero
+										return
+									end
+
+									fn47(arg, exitZone.Position)
+								end
+							end
+
+							local function fn69(arg, arg2, arg3, arg4, arg5, arg6)
+								if localPlayer:HasTag("ChristmasIndoors") then
+									if v28 then
+										obj4[v28] = arg5 + 120
+									end
+
+									v33 = v33 or arg5
+									tbl8.data = nil
+									tbl8.next = 0
+									v28 = nil
+									fn68(arg, arg2, arg3, arg4, arg6)
+									return
+								end
+
+								fn46()
+								if fn38() then
+									fn41("No deliveries available")
+									return
+								end
+
+								if tbl8.data then
+									local left = tbl8.data.Left
+									if not left then
+										fn41("No deliveries available")
+										return
+									end
+
+									if left <= 0 then
+										fn41("No deliveries available")
+										return
+									end
+								end
+
+								local retry = tbl8.retry
+
+								if retry then
+									if arg5 < retry then
+										fn41("Waiting for chimney")
+										return
+									end
+								elseif arg5 < 0 then
+									fn41("Waiting for chimney")
+									return
+								end
+
+								local v35, v36, v37 = ipairs(CollectionService:GetTagged("ChristmasChimneyMouth"))
+								local huge = math.huge
+								local v38
+
+								for _, v39 in v35, v36, v37 do
+									if v39:IsA("BasePart") and v39:IsDescendantOf(workspace) and v39:GetAttribute("Open") == true then
+										local v40 = obj4[v39]
+
+										if v40 then
+											if not (v40 <= arg5) then
+												continue
+											end
+										elseif not (arg5 >= 0) then
+											continue
+										end
+
+										local magnitude = (v39.Position - arg4.Position).Magnitude
+										if not (magnitude < huge) then
+											continue
+										end
+										huge = magnitude
+										v38 = v39
+									end
+								end
+
+								if v38 then
+									if arg2:FindFirstChildOfClass("Tool") then
+										arg3:UnequipTools()
+									end
+
+									if v38 ~= v28 then
+										v28 = v38
+										v29 = nil
+										v31 = arg5
+									end
+
+									if huge < 24 and arg5 - v31 > 12 then
+										obj4[v38] = arg5 + 40
+										v28 = nil
+										return
+									end
+
+									if huge >= 24 then
+										v31 = arg5
+									end
+
+									local v39 = tostring
+									local left
+
+									if tbl8.data then
+										left = tbl8.data.Left or "?"
+									else
+										left = "?"
+									end
+
+									fn41("Entering chimney | " .. v39(left) .. " left")
+									local n12 = v38.Position + Vector3.new(0, 1, 0) * 12
+									if v29 and arg5 - v29 < 1.2 then
+										return
+									end
+									local magnitude = Vector2.new(v38.Position.X - arg4.Position.X, v38.Position.Z - arg4.Position.Z).Magnitude
+
+									if not ((n12 - arg4.Position).Magnitude > 10) then
+										local findFirstChild = arg4.FindFirstChild
+										local floatForce = findFirstChild(arg4, "FloatForce")
+
+										if floatForce then
+											findFirstChild = floatForce.Destroy
+											findFirstChild(floatForce)
+										end
+
+										if not (magnitude > 0.45) then
+											v29 = arg5
+											arg4.AssemblyLinearVelocity = Vector3.new(0, -10, 0)
+											return
+										end
+
+										local cframe = CFrame.new
+										if not (magnitude > 0) then
+											findFirstChild(arg, arg2, arg3, arg4, arg6)
+											return
+										end
+										arg4.CFrame = cframe(v38.Position + Vector3.new(0, 1, 0) * 6)
+										v29 = arg5
+										arg4.AssemblyLinearVelocity = Vector3.new(0, -10, 0)
+										return
+									end
+
+									fn47(arg, n12)
+									return
+								end
+
+								tbl8.retry = arg5 + 4
+								fn41("No open chimney")
+							end
+
+							local function fn70(arg, arg2, arg3, arg4, arg5, arg6)
+								local attribute = workspace:GetAttribute("ChristmasKrampusFight")
+
+								if fn40(arg4.Position) then
+									local enemies = workspace:FindFirstChild("Enemies")
+									enemies = enemies and enemies:FindFirstChild("Krampus")
+
+									if fn8(enemies) then
+										fn41("Fight Krampus")
+										fn57(arg, arg2, arg4, enemies, arg6, false)
+										return
+									end
+
+									fn46()
+									fn41("Waiting in Krampus arena")
+									return
+								end
+
+								if attribute ~= "Open" then
+									v32 = nil
+									if attribute and attribute ~= "" then
+										fn41("Krampus | " .. tostring(attribute))
+										return
+									end
+									local v35 = n10
+
+									if n10 then
+										if arg5 < v35 then
+											fn41("Waiting for Krampus gate")
+											return
+										end
+									elseif arg5 < 0 then
+										fn41("Waiting for Krampus gate")
+										return
+									end
+
+									if fn44(tbl7.data) then
+										if flag2 then
+											fn41("Waiting for summon")
+											return
+										end
+
+										if not (arg5 < n5) then
+											local npCs = workspace:FindFirstChild("NPCs")
+											local position
+
+											if npCs then
+												npCs = npCs:FindFirstChild("Tree Elf")
+
+												if npCs then
+													position = npCs:GetPivot().Position or Vector3.new(-1311, 32, -14694.5)
+												else
+													position = Vector3.new(-1311, 32, -14694.5)
+												end
+											else
+												position = Vector3.new(-1311, 32, -14694.5)
+											end
+
+											if (arg4.Position - position).Magnitude > 12 then
+												fn41("Approaching Tree Elf")
+												fn47(arg, position + Vector3.new(0, 2, 4))
+												return
+											end
+
+											local christmasTreeElf = remotes and remotes:FindFirstChild("ChristmasTreeElf")
+
+											if npCs then
+												if christmasTreeElf then
+													flag2 = true
+													n5 = arg5 + 15
+													local ok2, result2 = pcall(christmasTreeElf.InvokeServer, christmasTreeElf, "Summon")
+													flag2 = false
+
+													if ok2 and result2 == "Summoned" then
+														n10 = os.clock() + 10
+													end
+
+													tbl7.data = nil
+													tbl7.next = 0
+													local now = os.clock()
+													local n12
+
+													if ok2 and result2 == "Summoned" then
+														n12 = 45
+													else
+														n12 = 15
+													end
+
+													n5 = now + n12
+													if Settings[arg] then
+														fn41("Krampus | " .. tostring(result2))
+														return
+													end
+													return
+												end
+
+												fn41("Waiting for Tree Elf")
+												return
+											end
+
+											fn41("Waiting for Tree Elf")
+											return
+										end
+
+										fn41("Waiting for summon")
+										return
+									end
+
+									local tbl13 = {}
+									local v36 = ipairs
+									local items
+
+									if tbl7.data then
+										items = tbl7.data.Items or {}
+									else
+										items = {}
+									end
+
+									local v37, v38, v39 = v36(items)
+
+									for _, v40 in v37, v38, v39 do
+										table.insert(tbl13, tostring(v40.Have) .. "/" .. tostring(v40.Need) .. " " .. tostring(v40.Item))
+									end
+
+									if #tbl13 > 0 then
+										local str8 = table.concat(tbl13, " | ")
+										if str8 then
+											fn41(str8)
+											return
+										end
+									end
+
+									fn41("Waiting for Tree Elf")
+									return
+								end
+
+								v32 = v32 or arg5
+								local map = workspace:FindFirstChild("Map")
+
+								if map then
+									map = map:FindFirstChild("CandyCane")
+									map = map and map:GetPivot() * CFrame.new(187.2025, -80.6957, 112.9297)
+								end
+
+								fn41("Entering Krampus gate")
+
+								if map and arg5 - v32 > 1.5 then
+									local magnitude = (map.Position - arg4.Position).Magnitude
+
+									if not (magnitude > 12) then
+										if magnitude > 1.5 then
+											arg4.CFrame = CFrame.new(map.Position)
+										end
+
+										if remotes then
+											local christmasKrampusGate = remotes:FindFirstChild("ChristmasKrampusGate")
+
+											if christmasKrampusGate and n9 <= arg5 then
+												n9 = arg5 + 1.2
+												pcall(christmasKrampusGate.FireServer, christmasKrampusGate, "Enter")
+												return
+											end
+
+											return
+										end
+
+										return
+									end
+
+									fn47(arg, map.Position)
+								end
+							end
+
+							local function fn71()
+								local flag5 = Settings[str3] == true
+
+								if not flag5 then
+									flag5 = Settings[str4] == true
+									if not flag5 then
+										return Settings[str5] == true
+									end
+								end
+
+								return flag5
+							end
+
+							local function fn72(arg)
+								local v35, v36, v37 = fn6()
+								remotes = remotes or game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+								local playerScripts = localPlayer:FindFirstChildOfClass("PlayerScripts")
+								playerScripts = playerScripts and playerScripts:FindFirstChild("ChristmasLocal")
+
+								if v37 then
+									if playerScripts then
+										if remotes then
+											if Settings[str4] and not connection2 then
+												fn39()
+											end
+
+											local ChristmasIndoors = localPlayer:HasTag("ChristmasIndoors")
+
+											if not ChristmasIndoors then
+												if v33 then
+													fn46()
+													v26 = nil
+													v27 = nil
+													v21 = nil
+													v30 = nil
+													v33 = nil
+													flag3 = nil
+													v34 = nil
+													tbl10 = nil
+													tbl11 = nil
+													tbl12 = nil
+													tbl8.next = 0
+													tbl7.next = 0
+													n3 = os.clock() + 2
+													return 0.5
+												end
+
+												if v37.Anchored then
+													return 0.5
+												end
+
+												if workspace:GetAttribute("ChristmasEventActive") == false then
+													fn46()
+													fn41("Event inactive")
+													return 3
+												end
+
+												if Settings[str5] then
+													fn43(tbl7, "ChristmasTreeElf", os.clock())
+												end
+
+												if not arg() then
+													return
+												end
+
+												if Settings[str4] then
+													fn43(tbl8, "ChristmasSanta", os.clock())
+												end
+											end
+
+											if arg() then
+												if localPlayer.Character ~= v35 then
+													return
+												end
+
+												if localPlayer:HasTag("ChristmasIndoors") ~= ChristmasIndoors then
+													return
+												end
+
+												if v37.Parent then
+													local v38 = fn45(v37)
+
+													if v38 then
+														local now = os.clock()
+
+														if not (now < n3) then
+															if v38 ~= str5 then
+																if workspace:GetAttribute("ChristmasRoundActive") == false and not ChristmasIndoors then
+																	fn46()
+																	fn41("Waiting for next round")
+																	return 2
+																end
+
+																if v38 ~= str4 then
+																	fn59(v38, v35, v36, v37, now, arg)
+																else
+																	fn69(v38, v35, v36, v37, now, arg)
+																end
+															else
+																fn70(v38, v35, v36, v37, now, arg)
+															end
+
+															if v21 and fn8(v21) then
+																return 0.1
+															end
+															return 0.32
+														end
+
+														return 0.18
+													end
+
+													fn46()
+													fn41("Waiting for exit")
+													return 1
+												end
+
+												return
+											end
+
+											return
+										end
+
+										fn41("Waiting for character or event")
+										return 1
+									end
+
+									fn41("Waiting for character or event")
+									return 1
+								end
+
+								fn41("Waiting for character or event")
+								return 1
+							end
+
+							local v35
+							local thread2
+
+							local function teddyStopChristmasWorker()
+								v35 = nil
+								local v36 = thread2
+								thread2 = nil
+
+								if v36 and v36 ~= coroutine.running() then
+									pcall(task.cancel, v36)
+								end
+
+								if connection2 then
+									connection2:Disconnect()
+									connection2 = nil
+								end
+
+								fn46()
+								local v37, v38, v39 = pairs(obj3)
+
+								for k in v37, v38, v39 do
+									fn55(k)
+								end
+
+								v20 = nil
+								v24 = nil
+								v28 = nil
+								v26 = nil
+								v27 = nil
+								v33 = nil
+								v21 = nil
+								v30 = nil
+								flag3 = nil
+								v34 = nil
+								tbl10 = nil
+								tbl11 = nil
+								tbl12 = nil
+							end
+
+							local function refreshChristmasWorker()
+								fn39()
+
+								if tbl3.Stopped or not fn71() then
+									teddyStopChristmasWorker()
+									fn41("Off")
+									return
+								end
+
+								if v35 and thread2 and coroutine.status(thread2) ~= "dead" then
+									return
+								end
+								local tbl13 = {}
+								v35 = tbl13
+
+								local function fn73()
+									local flag5 = v35 == tbl13
+
+									if flag5 then
+										local stopped = tbl3.Stopped
+										flag5 = not stopped
+										if not stopped then
+											return (fn71())
+										end
+									end
+
+									return flag5
+								end
+
+								thread2 = task.spawn(function()
+									local v36, v37
+
+									while true do
+										if fn73() then
+											local v38 = pcall
+											local v39 = fn72
+											local v40 = fn73
+											local exitTo
+
+											while true do
+												v36, v37 = v38(v39, v40)
+
+												if v36 or not fn73() then
+													exitTo = 1
+												else
+													local str8 = tostring(v37)
+													local v41 = str8
+													local sub = str8.sub
+													local v42 = str8
+													local n12 = 1
+													local n13 = 90
+													fn41("Retry | " .. sub(v41, n12, n13))
+													warn("[Christmas]", v37)
+
+													if fn73() then
+														task.wait(2)
+													end
+
+													if fn73() then
+														local v43 = n13
+														v38 = pcall
+														v39 = fn72
+														local v44 = n12
+														v40 = fn73
+														continue
+													end
+												end
+
+												break
+											end
+
+											if exitTo == 1 then
+												if fn73() then
+													local wait_ = task.wait
+													local n12
+
+													if v36 then
+														n12 = v37 or 0.32
+													else
+														n12 = 2
+													end
+
+													wait_(n12)
+												end
+
+												continue
+											end
+
+											break
+										end
+
+										break
+									end
+
+									if v35 ~= tbl13 then
+										return
+									end
+									v35 = nil
+									thread2 = nil
+								end)
+							end
+
+						local function stopAll()
+							teddyStopChristmasWorker()
+							goal = nil
+						end
+
+						if type(getgenv().__YinStopChristmasWorker) == "function" then
+							pcall(getgenv().__YinStopChristmasWorker)
+						end
+
+						getgenv().__YinStopChristmasWorker = stopAll
+
+						return refreshChristmasWorker, stopAll
+					end
+
 					autos[1] = tbl30
 					autos[2] = tbl31
 					autos[3] = tbl32
@@ -48935,13 +52366,10 @@ end)() then
 					autos[21] = tbl50
 					autos[22] = tbl47b
 					autos[23] = tbl47c
-					autos[24] = xmas.EBreak
-					autos[25] = xmas.EMobs
-					autos[26] = xmas.EKrampus
-					autos[27] = xmas.EPresent
-					autos[28] = xmas.EOpen
-					autos[29] = xmas.EStore
-					autos[30] = xmas.EGacha
+					autos[24] = xmas.EPresent
+					autos[25] = xmas.EOpen
+					autos[26] = xmas.EStore
+					autos[27] = xmas.EGacha
 					tbl29.Autos = autos
 				end
 
@@ -48983,14 +52411,54 @@ end)() then
 
 						xm.Say(xm.Labels.Countdown, "Present Countdown", text)
 
-						if xm.Data then
-							local items = xm.ItemsText()
+					end)
 
-							if items ~= "" then
-								xm.Say(xm.Labels.Elf, "Tree Elf", items)
+					do
+						local ident = 8
+
+						if type(getthreadidentity) == "function" then
+							local okId, id = pcall(getthreadidentity)
+
+							if okId and type(id) == "number" and id > 2 then
+								ident = id
 							end
 						end
-					end)
+
+						local refresh = xm.Teddy()
+
+						-- requiring a game module drops the thread's capabilities; give them back before building more UI
+						if type(setthreadidentity) == "function" then
+							pcall(setthreadidentity, ident)
+						end
+
+						for _, info in {
+							{ "Auto Break Gifts & Kill Christmas Mobs", "Tự Động Đập Quà & Diệt Quái Giáng Sinh", "Breaks gift boxes and kills the Christmas gift mobs", "YinXmasBreak" },
+							{ "Auto Deliver Gifts via Chimney", "Tự Động Giao Quà Qua Ống Khói", "Flies to chimneys, clears each room and delivers the gifts", "YinXmasChimney" },
+							{ "Auto Summon & Kill Krampus", "Tự Động Triệu Hồi & Diệt Krampus", "Delivers Tree Elf items, summons Krampus and kills him", "YinXmasKrampus" },
+						} do
+							nightZHub.Add(tbl29.Ui.Christmas, "Toggle", {
+								Name = info[1],
+								Vietnamese = info[2],
+								Desc = info[3],
+								Flag = info[4],
+								Default = false,
+								Callback = function(on)
+									xm.Settings[info[1]] = on and true or false
+									task.defer(function()
+										if type(setthreadidentity) == "function" then
+											pcall(setthreadidentity, 8)
+										end
+
+										local ok, err = pcall(refresh)
+
+										if not ok then
+											warn("[Christmas] " .. tostring(err))
+										end
+									end)
+								end,
+							})
+						end
+					end
 
 					nightZHub.Button(tbl29.Ui.ChristmasFruit, "Open Gacha Shop", "Mở Cửa Hàng Gacha", "Opens the Winter gacha window", function()
 						local ok, err = pcall(function()
@@ -49334,20 +52802,78 @@ end)() then
 				end
 
 				player.Water = function(arg)
-					local waterBasePlane = workspace.Map:FindFirstChild("WaterBase-Plane")
+					tbl15.WaterOn = arg and true or false
 
-					if waterBasePlane then
-						local vector = Vector3.new
-						local n
+					local function apply(on)
+						local map = workspace:FindFirstChild("Map")
+						local plane = map and map:FindFirstChild("WaterBase-Plane")
 
-						if arg then
-							n = 113
-						else
-							n = 80
+						if plane and plane:IsA("BasePart") then
+							local height = on and 113 or 80
+
+							if plane.Size.Y ~= height or plane.Size.X ~= 1000 or plane.Size.Z ~= 1000 then
+								plane.Size = Vector3.new(1000, height, 1000)
+							end
+
+							if on and not plane.CanCollide then
+								plane.CanCollide = true
+							end
+
+							return true
 						end
 
-						waterBasePlane.Size = vector(1000, n, 1000)
-						return
+						-- no water plane in this map: keep a hidden platform at the sea surface under the feet
+						local char = Players.LocalPlayer.Character
+						local root = char and char:FindFirstChild("HumanoidRootPart")
+						local hum = char and char:FindFirstChildOfClass("Humanoid")
+						local pad = tbl15.WaterPad
+
+						if on and root and hum then
+							if hum:GetState() == Enum.HumanoidStateType.Swimming then
+								tbl15.WaterY = root.Position.Y - 1
+							end
+
+							if tbl15.WaterY then
+								if not (pad and pad.Parent) then
+									pad = Instance.new("Part")
+									pad.Name = "YinWaterPad"
+									pad.Anchored = true
+									pad.Transparency = 1
+									pad.CanQuery = false
+									pad.Size = Vector3.new(40, 2, 40)
+									pad.Parent = workspace
+									tbl15.WaterPad = pad
+								end
+
+								if root.Position.Y > tbl15.WaterY - 4 and root.Position.Y < tbl15.WaterY + 12 then
+									pad.CFrame = CFrame.new(root.Position.X, tbl15.WaterY - 1, root.Position.Z)
+								else
+									pad.CFrame = CFrame.new(0, -10000, 0)
+								end
+							end
+						elseif pad then
+							pad:Destroy()
+							tbl15.WaterPad = nil
+						end
+					end
+
+					apply(tbl15.WaterOn)
+
+					-- the game swaps the plane on teleport / sea change / respawn, so keep it applied while on
+					if tbl15.WaterLoop then
+						tbl15.WaterLoop:Disconnect()
+						tbl15.WaterLoop = nil
+					end
+
+					if tbl15.WaterOn then
+						local last = 0
+
+						tbl15.WaterLoop = RunService.Heartbeat:Connect(function()
+							if os.clock() - last < 0.5 then return end
+
+							last = os.clock()
+							pcall(apply, true)
+						end)
 					end
 				end
 
