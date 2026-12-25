@@ -2958,7 +2958,7 @@ end)() then
 							end
 						end
 
-						local function fn49(Y,s)if not(Y.on)then return;end;if  genv .__BFCustomTween~=Y.hd then  fn46 (Y,"Replaced");return;end;if  fn42 (s)then if s<=0 then return;end;else return;end;s=math.min(s,0.1);local D= Players .LocalPlayer;local T=D and D.Character;local a,O=T and(T:FindFirstChildOfClass("Humanoid")),T and(T:FindFirstChild("HumanoidRootPart"));if a then if a.SeatPart then if os.clock()-( tbl .SailBeat or 0)>0.5 then if os.clock()-(Y.us or 0)>0.5 then Y.us=os.clock();D=a.SeatPart:FindFirstChild("SeatWeld");a.Sit=false;if D then D:Destroy();end;a:ChangeState(Enum.HumanoidStateType.Jumping);if O then O.CFrame=O.CFrame+Vector3.new(0,8,0);end;end;end;end;end;D=T and T:IsDescendantOf(workspace)and a and a.Health>0 and O and O:IsA("BasePart")and not O.Anchored and not a.SeatPart;if(if D then Y.c~=T else not D)or Y.h~=a or Y.r~=O then local I,k= fn45 (Y);if not(I)then  fn46 (Y,"Error",k);return;end;if not D then Y.st="WaitingForCharacter";Y.er="Move Paused: Character Unavailable";return;end; fn48 (Y,T,a,O);Y.lc=nil;end;D=Y.at;if(if D then Y.at.Parent~=O else not D)or not Y.lv then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.lv.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.ao then if Y.ao.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;else  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;for I,g in Y.pc,nil,nil do if I:IsDescendantOf(T)then I.CanCollide=false;else if not(I.CanCollide)then I.CanCollide=g;end;Y.pc[I]=nil;end;end;a.AutoRotate=false;a.PlatformStand=false;for I,I in  tbl18 ,nil,nil do if a:GetStateEnabled(I)then a:SetStateEnabled(I,false);end;end;if a:GetState()~=Enum.HumanoidStateType.Running then a:ChangeState(Enum.HumanoidStateType.Running);end;a:Move(Vector3.new(0.0,0.0,0.0),false);D,a,T= fn44 (Y.t);if D then if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Position");return;end;end;if not( fn43 (O.Position))then  fn46 (Y,"Error","Move Failed: Invalid Character Position");return;end;if D then local I,g=Vector3.new,Y.ht~=nil and Y.ht or a and 25;D+=I(0,g or 0,0);if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Offset");return;end;Y.q=Y.q and Y.sm>0 and Y.q:Lerp(D,1-math.exp(-s/Y.sm))or D;D=Y.q;Y.er=nil;else D=O.Position;Y.q=nil;Y.st="WaitingForTarget";Y.er=T;end;if Y.lc then if  fn43 (Y.lc)then if(O.Position-Y.lc).Magnitude>25 then if Y.rb then if(O.Position-Y.rb).Magnitude>50 then Y.rb=O.Position;Y.rbn=1;else Y.rbn=Y.rbn+1;if Y.rbn>3 then Y.slow=true;end;end;else Y.rb=O.Position;Y.rbn=1;end;end;end;end;a,T=Y.slow and math.min(Y.sp,180)or Y.sp,D-O.Position;local I,g=a*s,T.Magnitude;if not( fn42 (g))then  fn46 (Y,"Error","Move Failed: Invalid Distance");return;end;local f,V=g<=I and D or O.Position+T*(I/g),T*Vector3.new(1,0,1);if V.Magnitude>1 then Y.f=V.Unit;end;T=CFrame.lookAt(Vector3.new(0.0,0.0,0.0),Y.f,(Vector3.new(0.0,1.0,0.0)))+f;Y.lv.VectorVelocity,Y.ao.CFrame=Vector3.new(0.0,0.0,0.0),T.Rotation;O.AssemblyLinearVelocity,O.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0),Vector3.new(0.0,0.0,0.0);O.CFrame=T;Y.lc=f;if Y.q then Y.st=g<=I+0.001 and"Arrived"or"Moving";end;end
+						local function fn49(Y,s)if not(Y.on)then return;end;if  genv .__BFCustomTween~=Y.hd then  fn46 (Y,"Replaced");return;end;if  fn42 (s)then if s<=0 then return;end;else return;end;s=math.min(s,0.1);local D= Players .LocalPlayer;local T=D and D.Character;local a,O=T and(T:FindFirstChildOfClass("Humanoid")),T and(T:FindFirstChild("HumanoidRootPart"));if a then if a.SeatPart then if os.clock()-( tbl .SailBeat or 0)>0.5 then if os.clock()-(Y.us or 0)>0.5 then Y.us=os.clock();D=a.SeatPart:FindFirstChild("SeatWeld");a.Sit=false;if D then D:Destroy();end;a:ChangeState(Enum.HumanoidStateType.Jumping);if O then O.CFrame=O.CFrame+Vector3.new(0,8,0);end;end;end;end;end;D=T and T:IsDescendantOf(workspace)and a and a.Health>0 and O and O:IsA("BasePart")and not O.Anchored and not a.SeatPart;if(if D then Y.c~=T else not D)or Y.h~=a or Y.r~=O then local I,k= fn45 (Y);if not(I)then  fn46 (Y,"Error",k);return;end;if not D then Y.st="WaitingForCharacter";Y.er="Move Paused: Character Unavailable";return;end; fn48 (Y,T,a,O);Y.lc=nil;end;D=Y.at;if(if D then Y.at.Parent~=O else not D)or not Y.lv then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.lv.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;elseif Y.ao then if Y.ao.Parent~=O then  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;else  fn46 (Y,"Error","Move Failed: Controller Removed");return;end;for I,g in Y.pc,nil,nil do if I:IsDescendantOf(T)then I.CanCollide=false;else if not(I.CanCollide)then I.CanCollide=g;end;Y.pc[I]=nil;end;end;a.AutoRotate=false;a.PlatformStand=false;for I,I in  tbl18 ,nil,nil do if a:GetStateEnabled(I)then a:SetStateEnabled(I,false);end;end;if a:GetState()~=Enum.HumanoidStateType.Running then a:ChangeState(Enum.HumanoidStateType.Running);end;a:Move(Vector3.new(0.0,0.0,0.0),false);D,a,T= fn44 (Y.t);if D then if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Position");return;end;end;if not( fn43 (O.Position))then  fn46 (Y,"Error","Move Failed: Invalid Character Position");return;end;if D then local I,g=Vector3.new,Y.ht~=nil and Y.ht or a and 25;D+=I(0,g or 0,0);if not( fn43 (D))then  fn46 (Y,"Error","Move Failed: Invalid Offset");return;end;Y.q=D;D=Y.q;Y.er=nil;else D=O.Position;Y.q=nil;Y.st="WaitingForTarget";Y.er=T;end;if Y.lc then if  fn43 (Y.lc)then if(O.Position-Y.lc).Magnitude>25 then if Y.rb then if(O.Position-Y.rb).Magnitude>50 then Y.rb=O.Position;Y.rbn=1;else Y.rbn=Y.rbn+1;if Y.rbn>3 then Y.slow=true;end;end;else Y.rb=O.Position;Y.rbn=1;end;end;end;end;a,T=Y.sp,D-O.Position;local I,g=a*s,T.Magnitude;if not( fn42 (g))then  fn46 (Y,"Error","Move Failed: Invalid Distance");return;end;local f,V=g<=I and D or O.Position+T*(I/g),T*Vector3.new(1,0,1);if V.Magnitude>1 then Y.f=V.Unit;end;T=CFrame.lookAt(Vector3.new(0.0,0.0,0.0),Y.f,(Vector3.new(0.0,1.0,0.0)))+f;Y.lv.VectorVelocity,Y.ao.CFrame=Vector3.new(0.0,0.0,0.0),T.Rotation;O.AssemblyLinearVelocity,O.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0),Vector3.new(0.0,0.0,0.0);O.CFrame=T;Y.lc=f;if Y.q then Y.st=g<=I+0.001 and"Arrived"or"Moving";end;end
 
 						return function(t, arg)
 							if t == nil then
@@ -2977,7 +2977,7 @@ end)() then
 								tbl19 = arg or {}
 
 								if tbl19.Speed == nil then
-									sp = 200
+									sp = 170
 								else
 									sp = tbl19.Speed
 								end
@@ -2991,7 +2991,7 @@ end)() then
 								tbl19 = arg or {}
 
 								if tbl19.Speed == nil then
-									sp = 200
+									sp = 170
 								else
 									sp = tbl19.Speed
 								end
@@ -3790,7 +3790,7 @@ end)() then
 							bossSeenAt = 0,
 							spillPieceTries = {},
 							hotelRange = 400,
-							boatDistance = 300,
+							boatDistance = math.huge, -- boat travel removed
 							boatSitFailures = 0,
 							boatSkippedUntil = 0,
 							boatWreckSeconds = 3,
@@ -6360,10 +6360,11 @@ end)() then
 
 							if owner then
 								local v35 = owner
+								local val = v35.Value
 
-								flag5 = v35.Value == localPlayer
+								flag5 = val == localPlayer or val == localPlayer.Name or val == localPlayer.UserId
 							else
-								flag5 = owner
+								flag5 = v27:GetAttribute("Owner") == localPlayer.Name
 							end
 
 							flag5 = flag5 and v27:FindFirstChildWhichIsA("VehicleSeat", true)
@@ -6386,6 +6387,25 @@ end)() then
 							end
 						end
 
+						-- no boat is marked as ours (server may not set Owner): take the free boat right next to us
+						if not v then
+							local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+							if root then
+								local best, bestDist = nil, 80
+								for _, boat in v4.Boats:GetChildren() do
+									local owner = boat:FindFirstChild("Owner")
+									local val = owner and owner.Value
+									local other = typeof(val) == "Instance" and val ~= localPlayer
+									local seat = boat:FindFirstChildWhichIsA("VehicleSeat", true)
+									if seat and not other then
+										local d = (seat.Position - root.Position).Magnitude
+										if d < bestDist then best, bestDist = boat, d end
+									end
+								end
+								v = best
+							end
+						end
+
 						return v
 					end
 
@@ -6396,6 +6416,8 @@ end)() then
 					local fn49
 
 					fn49 = function(arg, arg2, arg3, arg4)
+						-- fly-to-boat tween removed
+						if true then task.wait(0.5) return end
 						local flag5 = fn10(arg, arg2.Position) > 100
 						local v, v23, v24, vector
 
@@ -6582,6 +6604,8 @@ end)() then
 
 							-- retry cooldown: no repeated purchase requests
 							local cooldown = (tbl25[arg] or 0) > 0 and 4 or 2
+							-- a purchase just worked: the boat is still spawning, buying again would replace it every few seconds
+							if tbl25.LastOk then cooldown = 15 end
 							if os.clock() - buyAt < cooldown then
 								return false
 							end
@@ -6621,10 +6645,27 @@ end)() then
 							v24(str4)
 
 							-- failure tracking (fn53 falls back to Dinghy after 2 failures)
-							if v ~= 1 then
+							if v == 2 then
+								-- boat already exists: go and use it, don't count a failure or buy again
+								tbl25.LastOk = true
+								task.delay(15, function() tbl25.LastOk = nil end)
+							elseif v ~= 1 then
 								tbl25[arg] = (tbl25[arg] or 0) + 1
 							else
 								tbl25[arg] = nil
+							end
+
+							if v == 1 then
+								tbl25.LastOk = true
+								task.delay(15, function() tbl25.LastOk = nil end)
+
+								-- give the new boat a few seconds to appear before anything buys again
+								local waitUntil = os.clock() + 5
+								while os.clock() < waitUntil and not fn9() do
+									task.wait(0.25)
+								end
+							elseif v ~= 2 then
+								tbl25.LastOk = nil
 							end
 
 							-- recovery: alive but not seated after a failed buy
@@ -6645,6 +6686,8 @@ end)() then
 						local tbl26 = {}
 
 						local function fn52(boat, arg, arg2)
+							-- boat pull tween removed: the player flies to the boat instead
+							if true then return end
 							local now, v, str4
 
 							if tbl26.Boat == boat then
@@ -7569,7 +7612,7 @@ end)() then
 										local now5 = os.clock()
 										local n14 = math.min(tbl8.BoatSpeed, 90)
 										local value = select(2, vehicleSeat.CFrame:ToOrientation())
-										connection = RunService.Heartbeat:Connect(function(Y) tbl .SailBeat=os.clock();if  bodyVelocity  then  bodyVelocity .MaxForce=Vector3.new(1/0,1/0,1/0);end;if  bodyPosition  then  bodyPosition .MaxForce=Vector3.new(0.0,0.0,0.0);end;if os.clock()- n13 >2 then  n13 =os.clock(); tbl29 = v27 :QueryDescendants("BasePart");end;local f= tbl29 ;for V,V in f,nil,nil do if V.CanCollide then V.CanCollide=false;end;end;if os.clock()- now5 >1 then  now5 =os.clock(); boatSpeed = tbl27 .Speed or  tbl8 .BoatSpeed;end;local V,T= vehicleSeat .Position, tbl27 .Orbit;if T then f=Vector3.new(V.X-T.Center.X,0,V.Z-T.Center.Z);local g=if f.Magnitude>1 then math.atan2(f.Z,f.X)else 0;local C=g+math.clamp( n14 *0.8/T.Radius,0.05,0.7); vector =Vector3.new(T.Center.X+math.cos(C)*T.Radius, n9 ,T.Center.Z+math.sin(C)*T.Radius);end;f=Vector3.new( vector .X-V.X,0, vector .Z-V.Z);local g=f.Magnitude>1;local C,k= flag11  and g;if C then local v= tbl27 .Flat;k=if v then T else not v;else k=C;end;if k then if os.clock()- n12 >0.15 then  n12 =os.clock(); n10 = tbl .BoatObstacle( v27 ,V,f.Unit*math.max(180, boatSpeed *1.5), raycastParams )or  n10 ;C=nil;if  n10 >0 then local I= n10 ;if I>V.Y-30 then C=os.clock()+1.5;else local I= n11 ;C=I;end;else local I= n11 ;C=I;end; n11 =C;end;end;C,k=math.max,if  flag11  then if os.clock()< n11 then math.max( n9 , n10 )else  n9  else  n9 ;local I,z=C(k, tbl .BoatLift or 0),if  flag11  then 90 else 200;C,k=if V.Y>I then math.max(I,V.Y-z*Y)else math.min(I,V.Y+z*Y);if g then local D,O,L,N=f.Unit,math.min,f.Magnitude,if T then  n14  else  boatSpeed ;k=D*O(L,N*Y);else k=(Vector3.new(0.0,0.0,0.0));end;z=Vector3.new(V.X,C,V.Z)+k;if T then  value += tbl8 .BoatSpeed/T.Radius*Y; vehicleSeat .CFrame=CFrame.new(z)*CFrame.Angles(0, value ,0);else k,I=CFrame.lookAt,if g then f.Unit else  vehicleSeat .CFrame.LookVector; vehicleSeat .CFrame=k(z,z+I);end; vehicleSeat .AssemblyLinearVelocity=Vector3.new(0.0,0.0,0.0); vehicleSeat .AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0);end)
+										connection = RunService.Heartbeat:Connect(function(Y) tbl.SailBeat = os.clock() end) -- boat drive removed
 										tbl28 = {}
 										connection2 = RunService.Stepped:Connect(function()if  v25 .SeatPart~= vehicleSeat  then return;end;for Y,Y in  character :GetChildren()do if Y:IsA("BasePart")then if Y.CanCollide then  tbl28 [Y]=true;Y.CanCollide=false;end;end;end;end)
 										now = os.clock()
@@ -8333,6 +8376,14 @@ end)() then
 								if (v27 - arg2.Position).Magnitude > 10 then
 									local v28 = v27
 
+									if false and fn10(v28, arg2.Position) > 2000 then
+										if arg2.Position.Y < 2500 then
+											local str4 = ("Boat To %* %*"):format(v24.Name, fn2(v28))
+											arg4(str4)
+											fn33(v28, arg3)
+											return true
+										end
+									end
 
 									local str4 = ("Fly To %* Portal %*"):format(v24.Name, fn2(v28))
 									arg4(str4)
@@ -8561,6 +8612,12 @@ end)() then
 
 										if v25 then
 											if (v25.From - arg2.Position).Magnitude > 10 then
+												if false and fn10(v25.From, arg2.Position) > 2500 then
+													local str4 = ("Boat To %* Portal %*"):format(v25.Name, fn2(v25.From))
+													arg4(str4)
+													fn33(v25.From, arg3)
+													return true
+												end
 
 												local str4 = ("Fly To %* Portal %*"):format(v25.Name, fn2(v25.From))
 												arg4(str4)
@@ -8633,6 +8690,12 @@ end)() then
 
 							if arg.Y < -500 then
 								if arg2.Position.Y > -500 then
+									if false and fn10(Vector3.new(-16269.4, 24, 1371.7), arg2.Position) > 2000 then
+										local str4 = ("Boat To Submarine Worker %*"):format(fn2(Vector3.new(-16269.4, 24, 1371.7)))
+										arg4(str4)
+										fn33(Vector3.new(-16269.4, 24, 1371.7), arg3)
+										return true
+									end
 
 									if (Vector3.new(-16269.4, 24, 1371.7) - arg2.Position).Magnitude > 8 then
 										arg4("Go To Submarine Worker")
@@ -8654,6 +8717,16 @@ end)() then
 								end
 							end
 
+							if false and fn10(arg, arg2.Position) > 2000 then
+								if arg2.Position.Y < 2500 then
+									if arg.Y < 2500 then
+										local str4 = ("Boat To %* %*"):format(arg5, fn2(arg))
+										arg4(str4)
+										fn33(arg, arg3)
+										return true
+									end
+								end
+							end
 
 							local submergedIsland, mesh, n3, v, floor, health, str4
 
@@ -14960,6 +15033,42 @@ end)() then
 									end
 								end
 
+								local v39, str4
+
+								if isBoatUnavailable == tbl10.isBoatUnavailable then
+									if v34 then
+										if tbl10.wreckedBoat ~= v28 then
+											tbl10.wreckedBoat = v28
+											v39 = log
+											str4 = ("[Halloween] Boat Wrecked At %*, Buying New"):format(fn2(vehicleSeat.Position))
+											v39(str4)
+										end
+									end
+								else
+									tbl10.isBoatUnavailable = isBoatUnavailable
+									local v40 = log
+									local format = ("[Halloween] Boat %*").format
+									local str5 = "[Halloween] Boat %*"
+									local str6
+
+									if isBoatUnavailable then
+										str6 = "Unavailable: No Dealer"
+									else
+										str6 = "Available"
+									end
+
+									local v41 = format(str5, str6)
+									v40(v41)
+
+									if v34 then
+										if tbl10.wreckedBoat ~= v28 then
+											tbl10.wreckedBoat = v28
+											v39 = log
+											str4 = ("[Halloween] Boat Wrecked At %*, Buying New"):format(fn2(vehicleSeat.Position))
+											v39(str4)
+										end
+									end
+								end
 
 								if arg3.Position.Y < bossRealmDepth and arg2.Y > bossRealmDepth then
 									local v40 = tbl10
@@ -15028,6 +15137,264 @@ end)() then
 										return false
 									end
 
+									if flag19 then
+										if v38 then
+											if v35 > tbl10.boatDistance then
+												if fn10(v38, arg3.Position) < 60 then
+													tbl10.missingDealers[fn2(v38)] = true
+													v41 = log
+													str6 = ("[Halloween] Known Boat Dealer Missing At %*"):format(fn2(v38))
+													v41(str6)
+													return false
+												end
+
+												v42 = fn82
+												str7 = ("Fly To Known Boat Dealer %*"):format(fn2(v38))
+												v42(str7)
+												fn30(v38 + Vector3.new(0, 20, 0), { Height = 0 })
+												task.wait(0.2)
+												return false
+											end
+										end
+
+										if flag10 then
+											if humanoid then
+												tbl.LeaveSeat(humanoid)
+												if (arg3.Position - arg2).Magnitude <= arg5 then
+													return true
+												end
+												v40 = fn82
+												str5 = ("Fly To %*"):format(arg4)
+												v40(str5)
+												fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+												task.wait(0.2)
+												return false
+											end
+
+											if (arg3.Position - arg2).Magnitude <= arg5 then
+												return true
+											end
+											v40 = fn82
+											str5 = ("Fly To %*"):format(arg4)
+											v40(str5)
+											fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+											task.wait(0.2)
+											return false
+										end
+
+										if flag19 then
+											if v35 > tbl10.boatDistance then
+												flag20 = humanoid ~= nil and humanoid.SeatPart ~= nil
+												v43 = fn82
+												str8 = ("Boat To %* %*"):format(arg4, fn2(arg2))
+												v43(str8)
+												fn33(arg2, arg, { StaysSeated = true, CruiseHeight = math.max(160, arg2.Y + 15), ReplaceBoat = v34 })
+
+												if v34 then
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														tbl10.boatSitFailures = 0
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if flag20 then
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														tbl10.boatSitFailures = 0
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if vehicleSeat == nil then
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														tbl10.boatSitFailures = 0
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if (vehicleSeat.Position - arg3.Position).Magnitude < 20 then
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															tbl10.boatSitFailures = tbl10.boatSitFailures + 1
+
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														if humanoid then
+															if humanoid.SeatPart == nil then
+																if tbl10.boatSitFailures >= 2 then
+																	tbl10.boatSitFailures = 0
+																	tbl10.boatSkippedUntil = os.clock() + 30
+																	log("[Halloween] Boat Skipped 30 s: Sit Failed")
+																end
+
+																return false
+															end
+
+															tbl10.boatSitFailures = 0
+
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if humanoid then
+													if humanoid.SeatPart == nil then
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													tbl10.boatSitFailures = 0
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+										end
+
+										if humanoid then
+											tbl.LeaveSeat(humanoid)
+											if (arg3.Position - arg2).Magnitude <= arg5 then
+												return true
+											end
+											v40 = fn82
+											str5 = ("Fly To %*"):format(arg4)
+											v40(str5)
+											fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+											task.wait(0.2)
+											return false
+										end
+
+										if (arg3.Position - arg2).Magnitude <= arg5 then
+											return true
+										end
+										v40 = fn82
+										str5 = ("Fly To %*"):format(arg4)
+										v40(str5)
+										fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+										task.wait(0.2)
+										return false
+									end
 
 									if flag10 then
 										if humanoid then
@@ -15054,6 +15421,163 @@ end)() then
 										return false
 									end
 
+									if flag19 then
+										if v35 > tbl10.boatDistance then
+											flag20 = humanoid ~= nil and humanoid.SeatPart ~= nil
+											v43 = fn82
+											str8 = ("Boat To %* %*"):format(arg4, fn2(arg2))
+											v43(str8)
+											fn33(arg2, arg, { StaysSeated = true, CruiseHeight = math.max(160, arg2.Y + 15), ReplaceBoat = v34 })
+
+											if v34 then
+												if humanoid then
+													if humanoid.SeatPart ~= nil then
+														tbl10.boatSitFailures = 0
+													end
+												end
+											else
+												if flag20 then
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														tbl10.boatSitFailures = 0
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if vehicleSeat == nil then
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														tbl10.boatSitFailures = 0
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if not ((vehicleSeat.Position - arg3.Position).Magnitude < 20) then
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														tbl10.boatSitFailures = 0
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if humanoid then
+													if humanoid.SeatPart ~= nil then
+														if humanoid then
+															if humanoid.SeatPart == nil then
+																if tbl10.boatSitFailures >= 2 then
+																	tbl10.boatSitFailures = 0
+																	tbl10.boatSkippedUntil = os.clock() + 30
+																	log("[Halloween] Boat Skipped 30 s: Sit Failed")
+																end
+
+																return false
+															end
+
+															tbl10.boatSitFailures = 0
+
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													tbl10.boatSitFailures = tbl10.boatSitFailures + 1
+												end
+											end
+
+											if tbl10.boatSitFailures >= 2 then
+												tbl10.boatSitFailures = 0
+												tbl10.boatSkippedUntil = os.clock() + 30
+												log("[Halloween] Boat Skipped 30 s: Sit Failed")
+											end
+
+											return false
+										end
+									end
 
 									if humanoid then
 										tbl.LeaveSeat(humanoid)
@@ -15079,6 +15603,264 @@ end)() then
 									return false
 								end
 
+								if flag19 then
+									if v38 then
+										if v35 > tbl10.boatDistance then
+											if fn10(v38, arg3.Position) < 60 then
+												tbl10.missingDealers[fn2(v38)] = true
+												v41 = log
+												str6 = ("[Halloween] Known Boat Dealer Missing At %*"):format(fn2(v38))
+												v41(str6)
+												return false
+											end
+
+											v42 = fn82
+											str7 = ("Fly To Known Boat Dealer %*"):format(fn2(v38))
+											v42(str7)
+											fn30(v38 + Vector3.new(0, 20, 0), { Height = 0 })
+											task.wait(0.2)
+											return false
+										end
+									end
+
+									if flag10 then
+										if humanoid then
+											tbl.LeaveSeat(humanoid)
+											if (arg3.Position - arg2).Magnitude <= arg5 then
+												return true
+											end
+											v40 = fn82
+											str5 = ("Fly To %*"):format(arg4)
+											v40(str5)
+											fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+											task.wait(0.2)
+											return false
+										end
+
+										if (arg3.Position - arg2).Magnitude <= arg5 then
+											return true
+										end
+										v40 = fn82
+										str5 = ("Fly To %*"):format(arg4)
+										v40(str5)
+										fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+										task.wait(0.2)
+										return false
+									end
+
+									if flag19 then
+										if v35 > tbl10.boatDistance then
+											flag20 = humanoid ~= nil and humanoid.SeatPart ~= nil
+											v43 = fn82
+											str8 = ("Boat To %* %*"):format(arg4, fn2(arg2))
+											v43(str8)
+											fn33(arg2, arg, { StaysSeated = true, CruiseHeight = math.max(160, arg2.Y + 15), ReplaceBoat = v34 })
+
+											if v34 then
+												if humanoid then
+													if humanoid.SeatPart == nil then
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													tbl10.boatSitFailures = 0
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if flag20 then
+												if humanoid then
+													if humanoid.SeatPart == nil then
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													tbl10.boatSitFailures = 0
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if vehicleSeat == nil then
+												if humanoid then
+													if humanoid.SeatPart == nil then
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													tbl10.boatSitFailures = 0
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if (vehicleSeat.Position - arg3.Position).Magnitude < 20 then
+												if humanoid then
+													if humanoid.SeatPart == nil then
+														tbl10.boatSitFailures = tbl10.boatSitFailures + 1
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if humanoid then
+														if humanoid.SeatPart == nil then
+															if tbl10.boatSitFailures >= 2 then
+																tbl10.boatSitFailures = 0
+																tbl10.boatSkippedUntil = os.clock() + 30
+																log("[Halloween] Boat Skipped 30 s: Sit Failed")
+															end
+
+															return false
+														end
+
+														tbl10.boatSitFailures = 0
+
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if humanoid then
+												if humanoid.SeatPart == nil then
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												tbl10.boatSitFailures = 0
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if tbl10.boatSitFailures >= 2 then
+												tbl10.boatSitFailures = 0
+												tbl10.boatSkippedUntil = os.clock() + 30
+												log("[Halloween] Boat Skipped 30 s: Sit Failed")
+											end
+
+											return false
+										end
+									end
+
+									if humanoid then
+										tbl.LeaveSeat(humanoid)
+										if (arg3.Position - arg2).Magnitude <= arg5 then
+											return true
+										end
+										v40 = fn82
+										str5 = ("Fly To %*"):format(arg4)
+										v40(str5)
+										fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+										task.wait(0.2)
+										return false
+									end
+
+									if (arg3.Position - arg2).Magnitude <= arg5 then
+										return true
+									end
+									v40 = fn82
+									str5 = ("Fly To %*"):format(arg4)
+									v40(str5)
+									fn30(arg2 + Vector3.new(0, 2, 0), { Height = 0 })
+									task.wait(0.2)
+									return false
+								end
 
 								if flag10 then
 									if humanoid then
@@ -15105,6 +15887,195 @@ end)() then
 									return false
 								end
 
+								if flag19 then
+									if v35 > tbl10.boatDistance then
+										flag20 = humanoid ~= nil and humanoid.SeatPart ~= nil
+										v43 = fn82
+										str8 = ("Boat To %* %*"):format(arg4, fn2(arg2))
+										v43(str8)
+										fn33(arg2, arg, { StaysSeated = true, CruiseHeight = math.max(160, arg2.Y + 15), ReplaceBoat = v34 })
+
+										if v34 then
+											if humanoid then
+												if humanoid.SeatPart == nil then
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												tbl10.boatSitFailures = 0
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if tbl10.boatSitFailures >= 2 then
+												tbl10.boatSitFailures = 0
+												tbl10.boatSkippedUntil = os.clock() + 30
+												log("[Halloween] Boat Skipped 30 s: Sit Failed")
+											end
+
+											return false
+										end
+
+										if flag20 then
+											if humanoid then
+												if humanoid.SeatPart == nil then
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												tbl10.boatSitFailures = 0
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if tbl10.boatSitFailures >= 2 then
+												tbl10.boatSitFailures = 0
+												tbl10.boatSkippedUntil = os.clock() + 30
+												log("[Halloween] Boat Skipped 30 s: Sit Failed")
+											end
+
+											return false
+										end
+
+										if vehicleSeat == nil then
+											if humanoid then
+												if humanoid.SeatPart == nil then
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												tbl10.boatSitFailures = 0
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if tbl10.boatSitFailures >= 2 then
+												tbl10.boatSitFailures = 0
+												tbl10.boatSkippedUntil = os.clock() + 30
+												log("[Halloween] Boat Skipped 30 s: Sit Failed")
+											end
+
+											return false
+										end
+
+										if (vehicleSeat.Position - arg3.Position).Magnitude < 20 then
+											if humanoid then
+												if humanoid.SeatPart == nil then
+													tbl10.boatSitFailures = tbl10.boatSitFailures + 1
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if humanoid then
+													if humanoid.SeatPart == nil then
+														if tbl10.boatSitFailures >= 2 then
+															tbl10.boatSitFailures = 0
+															tbl10.boatSkippedUntil = os.clock() + 30
+															log("[Halloween] Boat Skipped 30 s: Sit Failed")
+														end
+
+														return false
+													end
+
+													tbl10.boatSitFailures = 0
+
+													if tbl10.boatSitFailures >= 2 then
+														tbl10.boatSitFailures = 0
+														tbl10.boatSkippedUntil = os.clock() + 30
+														log("[Halloween] Boat Skipped 30 s: Sit Failed")
+													end
+
+													return false
+												end
+
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											if tbl10.boatSitFailures >= 2 then
+												tbl10.boatSitFailures = 0
+												tbl10.boatSkippedUntil = os.clock() + 30
+												log("[Halloween] Boat Skipped 30 s: Sit Failed")
+											end
+
+											return false
+										end
+
+										if humanoid then
+											if humanoid.SeatPart == nil then
+												if tbl10.boatSitFailures >= 2 then
+													tbl10.boatSitFailures = 0
+													tbl10.boatSkippedUntil = os.clock() + 30
+													log("[Halloween] Boat Skipped 30 s: Sit Failed")
+												end
+
+												return false
+											end
+
+											tbl10.boatSitFailures = 0
+
+											if tbl10.boatSitFailures >= 2 then
+												tbl10.boatSitFailures = 0
+												tbl10.boatSkippedUntil = os.clock() + 30
+												log("[Halloween] Boat Skipped 30 s: Sit Failed")
+											end
+
+											return false
+										end
+
+										if tbl10.boatSitFailures >= 2 then
+											tbl10.boatSitFailures = 0
+											tbl10.boatSkippedUntil = os.clock() + 30
+											log("[Halloween] Boat Skipped 30 s: Sit Failed")
+										end
+
+										return false
+									end
+								end
 
 								if humanoid then
 									tbl.LeaveSeat(humanoid)
@@ -28240,12 +29211,12 @@ end)() then
 						return nightZHub.IsActive(arg)
 					end
 
-					nightZHub.MoveTo = function(arg, arg2, arg3, arg4)
+					nightZHub.MoveTo = function(arg, arg2, arg3, arg4, arg5)
 						local now = os.clock()
 
 						while true do
 							if nightZHub.IsActive(arg) then
-								if os.clock() - now < 600 then
+								if os.clock() - now < (arg5 or 600) then
 									local v24, v25, v26 = nightZHub.GetBody()
 
 									if v26 then
@@ -30456,7 +31427,16 @@ end)() then
 										{ "Crafts", "Dragon Hunter and Fossil Expert", "tag" },
 									},
 								},
-								{ Name = "Event", Desc = "Seasonal events", Icon = "eye" },
+								{
+									Name = "Event",
+									Title = "Events",
+									Desc = "Seasonal events, Christmas",
+									Icon = "eye",
+									Sections = {
+										{ "Christmas Event", "Gift boxes, mobs, Krampus", "tag" },
+										{ "Fruit Christmas Event", "Present box, holiday gifts, gacha", "tag" },
+									},
+								},
 								{
 									Name = "Fishing",
 									Desc = "Fish, bait, angler quests",
@@ -30537,6 +31517,8 @@ end)() then
 								["Farm/Main/Level"] = "Farm/Main/Auto Farm",
 								["Farm/Main/Material"] = "Farm/Material/Material",
 								["Events/Chests"] = "Farm/Material/Chests",
+								["Events/Christmas Event"] = "Event//Christmas Event",
+								["Events/Fruit Christmas Event"] = "Event//Fruit Christmas Event",
 								["Events/Leviathan"] = "Sea/Leviathan/Leviathan",
 								["Sea/Event/Leviathan"] = "Sea/Leviathan/Leviathan",
 								["Events/Islands"] = "Sea/Event/Kitsune",
@@ -35468,7 +36450,7 @@ end)() then
 
 					tbl21.TalkDealer = function()
 						local children, v, v16 = v4.NPCs:GetChildren()
-						local n = 60
+						local n = 140
 						local v17 = nil
 
 						for _, v20 in children, v, v16 do
@@ -35526,6 +36508,20 @@ end)() then
 						end
 					end
 
+					-- the real dealer NPC (any distance, if streamed in)
+					tbl21.FindDealer = function()
+						local best, bestDist = nil, math.huge
+						for _, npc in v4.NPCs:GetChildren() do
+							if npc.Name == "Luxury Boat Dealer" then
+								local ok, d = pcall(function() return tbl19.Distance(npc:GetPivot().Position) end)
+								if ok and d and d < bestDist then
+									best, bestDist = npc, d
+								end
+							end
+					end
+						return best, bestDist
+					end
+
 					tbl21.Boat = function(arg)
 						local count = #tbl21.BoatDealers
 						local function snapshot()
@@ -35578,12 +36574,23 @@ end)() then
 							dest = tbl21.BoatDealers[arg.BoatIndex]
 						end
 
-						if nightZHub.MoveTo(arg, dest, "Luxury Boat Dealer", 15) then
-							local before2 = snapshot()
-							if tbl21.TalkDealer() then
-								if snapshot() ~= before2 then
-									arg.StuckBoat = 0
-								end
+						-- never sit on one spot for minutes: short, bounded trips, and aim at the dealer NPC itself once it streams in
+						local npc = tbl21.FindDealer()
+						if npc then
+							local ok, pos = pcall(function() return npc:GetPivot().Position end)
+							if ok then dest = pos + Vector3.new(0, 3, 6) end
+						end
+
+						arg.Log("CDK Boat: going to dealer " .. tostring(arg.BoatIndex or "hint"))
+						local arrived = nightZHub.MoveTo(arg, dest, "Luxury Boat Dealer", 40, 25)
+						if not arrived then
+							arg.Log("CDK Boat: could not reach dealer in 25s, trying next / talking from here")
+						end
+
+						local before2 = snapshot()
+						if tbl21.TalkDealer() then
+							if snapshot() ~= before2 then
+								arg.StuckBoat = 0
 							end
 						end
 						nightZHub.Wait(arg, 3)
@@ -47277,6 +48284,634 @@ end)() then
 						Every = 5,
 					}
 
+										local tbl50 = {
+						In = "Islands",
+						Name = "Auto Blaze Ember",
+						Vietnamese = "Tự Động Blaze Ember",
+						Desc = "Picks up Blaze Ember drops, takes the Dragon Hunter quest and burns the trees for more",
+						Sea = "Sea3",
+						Run = function(arg)
+							arg.Log("Blaze Ember " .. nightZHub.CountMaterial("Blaze Ember"))
+							return tbl27.BlazeEmber(arg)
+						end,
+						Ready = function()
+							return 50
+						end,
+					}
+
+					local tbl47 = {
+						In = "Islands",
+						Name = "Auto Prehistoric",
+						Lock = tbl27.PrehistoricLock,
+						Vietnamese = "Tự Động Prehistoric",
+						Desc = "Find island, relic, golems, eggs, bones",
+						Sea = "Sea3",
+						Run = tbl27.Prehistoric,
+						Ready = function()
+							local prehistoricIsland = v4.Map:FindFirstChild("PrehistoricIsland")
+
+							if prehistoricIsland then
+								if prehistoricIsland == tbl27.DoneIsland then
+									return
+								end
+							elseif not tbl27.HasMagnet() then
+								if nightZHub.IsOn("Auto Volcanic Magnet") then
+									return
+								end
+							end
+
+							return tbl29.IslandReady("PrehistoricIsland")()
+						end,
+					}
+
+					tbl27.CollectCore = function()
+						local island = v4.Map:FindFirstChild("PrehistoricIsland")
+						return island and island:FindFirstChild("Core"), island
+					end
+
+					local tbl47b = {
+						In = "Islands",
+						Name = "Auto Collect Dragon Egg",
+						Vietnamese = "Tự Động Nhặt Dragon Egg",
+						Desc = "Picks up every Dragon Egg on the Prehistoric Island",
+						Sea = "Sea3",
+						Run = function(arg)
+							local core = tbl27.CollectCore()
+							local egg = core and tbl27.DragonEgg(core)
+
+							if egg then
+								if not tbl27.Prompt(arg, egg, "Dragon Egg") then
+									nightZHub.Wait(arg, 1)
+								end
+								return
+							end
+
+							arg.Log("Wait Dragon Egg")
+							return nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							local core = tbl27.CollectCore()
+
+							if core and tbl27.DragonEgg(core) then
+								return 55
+							end
+						end,
+					}
+
+					local tbl47c = {
+						In = "Islands",
+						Name = "Auto Collect Bones",
+						Vietnamese = "Tự Động Nhặt Xương",
+						Desc = "Picks up every Dino Bone on the Prehistoric Island",
+						Sea = "Sea3",
+						Run = function(arg)
+							local bone = v4:FindFirstChild("DinoBone")
+
+							if bone and bone:IsA("BasePart") then
+								arg.Log("Pick Dino Bone")
+								nightZHub.MoveTo(arg, bone.Position, "Dino Bone", 3)
+								return nightZHub.Wait(arg, 0.5)
+							end
+
+							arg.Log("Wait Dino Bone")
+							return nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							local bone = v4:FindFirstChild("DinoBone")
+
+							if bone and bone:IsA("BasePart") then
+								return 55
+							end
+						end,
+					}
+
+					local tbl48 = {
+						In = "Farm",
+						Name = "Auto Chest",
+						Vietnamese = "Tự Động Rương",
+						Desc = "Collect chests, stop on a legendary item",
+						Run = tbl28.Chest,
+						Ready = tbl29.ChestReady,
+						Slice = 60,
+						Rest = 120,
+					}
+
+					local tbl49 = {
+						In = "Farm",
+						Name = "Auto Berry",
+						Vietnamese = "Tự Động Berry",
+						Desc = "Collect every berry bush",
+						Run = tbl28.Berry,
+						Ready = tbl29.BerryReady,
+						Slice = 60,
+						Rest = 120,
+						Every = 5,
+					}
+
+					-- ===== Christmas event =====
+					tbl27.Xmas = { Boxes = {}, Hit = 0, Summon = 0, Gate = 0, ElfAt = 0, Data = nil, Busy = false }
+
+					local xmas = tbl27.Xmas
+					xmas.CS = game:GetService("CollectionService")
+
+					xmas.Remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+
+					xmas.Boxes = function()
+						local folder = v4:FindFirstChild("ChristmasGiftBoxes")
+						local best, bestDist = nil, math.huge
+						local _, _, root = nightZHub.GetBody()
+
+						if folder and root then
+							for _, box in folder:GetChildren() do
+								local core = box:FindFirstChild("Core")
+
+								if core and box:GetAttribute("GiftBoxState") ~= "Broken" and (xmas.Skip == nil or (xmas.Skip[box] or 0) < os.clock()) then
+									local d = (core.Position - root.Position).Magnitude
+
+									if d < bestDist then
+										best, bestDist = box, d
+									end
+								end
+							end
+						end
+
+						return best
+					end
+
+					xmas.Mobs = function()
+						local best, bestDist = nil, math.huge
+						local _, _, root = nightZHub.GetBody()
+
+						if root then
+							for _, mob in xmas.CS:GetTagged("ChristmasGiftMob") do
+								local hum = mob:FindFirstChildOfClass("Humanoid")
+								local mroot = mob:FindFirstChild("HumanoidRootPart")
+
+								if hum and hum.Health > 0 and mroot and mob:IsDescendantOf(workspace) then
+									local d = (mroot.Position - root.Position).Magnitude
+
+									if d < bestDist then
+										best, bestDist = mob, d
+									end
+								end
+							end
+						end
+
+						return best
+					end
+
+					xmas.Melee = function()
+						local char, hum = nightZHub.GetBody()
+
+						if not char then return end
+
+						for _, parent in { char, game:GetService("Players").LocalPlayer.Backpack } do
+							for _, tool in parent:GetChildren() do
+								if tool:IsA("Tool") and tool.ToolTip == "Melee" then
+									if tool.Parent ~= char and hum then
+										hum:EquipTool(tool)
+										task.wait(0.2)
+									end
+
+									return tool
+								end
+							end
+						end
+					end
+
+					xmas.Status = function()
+						if xmas.Busy or not xmas.Remotes or os.clock() < xmas.ElfAt then return xmas.Data end
+
+						local elf = xmas.Remotes:FindFirstChild("ChristmasTreeElf")
+						xmas.ElfAt = os.clock() + 6
+
+						if elf then
+							xmas.Busy = true
+							local ok, data = pcall(elf.InvokeServer, elf, "Status")
+							xmas.Busy = false
+							xmas.Data = ok and type(data) == "table" and data or nil
+						end
+
+						return xmas.Data
+					end
+
+					xmas.ItemsText = function()
+						local data = xmas.Data
+						local out = {}
+
+						if data and data.Items then
+							for _, item in data.Items do
+								table.insert(out, (tostring(item.Item):gsub("^Christmas ", "")) .. " " .. tostring(item.Have) .. "/" .. tostring(item.Need))
+							end
+						end
+
+						return table.concat(out, " | ")
+					end
+
+					xmas.EBreak = {
+						In = "Christmas",
+						Name = "Auto Break Gift Boxes",
+						Vietnamese = "Tự Động Đập Hộp Quà",
+						Desc = "Flies to every Christmas gift box and breaks it with melee",
+						Run = function(arg)
+							local box = xmas.Boxes()
+							local _, _, root = nightZHub.GetBody()
+
+							if not (box and root) then
+								arg.Log("Wait Gift Box")
+								return nightZHub.Wait(arg, 2)
+							end
+
+							local core = box.Core
+							arg.Log("Break Gift Box " .. tostring(box:GetAttribute("GiftBoxHits") or 0))
+
+							if (core.Position - root.Position).Magnitude > 6 then
+								nightZHub.MoveTo(arg, core.Position + Vector3.new(0, 2, 4), "Gift Box", 5, 20)
+								return
+							end
+
+							if not xmas.Melee() then
+								arg.Log("Need a melee weapon")
+								return nightZHub.Wait(arg, 2)
+							end
+
+							xmas.Skip = xmas.Skip or {}
+							xmas.Since = xmas.Since or {}
+
+							if xmas.Last ~= box then
+								xmas.Last, xmas.Since[box] = box, os.clock()
+							end
+
+							-- a box that does not break after 8 seconds is skipped for 20 seconds
+							if os.clock() - (xmas.Since[box] or os.clock()) > 8 then
+								xmas.Skip[box] = os.clock() + 20
+								xmas.Last = nil
+								return
+							end
+
+							if os.clock() >= xmas.Hit then
+								local attack = tbl.Remote("RegisterAttack")
+								local hit = tbl.Remote("RegisterHit")
+
+								if attack and hit then
+									root.CFrame = CFrame.lookAt(root.Position, Vector3.new(core.Position.X, root.Position.Y, core.Position.Z))
+									pcall(attack.FireServer, attack, 0.4, 1)
+
+									for _, name in { "BoxLid", "RibbonLid", "RibbonBow", "RibbonBody", "BoxBody" } do
+										local part = box:FindFirstChild(name, true)
+
+										if part and part:IsA("BasePart") then
+											pcall(hit.FireServer, hit, part)
+										end
+									end
+
+									xmas.Hit = os.clock() + 0.55
+								end
+							end
+
+							task.wait(0.1)
+						end,
+						Ready = function()
+							if xmas.Boxes() then
+								return 56
+							end
+						end,
+					}
+
+					xmas.EMobs = {
+						In = "Christmas",
+						Name = "Auto Kill Christmas Mobs",
+						Vietnamese = "Tự Động Diệt Quái Giáng Sinh",
+						Desc = "Hunts the gift mobs that spawn during the event",
+						Run = function(arg)
+							local mob = xmas.Mobs()
+
+							if not mob then
+								arg.Log("Wait Christmas Mob")
+								return nightZHub.Wait(arg, 2)
+							end
+
+							arg.Log("Fight " .. mob.Name)
+							nightZHub.Attack(arg, mob)
+						end,
+						Ready = function()
+							if xmas.Mobs() then
+								return 57
+							end
+						end,
+					}
+
+					xmas.EKrampus = {
+						In = "Christmas",
+						Name = "Auto Summon & Kill Krampus",
+						Vietnamese = "Tự Động Triệu Hồi & Diệt Krampus",
+						Desc = "Delivers the Tree Elf items, summons Krampus, enters the gate and kills him",
+						Run = function(arg)
+							local _, _, root = nightZHub.GetBody()
+							local state = v4:GetAttribute("ChristmasKrampusFight")
+							local boss = v4:FindFirstChild("Enemies") and v4.Enemies:FindFirstChild("Krampus")
+
+							if not root then return nightZHub.Wait(arg, 1) end
+
+							-- fight
+							if boss and boss:FindFirstChildOfClass("Humanoid") and boss.Humanoid.Health > 0 then
+								arg.Log("Fight Krampus")
+								nightZHub.Attack(arg, boss)
+								return
+							end
+
+							-- gate open: walk in
+							if state == "Open" then
+								local map = v4:FindFirstChild("Map")
+								local candy = map and map:FindFirstChild("CandyCane")
+								local gate = candy and candy:GetPivot() * CFrame.new(187.2025, -80.6957, 112.9297)
+
+								arg.Log("Enter Krampus Gate")
+
+								if gate then
+									if (gate.Position - root.Position).Magnitude > 12 then
+										nightZHub.MoveTo(arg, gate.Position, "Krampus Gate", 8, 25)
+									elseif xmas.Remotes and os.clock() >= xmas.Gate then
+										xmas.Gate = os.clock() + 1.2
+										local remote = xmas.Remotes:FindFirstChild("ChristmasKrampusGate")
+
+										if remote then
+											pcall(remote.FireServer, remote, "Enter")
+										end
+									end
+								end
+
+								return nightZHub.Wait(arg, 0.3)
+							end
+
+							if state and state ~= "" then
+								arg.Log("Krampus | " .. tostring(state))
+								return nightZHub.Wait(arg, 2)
+							end
+
+							local data = xmas.Status()
+
+							if data and data.Open and not data.Fight and os.clock() >= xmas.Summon then
+								local npcs = v4:FindFirstChild("NPCs")
+								local elf = npcs and npcs:FindFirstChild("Tree Elf")
+								local pos = elf and elf:GetPivot().Position or Vector3.new(-1311, 32, -14694.5)
+
+								if (pos - root.Position).Magnitude > 12 then
+									arg.Log("Go To Tree Elf")
+									nightZHub.MoveTo(arg, pos + Vector3.new(0, 2, 4), "Tree Elf", 8, 30)
+									return
+								end
+
+								local remote = xmas.Remotes and xmas.Remotes:FindFirstChild("ChristmasTreeElf")
+
+								if remote then
+									local ok, result = pcall(remote.InvokeServer, remote, "Summon")
+									arg.Log("Krampus | " .. tostring(result))
+									xmas.Summon = os.clock() + (ok and result == "Summoned" and 45 or 15)
+									xmas.ElfAt = 0
+								end
+
+								return nightZHub.Wait(arg, 1)
+							end
+
+							local text = xmas.ItemsText()
+							arg.Log(text ~= "" and ("Tree Elf | " .. text) or "Wait Tree Elf")
+							nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							local state = v4:GetAttribute("ChristmasKrampusFight")
+							local boss = v4:FindFirstChild("Enemies") and v4.Enemies:FindFirstChild("Krampus")
+
+							if boss or state == "Open" then
+								return 58
+							end
+
+							local data = xmas.Status()
+
+							if data and data.Open and not data.Fight and os.clock() >= xmas.Summon then
+								return 52
+							end
+						end,
+					}
+
+					xmas.Present = function()
+						local origin = v4:FindFirstChild("_WorldOrigin")
+						local gift = origin and origin:FindFirstChild("Present")
+
+						if gift and gift:FindFirstChild("Box") then
+							local prompt = gift.Box:FindFirstChild("ProximityPrompt")
+
+							if prompt and prompt.Enabled then
+								return gift.Box, prompt
+							end
+						end
+
+						local giant = v4:FindFirstChild("GiantPresent")
+						local prompt = giant and giant:FindFirstChildWhichIsA("ProximityPrompt", true)
+
+						if prompt and prompt.Enabled and prompt.Parent:IsA("BasePart") then
+							return prompt.Parent, prompt
+						end
+					end
+
+					xmas.EPresent = {
+						In = "ChristmasFruit",
+						Name = "Auto Present Event",
+						Vietnamese = "Tự Động Sự Kiện Quà",
+						Desc = "Collects the present box when the countdown ends and waits at the pad",
+						Run = function(arg)
+							local part, prompt = xmas.Present()
+							local _, _, root = nightZHub.GetBody()
+
+							if not root then return nightZHub.Wait(arg, 1) end
+
+							if part and prompt then
+								arg.Log("Collect Present")
+
+								if (part.Position - root.Position).Magnitude > 8 then
+									nightZHub.MoveTo(arg, part.Position + Vector3.new(0, 3, 0), "Present", 6, 30)
+									return
+								end
+
+								if fireproximityprompt then
+									pcall(fireproximityprompt, prompt)
+								end
+
+								return nightZHub.Wait(arg, 0.5)
+							end
+
+							local pad = v4:FindFirstChild("PresentPad")
+
+							if pad and pad:IsA("BasePart") then
+								local spot = pad.Position + Vector3.new(0, pad.Size.Y / 2 + 8, 0)
+								arg.Log("Wait Present Box")
+
+								if (spot - root.Position).Magnitude > 18 then
+									nightZHub.MoveTo(arg, spot, "Present Pad", 10, 30)
+									return
+								end
+
+								return nightZHub.Wait(arg, 1)
+							end
+
+							arg.Log("Wait Present Pad")
+							nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							if xmas.Present() then
+								return 54
+							end
+						end,
+					}
+
+					xmas.Gifts = function()
+						local char = game:GetService("Players").LocalPlayer.Character
+
+						for _, parent in { game:GetService("Players").LocalPlayer.Backpack, char } do
+							if parent then
+								for _, tool in parent:GetChildren() do
+									if tool:IsA("Tool") and string.find(tool.Name, "Holiday Gift") then
+										return tool
+									end
+								end
+							end
+						end
+					end
+
+					xmas.EOpen = {
+						In = "ChristmasFruit",
+						Name = "Auto Open Box",
+						Vietnamese = "Tự Động Mở Hộp Quà",
+						Desc = "Uses every Holiday Gift in your inventory",
+						Run = function(arg)
+							local tool = xmas.Gifts()
+							local char, hum = nightZHub.GetBody()
+
+							if tool and char and hum then
+								arg.Log("Open " .. tool.Name)
+
+								if tool.Parent ~= char then
+									hum:EquipTool(tool)
+									task.wait(0.25)
+								end
+
+								pcall(tool.Activate, tool)
+								return nightZHub.Wait(arg, 1.2)
+							end
+
+							nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							if xmas.Gifts() then
+								return 53
+							end
+						end,
+					}
+
+					xmas.Say = function(label, prefix, text)
+						if label and label.Parent then
+							label.Text = prefix .. " | " .. tostring(text)
+						end
+					end
+
+					xmas.Wrap = function(entry, key, prefix)
+						local run = entry.Run
+
+						entry.Run = function(arg, ...)
+							if not arg.XmasWrapped then
+								arg.XmasWrapped = true
+								local log = arg.Log
+
+								arg.Log = function(text, ...)
+									xmas.Say(xmas.Labels and xmas.Labels[key], prefix, text)
+									return log(text, ...)
+								end
+							end
+
+							return run(arg, ...)
+						end
+					end
+
+					xmas.Wrap(xmas.EBreak, "Christmas", "Christmas")
+					xmas.Wrap(xmas.EMobs, "Christmas", "Christmas")
+					xmas.Wrap(xmas.EKrampus, "Christmas", "Christmas")
+					xmas.Wrap(xmas.EPresent, "Present", "Present Event")
+					xmas.Wrap(xmas.EOpen, "Present", "Present Event")
+
+					xmas.EStore = {
+						In = "ChristmasFruit",
+						Name = "Auto Store Box",
+						Vietnamese = "Tự Động Cất Hộp Quà",
+						Desc = "Stores the Holiday Gift in your fruit inventory",
+						Run = function(arg)
+							local tool = xmas.Gifts()
+
+							if tool and not tool:FindFirstChild("Ignored") then
+								arg.Log("Store " .. tool.Name)
+								local ok = pcall(tbl.Invoke, "StoreFruit", tool:GetAttribute("OriginalName") or tool.Name, tool)
+
+								if ok then
+									Instance.new("IntValue", tool).Name = "Ignored"
+								end
+
+								return nightZHub.Wait(arg, 1)
+							end
+
+							nightZHub.Wait(arg, 2)
+						end,
+						Ready = function()
+							local tool = xmas.Gifts()
+
+							if tool and not tool:FindFirstChild("Ignored") then
+								return 53
+							end
+						end,
+					}
+
+					xmas.GachaAt = 0
+
+					xmas.EGacha = {
+						In = "ChristmasFruit",
+						Name = "Auto Festive Gacha",
+						Vietnamese = "Tự Động Quay Festive Gacha",
+						Desc = "Rolls the Winter gacha every 10 seconds",
+						Run = function(arg)
+							xmas.GachaAt = os.clock() + 10
+							local labels = xmas.Labels
+							local modules = game:GetService("ReplicatedStorage"):FindFirstChild("Modules")
+							local net = modules and modules:FindFirstChild("Net")
+							local rf = net and net:FindFirstChild("RF/GachaNetworkRF")
+
+							if not rf then
+								xmas.Say(labels and labels.Gacha, "Festive Gacha", "Remote unavailable")
+								return nightZHub.Wait(arg, 5)
+							end
+
+							xmas.Say(labels and labels.Gacha, "Festive Gacha", "Calling...")
+							arg.Log("Festive Gacha")
+							local ok, result, info = pcall(rf.InvokeServer, rf, { Context = "Purchase", BoxName = "Winter26Gacha" })
+							local text
+
+							if ok and result == true then
+								text = "Rolled!"
+							elseif ok and type(info) == "table" and type(info.ErrorMessage) == "string" and info.ErrorMessage ~= "" then
+								text = info.ErrorMessage
+							elseif ok then
+								text = "Waiting"
+							else
+								text = "Error"
+							end
+
+							xmas.Say(labels and labels.Gacha, "Festive Gacha", text)
+							nightZHub.Wait(arg, 1)
+						end,
+						Ready = function()
+							if os.clock() >= xmas.GachaAt then
+								return 51
+							end
+						end,
+					}
+
 					autos[1] = tbl30
 					autos[2] = tbl31
 					autos[3] = tbl32
@@ -47300,6 +48935,13 @@ end)() then
 					autos[21] = tbl50
 					autos[22] = tbl47b
 					autos[23] = tbl47c
+					autos[24] = xmas.EBreak
+					autos[25] = xmas.EMobs
+					autos[26] = xmas.EKrampus
+					autos[27] = xmas.EPresent
+					autos[28] = xmas.EOpen
+					autos[29] = xmas.EStore
+					autos[30] = xmas.EGacha
 					tbl29.Autos = autos
 				end
 
@@ -47311,6 +48953,57 @@ end)() then
 				tbl29.Ui.Leviathan = tbl29.Ui.Events:AddSection({ Name = "Leviathan", Desc = "Frozen Dimension hunt", Icon = "globe" })
 				tbl29.Ui.Islands = tbl29.Ui.Events:AddSection({ Name = "Islands", Desc = "Kitsune, Mirage, Prehistoric", Icon = "eye" })
 				tbl29.Ui.Farm = tbl29.Ui.Events:AddSection({ Name = "Chests", Desc = "Chests and berries", Icon = "tag" })
+				tbl29.Ui.Christmas = tbl29.Ui.Events:AddSection({ Name = "Christmas Event", Desc = "Auto Christmas: gift boxes, mobs, Krampus", Icon = "tag" })
+				tbl29.Ui.ChristmasFruit = tbl29.Ui.Events:AddSection({ Name = "Fruit Christmas Event", Desc = "Present box, holiday gifts, festive gacha", Icon = "tag" })
+
+				do
+					local xm = tbl27.Xmas
+					xm.Labels = {
+						Christmas = tbl29.Ui.Christmas:AddLabel("Christmas | Off"),
+						Elf = tbl29.Ui.Christmas:AddLabel("Tree Elf | No data"),
+						Countdown = tbl29.Ui.ChristmasFruit:AddLabel("Present Countdown | Loading..."),
+						Present = tbl29.Ui.ChristmasFruit:AddLabel("Present Event | Off"),
+						Gacha = tbl29.Ui.ChristmasFruit:AddLabel("Festive Gacha | Off"),
+					}
+
+					nightZHub.Every(1, function()
+						local at = v4:GetAttribute("ChristmasPresentsAt")
+						local text
+
+						if type(at) == "number" then
+							local left = math.max(0, math.floor(at - v4:GetServerTimeNow()))
+							text = string.format("%02d:%02d:%02d", math.floor(left / 3600), math.floor(left % 3600 / 60), left % 60)
+
+							if xm.Present() then
+								text = "ACTIVE (Box spawned)"
+							end
+						else
+							text = "No timer"
+						end
+
+						xm.Say(xm.Labels.Countdown, "Present Countdown", text)
+
+						if xm.Data then
+							local items = xm.ItemsText()
+
+							if items ~= "" then
+								xm.Say(xm.Labels.Elf, "Tree Elf", items)
+							end
+						end
+					end)
+
+					nightZHub.Button(tbl29.Ui.ChristmasFruit, "Open Gacha Shop", "Mở Cửa Hàng Gacha", "Opens the Winter gacha window", function()
+						local ok, err = pcall(function()
+							local window = require(game:GetService("ReplicatedStorage").Controllers.UI.GachaWindow)
+							window.Open(window, "Winter26Gacha")
+						end)
+
+						if not ok then
+							xm.Say(xm.Labels.Gacha, "Festive Gacha", "UI Error")
+							warn("[Festive Gacha] " .. tostring(err))
+						end
+					end)
+				end
 
 				nightZHub.Add(tbl29.Ui.Leviathan, "Button", {
 					Name = "Buy Spy",
@@ -52020,18 +53713,7 @@ end)() then
 					Callback = nightZHub.Set(tbl8, "TweenSpeed"),
 				})
 
-				nightZHub.Add(v25, "Slider", {
-					Name = "Boat Speed",
-					Vietnamese = "Tốc Độ Thuyền",
-					Desc = "Over 400 shakes",
-					Flag = "ZFBoatSpeed",
-					Min = 100,
-					Max = 500,
-					Step = 10,
-					Default = 350,
-					Callback = nightZHub.Set(tbl8, "BoatSpeed"),
-				})
-
+				
 				nightZHub.Add(v25, "Dropdown", {
 					Name = "Travel Boat",
 					Vietnamese = "Thuyền Di Chuyển",
@@ -54517,17 +56199,7 @@ end)() then
 					end
 				end
 
-				nightZHub.Add(tbl22.Ui.Boat, "Slider", {
-					Name = "Boost Speed",
-					Vietnamese = "Tốc Độ Tăng Tốc Thuyền",
-					Flag = "ZHuntBoatSpeed",
-					Min = 100,
-					Max = 500,
-					Step = 10,
-					Default = 250,
-					Callback = hunt.Set(tbl21, "SpeedValue"),
-				})
-
+				
 				nightZHub.Add(tbl22.Ui.Boat, "Toggle", {
 					Name = "Boat Speed Boost",
 					Vietnamese = "Tăng Tốc Thuyền",
