@@ -49331,12 +49331,16 @@ end)() then
 							goal = cframe.Position
 						end
 
-						local function NameWeapon(kind)
+						local function NameWeapon(kind, wantTool)
 							local char = tbl2.localPlayer.Character
 							for _, parent in { char, tbl2.localPlayer:FindFirstChild("Backpack") } do
 								if parent then
 									for _, tool in parent:GetChildren() do
 										if tool:IsA("Tool") and tool.ToolTip == kind then
+											if wantTool then
+												return tool
+											end
+
 											return tool.Name
 										end
 									end
@@ -49346,7 +49350,7 @@ end)() then
 
 						local function equiptool(name)
 							local char, hum = fn6()
-							local tool = tbl2.localPlayer.Backpack:FindFirstChild(name)
+							local tool = typeof(name) == "Instance" and name or tbl2.localPlayer.Backpack:FindFirstChild(name)
 							if char and hum and tool then
 								hum:EquipTool(tool)
 							end
