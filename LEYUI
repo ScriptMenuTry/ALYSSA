@@ -262,6 +262,10 @@ function Window:SetVisible(v)
 	self.Gui.Enabled = v
 end
 
+function Window:SetScale(n)
+	self.UIScale.Scale = math.clamp(n, 0.5, 1.5)
+end
+
 ------------------------------------------------------------------ window
 
 function LEYUI.CreateWindow(opts)
@@ -300,6 +304,13 @@ function LEYUI.CreateWindow(opts)
 		Rotation = 125,
 	}, main)
 	self.Main = main
+
+	-- overall GUI scale (opts.Scale, default 0.8); change later with Window:SetScale(n)
+	local uiScale = new("UIScale", { Scale = opts.Scale or 0.8 }, main)
+	self.UIScale = uiScale
+	local function maxSize()
+		return UDim2.fromScale(0.92 / uiScale.Scale, 0.9 / uiScale.Scale)
+	end
 
 	-- top bar -------------------------------------------------------------
 	local bar = new("Frame", { Size = UDim2.new(1, 0, 0, BAR), BackgroundTransparency = 1, Active = true }, main)
@@ -407,7 +418,7 @@ function LEYUI.CreateWindow(opts)
 			end)
 		else
 			self.Body.Visible = true
-			tween(main, 0.3, { Size = maximized and UDim2.fromScale(0.92, 0.9) or baseSize })
+			tween(main, 0.3, { Size = maximized and maxSize() or baseSize })
 		end
 	end
 
@@ -425,7 +436,7 @@ function LEYUI.CreateWindow(opts)
 		end
 		maximized = not maximized
 		tween(main, 0.35, {
-			Size = maximized and UDim2.fromScale(0.92, 0.9) or baseSize,
+			Size = maximized and maxSize() or baseSize,
 			Position = UDim2.fromScale(0.5, 0.5),
 		})
 	end)
@@ -445,7 +456,7 @@ function LEYUI.CreateWindow(opts)
 	end)
 	self:_bind(UserInputService.InputChanged, function(input)
 		if dragging and isMove(input) then
-			local d = input.Position - dragStart
+			local d = (input.Position - dragStart) / uiScale.Scale
 			main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
 	end)
