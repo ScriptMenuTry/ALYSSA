@@ -15,7 +15,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
-local LEYUI = { Flags = {} }
+local LEYUI = { Flags = {}, _windows = {} }
 
 local Theme = {
 	Window = Color3.fromRGB(12, 12, 15),
@@ -253,6 +253,9 @@ function Window:Destroy()
 		c:Disconnect()
 	end
 	table.clear(self._conns)
+	if LEYUI._windows[self._name] == self then
+		LEYUI._windows[self._name] = nil
+	end
 	if self.Gui then
 		self.Gui:Destroy()
 	end
@@ -263,28 +266,56 @@ function Window:SetVisible(v)
 end
 
 function Window:SetScale(n)
-	self.UIScale.Scale = math.clamp(n, 0.5, 1.5)
+	self._userScale = math.clamp(n, 0.5, 1.5)
+	self._fit()
 end
 
 ------------------------------------------------------------------ window
 
 function LEYUI.CreateWindow(opts)
 	opts = opts or {}
+	local name = opts.Name or "LEYUI"
+
+	-- no duplicate windows: re-running the script replaces the old one
+	local previous = LEYUI._windows[name]
+	if previous then
+		previous:Destroy()
+	end
+
 	local self = setmetatable({
 		Tabs = {},
+		_name = name,
 		_conns = {},
 		_navOrder = 0,
 		_navY = 4,
+		_minimized = false,
+		_busy = false,
 	}, Window)
 
 	local gui = new("ScreenGui", {
-		Name = opts.Name or "LEYUI",
+		Name = name,
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		IgnoreGuiInset = true,
 	})
 	mount(gui, opts.Parent)
 	self.Gui = gui
+
+	-- also clear a same-named gui left by an older copy of the library (its connections die with it)
+	pcall(function()
+		for _, child in ipairs(gui.Parent:GetChildren()) do
+			if child ~= gui and child:IsA("ScreenGui") and child.Name == name then
+				child:Destroy()
+			end
+		end
+	end)
+	gui.Destroying:Connect(function()
+		for _, c in ipairs(self._conns) do
+			c:Disconnect()
+		end
+		table.clear(self._conns)
+	end)
+	LEYUI._windows[name] = self
 
 	local baseSize = opts.Size or UDim2.fromOffset(720, 450)
 	local main = new("Frame", {
@@ -305,11 +336,28 @@ function LEYUI.CreateWindow(opts)
 	}, main)
 	self.Main = main
 
-	-- overall GUI scale (opts.Scale, default 0.8); change later with Window:SetScale(n)
-	local uiScale = new("UIScale", { Scale = opts.Scale or 0.8 }, main)
+	-- overall GUI scale (opts.Scale, default 0.8); shrinks further on small screens.
+	-- change later with Window:SetScale(n)
+	self._userScale = opts.Scale or 0.8
+	self._baseScale = self._userScale
+	local uiScale = new("UIScale", { Scale = self._baseScale }, main)
 	self.UIScale = uiScale
+	self._fit = function()
+		local vp = gui.AbsoluteSize
+		local s = self._userScale
+		if vp.X > 0 and vp.Y > 0 and baseSize.X.Scale == 0 and baseSize.Y.Scale == 0 then
+			s = math.min(s, vp.X * 0.96 / baseSize.X.Offset, vp.Y * 0.94 / baseSize.Y.Offset)
+		end
+		self._baseScale = s
+		if not self._minimized and not self._busy then
+			uiScale.Scale = s
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(self._fit)
+	self._fit()
 	local function maxSize()
-		return UDim2.fromScale(0.92 / uiScale.Scale, 0.9 / uiScale.Scale)
+		local s = self._baseScale
+		return UDim2.fromScale(0.92 / s, 0.9 / s)
 	end
 
 	-- top bar -------------------------------------------------------------
@@ -404,34 +452,17 @@ function LEYUI.CreateWindow(opts)
 		lightBtns[i] = b
 	end
 
-	local minimized, maximized, sizeToken = false, false, 0
-	local function setMinimized(v)
-		minimized = v
-		sizeToken += 1
-		local token = sizeToken
-		if v then
-			tween(main, 0.3, { Size = UDim2.new(baseSize.X.Scale, baseSize.X.Offset, 0, BAR) })
-			task.delay(0.3, function()
-				if token == sizeToken and minimized then
-					self.Body.Visible = false
-				end
-			end)
-		else
-			self.Body.Visible = true
-			tween(main, 0.3, { Size = maximized and maxSize() or baseSize })
-		end
-	end
+	local maximized = false
 
 	lightBtns[1].Activated:Connect(function()
 		fire(opts.OnClose)
 		self:Destroy()
 	end)
 	lightBtns[2].Activated:Connect(function()
-		setMinimized(not minimized)
+		self:Minimize()
 	end)
 	lightBtns[3].Activated:Connect(function()
-		if minimized then
-			setMinimized(false)
+		if self._minimized or self._busy then
 			return
 		end
 		maximized = not maximized
@@ -571,10 +602,317 @@ function LEYUI.CreateWindow(opts)
 		ClipsDescendants = true,
 	}, body)
 
+	self:_buildPill(opts)
 	return self
 end
 
 LEYUI.new = LEYUI.CreateWindow
+
+------------------------------------------------------------------ minimized pill
+
+local function formatSession(t)
+	local h = t // 3600
+	local m = (t % 3600) // 60
+	local s = t % 60
+	if h > 0 then
+		return string.format("%dh %02dm", h, m)
+	end
+	return string.format("%dm %02ds", m, s)
+end
+
+function Window:_buildPill(opts)
+	local gui = self.Gui
+	local showTimer = opts.SessionTimer ~= false
+	local W, H = showTimer and 252 or 198, 56
+	local green = Color3.fromRGB(96, 224, 130)
+
+	local holder = new("Frame", {
+		Name = "MinimizedPill",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = opts.PillPosition or UDim2.new(0.5, 0, 0, 28),
+		Size = UDim2.fromOffset(W, H),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, gui)
+	local pscale = new("UIScale", { Scale = 1 }, holder)
+
+	-- layered soft shadow behind the pill
+	local sh2 = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 8),
+		Size = UDim2.new(1, 30, 1, 30),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, holder)
+	round(sh2, 44)
+	local sh1 = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 3),
+		Size = UDim2.new(1, 12, 1, 12),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, holder)
+	round(sh1, 34)
+
+	local pill = new("CanvasGroup", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(9, 9, 12),
+		BackgroundTransparency = 0.08,
+		BorderSizePixel = 0,
+		GroupTransparency = 1,
+	}, holder)
+	round(pill, H / 2)
+	outline(pill, Theme.White, 0.86, 1)
+
+	local sheen = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.White,
+		BackgroundTransparency = 0.93,
+		BorderSizePixel = 0,
+	}, pill)
+	round(sheen, H / 2)
+	new("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.55, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, sheen)
+
+	-- hub icon: your own image (opts.Logo) or the drawn "L" mark
+	local tile = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 10, 0.5, 0),
+		Size = UDim2.fromOffset(36, 36),
+		BackgroundColor3 = Theme.White,
+		BorderSizePixel = 0,
+	}, pill)
+	round(tile, 12)
+	if opts.Logo then
+		tile.BackgroundTransparency = 1
+		new("ImageLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = opts.Logo,
+			ScaleType = Enum.ScaleType.Fit,
+		}, tile)
+	else
+		new("UIGradient", { Color = ColorSequence.new(Theme.White, Theme.Silver), Rotation = 90 }, tile)
+		box(tile, UDim2.fromOffset(5, 18), UDim2.new(0.5, -6, 0.5, -1), Theme.Ink, true, 2)
+		box(tile, UDim2.fromOffset(13, 5), UDim2.new(0.5, -2, 0.5, 6.5), Theme.Ink, true, 2)
+		box(tile, UDim2.fromOffset(5, 5), UDim2.new(0.5, 8, 0.5, -7.5), Theme.Ink, true, 2)
+	end
+
+	label(pill, {
+		Text = opts.HubName or "Yin Hub",
+		Font = Theme.FontBold,
+		TextSize = 14,
+		Position = UDim2.fromOffset(58, 10),
+		Size = UDim2.new(1, -150, 0, 18),
+	})
+	label(pill, {
+		Text = "Minimized",
+		TextSize = 11,
+		TextColor3 = Theme.Dim,
+		Position = UDim2.fromOffset(58, 29),
+		Size = UDim2.fromOffset(90, 14),
+	})
+
+	-- green status dot with a pulsing halo
+	local dotRight = showTimer and -88 or -22
+	local dotHolder = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, dotRight, 0.5, 0),
+		Size = UDim2.fromOffset(8, 8),
+		BackgroundTransparency = 1,
+	}, pill)
+	local halo = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(8, 8),
+		BackgroundColor3 = green,
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+	}, dotHolder)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, halo)
+	local dot = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = green,
+		BorderSizePixel = 0,
+	}, dotHolder)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
+	TweenService:Create(
+		halo,
+		TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1),
+		{ Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1 }
+	):Play()
+
+	-- optional session timer
+	if showTimer then
+		local timer = label(pill, {
+			Text = "0m 00s",
+			Font = Theme.FontBold,
+			TextSize = 13,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -18, 0.5, 0),
+			Size = UDim2.fromOffset(64, 16),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextTruncate = Enum.TextTruncate.None,
+		})
+		self._sessionStart = os.clock()
+		task.spawn(function()
+			while gui.Parent do
+				timer.Text = formatSession(math.floor(os.clock() - self._sessionStart))
+				task.wait(1)
+			end
+		end)
+	end
+
+	local hit = new("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 5,
+	}, pill)
+
+	-- responsive size ---------------------------------------------------------
+	local base = 1
+	local pillShown = false
+
+	local function clampOnScreen()
+		local vp = gui.AbsoluteSize
+		local pos, size = holder.AbsolutePosition, holder.AbsoluteSize
+		local dx = math.clamp(pos.X, 8, math.max(8, vp.X - size.X - 8)) - pos.X
+		local dy = math.clamp(pos.Y, 8, math.max(8, vp.Y - size.Y - 8)) - pos.Y
+		if dx ~= 0 or dy ~= 0 then
+			local p = holder.Position
+			tween(holder, 0.25, {
+				Position = UDim2.new(p.X.Scale, p.X.Offset + dx / base, p.Y.Scale, p.Y.Offset + dy / base),
+			})
+		end
+	end
+
+	local function fit()
+		base = math.clamp(gui.AbsoluteSize.X / 620, 0.72, 1)
+		if pillShown then
+			pscale.Scale = base
+			clampOnScreen()
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+
+	-- show / hide animation ----------------------------------------------------
+	local token = 0
+	self._pillShow = function(v)
+		token += 1
+		local my = token
+		pillShown = v
+		if v then
+			holder.Visible = true
+			pscale.Scale = base * 0.8
+			tween(pscale, 0.45, { Scale = base })
+			tween(pill, 0.35, { GroupTransparency = 0 })
+			tween(sh1, 0.45, { BackgroundTransparency = 0.72 })
+			tween(sh2, 0.45, { BackgroundTransparency = 0.88 })
+		else
+			tween(pscale, 0.28, { Scale = base * 0.8 })
+			tween(pill, 0.25, { GroupTransparency = 1 })
+			tween(sh1, 0.25, { BackgroundTransparency = 1 })
+			tween(sh2, 0.25, { BackgroundTransparency = 1 })
+			task.delay(0.3, function()
+				if my == token then
+					holder.Visible = false
+				end
+			end)
+		end
+	end
+
+	-- drag (moves the pill) vs click (restores the window) ----------------------
+	local dragging, moved, dStart, sPos = false, false, nil, nil
+	hit.InputBegan:Connect(function(input)
+		if isPointer(input) then
+			dragging, moved = true, false
+			dStart, sPos = input.Position, holder.Position
+			tween(pscale, 0.1, { Scale = base * 0.97 })
+		end
+	end)
+	self:_bind(UserInputService.InputChanged, function(input)
+		if dragging and isMove(input) then
+			local d = input.Position - dStart
+			if not moved and d.Magnitude > 6 then
+				moved = true
+			end
+			if moved then
+				local s = d / base
+				holder.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + s.X, sPos.Y.Scale, sPos.Y.Offset + s.Y)
+			end
+		end
+	end)
+	self:_bind(UserInputService.InputEnded, function(input)
+		if dragging and isPointer(input) then
+			dragging = false
+			tween(pscale, 0.15, { Scale = base })
+			if moved then
+				clampOnScreen()
+			else
+				self:Restore()
+			end
+		end
+	end)
+end
+
+function Window:Minimize()
+	if self._minimized or self._busy then
+		return
+	end
+	self._minimized = true
+	self._busy = true
+	self._pillShow(true)
+	tween(self.UIScale, 0.38, { Scale = 0.05 })
+	task.delay(0.4, function()
+		if self._minimized then
+			self.Main.Visible = false
+		end
+		self._busy = false
+	end)
+end
+
+function Window:Restore()
+	if not self._minimized or self._busy then
+		return
+	end
+	self._minimized = false
+	self._busy = true
+	self._pillShow(false)
+	self.UIScale.Scale = 0.05
+	self.Main.Visible = true
+	tween(self.UIScale, 0.42, { Scale = self._baseScale })
+	task.delay(0.44, function()
+		self._busy = false
+		self._fit()
+	end)
+end
+
+function Window:Toggle()
+	if self._minimized then
+		self:Restore()
+	else
+		self:Minimize()
+	end
+end
+
+function Window:IsMinimized()
+	return self._minimized
+end
+
+function Window:ResetSession()
+	self._sessionStart = os.clock()
+end
 
 ------------------------------------------------------------------ tabs
 
