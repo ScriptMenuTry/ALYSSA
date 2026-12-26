@@ -15,27 +15,89 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
+local HttpService = game:GetService("HttpService")
 
-local LEYUI = { Flags = {}, _windows = {} }
+local LEYUI = { Flags = {}, _windows = {}, _memory = {} }
+
+-- Palettes. Every color value must be UNIQUE inside its palette: a theme switch
+-- recolors the live GUI by looking each color up by value (old palette -> new palette).
+-- Roles: White = highlight/foreground, Ink = text on a White/Silver fill.
+local Palettes = {
+	Dark = {
+		Window1 = Color3.fromRGB(34, 34, 41),
+		Window2 = Color3.fromRGB(12, 12, 15),
+		Side = Color3.fromRGB(5, 5, 7),
+		Card = Color3.fromRGB(28, 28, 34),
+		Field = Color3.fromRGB(16, 16, 20),
+		White = Color3.fromRGB(255, 255, 255),
+		Silver = Color3.fromRGB(214, 217, 224),
+		Text = Color3.fromRGB(238, 238, 244),
+		Dim = Color3.fromRGB(140, 140, 152),
+		Off = Color3.fromRGB(56, 56, 62),
+		KnobOff = Color3.fromRGB(226, 226, 232),
+		KnobOn = Color3.fromRGB(30, 30, 35),
+		Ink = Color3.fromRGB(17, 17, 21),
+	},
+	Light = {
+		Window1 = Color3.fromRGB(249, 249, 251),
+		Window2 = Color3.fromRGB(232, 233, 238),
+		Side = Color3.fromRGB(243, 243, 247),
+		Card = Color3.fromRGB(255, 255, 254),
+		Field = Color3.fromRGB(236, 236, 241),
+		White = Color3.fromRGB(22, 22, 26),
+		Silver = Color3.fromRGB(60, 60, 68),
+		Text = Color3.fromRGB(26, 26, 30),
+		Dim = Color3.fromRGB(118, 118, 130),
+		Off = Color3.fromRGB(208, 208, 214),
+		KnobOff = Color3.fromRGB(255, 255, 255),
+		KnobOn = Color3.fromRGB(253, 253, 255),
+		Ink = Color3.fromRGB(252, 252, 254),
+	},
+}
 
 local Theme = {
-	Window = Color3.fromRGB(12, 12, 15),
 	WindowAlpha = 0.1,
-	Card = Color3.fromRGB(28, 28, 34),
 	CardAlpha = 0.4,
-	Field = Color3.fromRGB(16, 16, 20),
+	Font = Enum.Font.GothamMedium,
+	FontBold = Enum.Font.GothamBold,
+}
+local function loadPalette(name)
+	for k, v in pairs(Palettes[name]) do
+		Theme[k] = v
+	end
+end
+loadPalette("Dark")
+LEYUI.Theme = Theme
+LEYUI.Palettes = Palettes
+
+-- fixed colors for the floating island (it stays black glass in every theme)
+local PILL = {
 	White = Color3.fromRGB(255, 255, 255),
 	Silver = Color3.fromRGB(214, 217, 224),
 	Text = Color3.fromRGB(238, 238, 244),
 	Dim = Color3.fromRGB(140, 140, 152),
-	Off = Color3.fromRGB(56, 56, 62),
-	KnobOff = Color3.fromRGB(226, 226, 232),
-	KnobOn = Color3.fromRGB(30, 30, 35),
-	Ink = Color3.fromRGB(16, 16, 20),
-	Font = Enum.Font.GothamMedium,
-	FontBold = Enum.Font.GothamBold,
+	Ink = Color3.fromRGB(17, 17, 21),
 }
-LEYUI.Theme = Theme
+
+-- saved settings (theme). Uses the executor file API when present, else memory only.
+local function readSettings(file)
+	local ok, data = pcall(function()
+		if isfile and isfile(file) then
+			return HttpService:JSONDecode(readfile(file))
+		end
+	end)
+	if ok and type(data) == "table" then
+		return data
+	end
+	return LEYUI._memory[file] or {}
+end
+
+local function writeSettings(file, data)
+	LEYUI._memory[file] = data
+	pcall(function()
+		writefile(file, HttpService:JSONEncode(data))
+	end)
+end
 
 local SIDEBAR = 176
 local BAR = 44
@@ -199,6 +261,29 @@ Icons.painters = {
 		box(p, UDim2.fromOffset(7, 7), UDim2.new(0.5, 0, 0.5, -4), c, true, 4)
 		box(p, UDim2.fromOffset(13, 6), UDim2.new(0.5, 0, 0.5, 4), c, true, 3)
 	end,
+	search = function(p, c)
+		box(p, UDim2.fromOffset(11, 11), UDim2.new(0.5, -1.5, 0.5, -1.5), c, false, 6)
+		local h = box(p, UDim2.fromOffset(6, 1.9), UDim2.new(0.5, 5.2, 0.5, 5.2), c, true, 1)
+		h.Rotation = 45
+	end,
+	close = function(p, c)
+		local a = box(p, UDim2.fromOffset(11, 1.8), C, c, true, 1)
+		a.Rotation = 45
+		local b = box(p, UDim2.fromOffset(11, 1.8), C, c, true, 1)
+		b.Rotation = -45
+	end,
+	chevron = function(p, c) -- ">"
+		local a = box(p, UDim2.fromOffset(7, 1.8), UDim2.new(0.5, -0.5, 0.5, -2.4), c, true, 1)
+		a.Rotation = 45
+		local b = box(p, UDim2.fromOffset(7, 1.8), UDim2.new(0.5, -0.5, 0.5, 2.4), c, true, 1)
+		b.Rotation = -45
+	end,
+	back = function(p, c) -- "<"
+		local a = box(p, UDim2.fromOffset(7, 1.8), UDim2.new(0.5, 0.5, 0.5, -2.4), c, true, 1)
+		a.Rotation = -45
+		local b = box(p, UDim2.fromOffset(7, 1.8), UDim2.new(0.5, 0.5, 0.5, 2.4), c, true, 1)
+		b.Rotation = 45
+	end,
 }
 
 function Icons.make(parent, icon, color)
@@ -283,6 +368,15 @@ function LEYUI.CreateWindow(opts)
 		previous:Destroy()
 	end
 
+	-- theme: saved choice wins, then opts.Theme, then Dark
+	local settingsFile = opts.SettingsFile or "LEYUI_settings.json"
+	local saved = readSettings(settingsFile)
+	local startTheme = saved.Theme
+	if not Palettes[startTheme or ""] then
+		startTheme = Palettes[opts.Theme or ""] and opts.Theme or "Dark"
+	end
+	loadPalette(startTheme)
+
 	local self = setmetatable({
 		Tabs = {},
 		_name = name,
@@ -291,6 +385,11 @@ function LEYUI.CreateWindow(opts)
 		_navY = 4,
 		_minimized = false,
 		_busy = false,
+		_theme = startTheme,
+		_settingsFile = settingsFile,
+		_noDrag = {},
+		_index = {},
+		_opts = opts,
 	}, Window)
 
 	local gui = new("ScreenGui", {
@@ -332,7 +431,7 @@ function LEYUI.CreateWindow(opts)
 	round(main, 18)
 	outline(main, Theme.White, 0.86, 1)
 	new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromRGB(34, 34, 41), Theme.Window),
+		Color = ColorSequence.new(Theme.Window1, Theme.Window2),
 		Rotation = 125,
 	}, main)
 	self.Main = main
@@ -482,6 +581,11 @@ function LEYUI.CreateWindow(opts)
 		if inside(lights, input.Position) then
 			return
 		end
+		for _, g in ipairs(self._noDrag) do
+			if inside(g, input.Position) then
+				return
+			end
+		end
 		dragging = true
 		dragStart = input.Position
 		startPos = main.Position
@@ -516,7 +620,7 @@ function LEYUI.CreateWindow(opts)
 
 	local side = new("Frame", {
 		Size = UDim2.new(0, SIDEBAR, 1, 0),
-		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundColor3 = Theme.Side,
 		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
 	}, body)
@@ -565,7 +669,7 @@ function LEYUI.CreateWindow(opts)
 
 	local navScroll = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(0, 58),
-		Size = UDim2.new(1, 0, 1, -58),
+		Size = UDim2.new(1, 0, 1, -58 - 68),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 0,
@@ -603,7 +707,11 @@ function LEYUI.CreateWindow(opts)
 		ClipsDescendants = true,
 	}, body)
 
+	self:_buildProfile(opts, side)
+	self:_buildAbout(opts)
+	self:_buildChrome(bar)
 	self:_buildPill(opts)
+	self:_refreshThemeSelector()
 	return self
 end
 
