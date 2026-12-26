@@ -14,6 +14,7 @@
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
+local TextService = game:GetService("TextService")
 
 local LEYUI = { Flags = {}, _windows = {} }
 
@@ -623,20 +624,38 @@ end
 function Window:_buildPill(opts)
 	local gui = self.Gui
 	local showTimer = opts.SessionTimer ~= false
-	local W, H = showTimer and 252 or 198, 56
+	local hubName = opts.HubName or "Yin Hub"
+	local statusText = opts.PillStatus or "Open Ui"
 	local green = Color3.fromRGB(96, 224, 130)
+
+	-- adaptive width: measured from the real text, so a longer hub name widens the island
+	local function textWidth(text, size, font)
+		local ok, v = pcall(function()
+			return TextService:GetTextSize(text, size, font, Vector2.new(1000, 100)).X
+		end)
+		return ok and math.ceil(v) or math.ceil(#text * size * 0.6)
+	end
+	local nameW = textWidth(hubName, 14, Theme.FontBold)
+	local statusW = textWidth(statusText, 11, Theme.Font)
+	local timerW = showTimer and textWidth("00h 00m", 13, Theme.FontBold) or 0
+	local textW = math.max(nameW, statusW)
+
+	local EXP_H, CMP_H, CMP_W = 56, 36, 84
+	local EXP_W = 58 + textW + 14 + 8 + (showTimer and (10 + timerW) or 0) + 18
+	local dotRightExp = showTimer and -(18 + timerW + 10) or -18
+	local dotRightCmp = -14
 
 	local holder = new("Frame", {
 		Name = "MinimizedPill",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = opts.PillPosition or UDim2.new(0.5, 0, 0, 28),
-		Size = UDim2.fromOffset(W, H),
+		Position = opts.PillPosition or UDim2.new(0.5, 0, 0, 14),
+		Size = UDim2.fromOffset(CMP_W, CMP_H),
 		BackgroundTransparency = 1,
 		Visible = false,
 	}, gui)
 	local pscale = new("UIScale", { Scale = 1 }, holder)
 
-	-- layered soft shadow behind the pill
+	-- layered soft shadow behind the island
 	local sh2 = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 8),
@@ -645,7 +664,7 @@ function Window:_buildPill(opts)
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 	}, holder)
-	round(sh2, 44)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, sh2)
 	local sh1 = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 3),
@@ -654,16 +673,16 @@ function Window:_buildPill(opts)
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 	}, holder)
-	round(sh1, 34)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, sh1)
 
 	local pill = new("CanvasGroup", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(9, 9, 12),
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.06,
 		BorderSizePixel = 0,
 		GroupTransparency = 1,
 	}, holder)
-	round(pill, H / 2)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, pill)
 	outline(pill, Theme.White, 0.86, 1)
 
 	local sheen = new("Frame", {
@@ -672,7 +691,7 @@ function Window:_buildPill(opts)
 		BackgroundTransparency = 0.93,
 		BorderSizePixel = 0,
 	}, pill)
-	round(sheen, H / 2)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, sheen)
 	new("UIGradient", {
 		Rotation = 90,
 		Transparency = NumberSequence.new({
@@ -682,15 +701,15 @@ function Window:_buildPill(opts)
 		}),
 	}, sheen)
 
-	-- hub icon: your own image (opts.Logo) or the drawn "L" mark
+	-- hub icon: your own image (opts.Logo) or the drawn "L" mark; scales with the island
 	local tile = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.5, 0),
-		Size = UDim2.fromOffset(36, 36),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		Size = UDim2.fromOffset(24, 24),
 		BackgroundColor3 = Theme.White,
 		BorderSizePixel = 0,
 	}, pill)
-	round(tile, 12)
+	new("UICorner", { CornerRadius = UDim.new(0.34, 0) }, tile)
 	if opts.Logo then
 		tile.BackgroundTransparency = 1
 		new("ImageLabel", {
@@ -701,31 +720,47 @@ function Window:_buildPill(opts)
 		}, tile)
 	else
 		new("UIGradient", { Color = ColorSequence.new(Theme.White, Theme.Silver), Rotation = 90 }, tile)
-		box(tile, UDim2.fromOffset(5, 18), UDim2.new(0.5, -6, 0.5, -1), Theme.Ink, true, 2)
-		box(tile, UDim2.fromOffset(13, 5), UDim2.new(0.5, -2, 0.5, 6.5), Theme.Ink, true, 2)
-		box(tile, UDim2.fromOffset(5, 5), UDim2.new(0.5, 8, 0.5, -7.5), Theme.Ink, true, 2)
+		local function part(w, h, x, y)
+			local f = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = UDim2.fromScale(w, h),
+				Position = UDim2.fromScale(x, y),
+				BackgroundColor3 = Theme.Ink,
+				BorderSizePixel = 0,
+			}, tile)
+			new("UICorner", { CornerRadius = UDim.new(0.3, 0) }, f)
+		end
+		part(0.14, 0.5, 0.34, 0.47) -- L stem
+		part(0.36, 0.14, 0.45, 0.72) -- L foot
+		part(0.14, 0.14, 0.78, 0.24) -- accent dot
 	end
 
-	label(pill, {
-		Text = opts.HubName or "Yin Hub",
+	local texts = {}
+	local nameLbl = label(pill, {
+		Text = hubName,
 		Font = Theme.FontBold,
 		TextSize = 14,
 		Position = UDim2.fromOffset(58, 10),
-		Size = UDim2.new(1, -150, 0, 18),
+		Size = UDim2.fromOffset(textW + 4, 18),
+		TextTransparency = 1,
+		TextTruncate = Enum.TextTruncate.None,
 	})
-	label(pill, {
-		Text = opts.PillStatus or "Open Ui",
+	local statusLbl = label(pill, {
+		Text = statusText,
 		TextSize = 11,
 		TextColor3 = Theme.Dim,
 		Position = UDim2.fromOffset(58, 29),
-		Size = UDim2.fromOffset(90, 14),
+		Size = UDim2.fromOffset(textW + 4, 14),
+		TextTransparency = 1,
+		TextTruncate = Enum.TextTruncate.None,
 	})
+	texts[#texts + 1] = nameLbl
+	texts[#texts + 1] = statusLbl
 
 	-- green status dot with a pulsing halo
-	local dotRight = showTimer and -88 or -22
 	local dotHolder = new("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, dotRight, 0.5, 0),
+		Position = UDim2.new(1, dotRightCmp, 0.5, 0),
 		Size = UDim2.fromOffset(8, 8),
 		BackgroundTransparency = 1,
 	}, pill)
@@ -758,10 +793,12 @@ function Window:_buildPill(opts)
 			TextSize = 13,
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -18, 0.5, 0),
-			Size = UDim2.fromOffset(64, 16),
+			Size = UDim2.fromOffset(timerW + 4, 16),
 			TextXAlignment = Enum.TextXAlignment.Right,
 			TextTruncate = Enum.TextTruncate.None,
+			TextTransparency = 1,
 		})
+		texts[#texts + 1] = timer
 		self._sessionStart = os.clock()
 		task.spawn(function()
 			while gui.Parent do
@@ -806,20 +843,93 @@ function Window:_buildPill(opts)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 
-	-- show / hide animation ----------------------------------------------------
+	-- the adaptive morph: compact capsule <-> expanded island ---------------------
+	local expanded = false
+	local stateToken = 0
+	local hovering, dragging = false, false
+
+	local function setExpanded(v)
+		if expanded == v then
+			return
+		end
+		expanded = v
+		stateToken += 1
+		local my = stateToken
+		local t = v and 0.5 or 0.38
+		TweenService:Create(
+			holder,
+			TweenInfo.new(t, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Size = v and UDim2.fromOffset(EXP_W, EXP_H) or UDim2.fromOffset(CMP_W, CMP_H) }
+		):Play()
+		tween(tile, t, {
+			Size = v and UDim2.fromOffset(36, 36) or UDim2.fromOffset(24, 24),
+			Position = v and UDim2.new(0, 10, 0.5, 0) or UDim2.new(0, 8, 0.5, 0),
+		})
+		tween(dotHolder, t, { Position = UDim2.new(1, v and dotRightExp or dotRightCmp, 0.5, 0) })
+		local function fade()
+			for _, l in ipairs(texts) do
+				tween(l, v and 0.3 or 0.15, { TextTransparency = v and 0 or 1 })
+			end
+		end
+		if v then
+			task.delay(0.12, function()
+				if my == stateToken then
+					fade()
+				end
+			end)
+		else
+			fade()
+		end
+	end
+
+	local function scheduleCollapse(delaySeconds)
+		local my = stateToken
+		task.delay(delaySeconds, function()
+			if my == stateToken and pillShown and not hovering and not dragging then
+				setExpanded(false)
+			end
+		end)
+	end
+
+	local function resetCompact()
+		expanded = false
+		stateToken += 1
+		holder.Size = UDim2.fromOffset(CMP_W, CMP_H)
+		tile.Size = UDim2.fromOffset(24, 24)
+		tile.Position = UDim2.new(0, 8, 0.5, 0)
+		dotHolder.Position = UDim2.new(1, dotRightCmp, 0.5, 0)
+		for _, l in ipairs(texts) do
+			l.TextTransparency = 1
+		end
+	end
+
+	-- show / hide ---------------------------------------------------------------
 	local token = 0
 	self._pillShow = function(v)
 		token += 1
 		local my = token
 		pillShown = v
 		if v then
+			resetCompact()
 			holder.Visible = true
+			local p = holder.Position
+			holder.Position = UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset - 18)
 			pscale.Scale = base * 0.8
+			tween(holder, 0.5, { Position = p })
 			tween(pscale, 0.45, { Scale = base })
 			tween(pill, 0.35, { GroupTransparency = 0 })
 			tween(sh1, 0.45, { BackgroundTransparency = 0.72 })
 			tween(sh2, 0.45, { BackgroundTransparency = 0.88 })
+			-- peek: grow open for a moment so the hub name and timer show, then settle
+			task.delay(0.4, function()
+				if my == token and pillShown then
+					setExpanded(true)
+					scheduleCollapse(2.4)
+				end
+			end)
 		else
+			expanded = false
+			stateToken += 1
 			tween(pscale, 0.28, { Scale = base * 0.8 })
 			tween(pill, 0.25, { GroupTransparency = 1 })
 			tween(sh1, 0.25, { BackgroundTransparency = 1 })
@@ -832,8 +942,20 @@ function Window:_buildPill(opts)
 		end
 	end
 
-	-- drag (moves the pill) vs click (restores the window) ----------------------
-	local dragging, moved, dStart, sPos = false, false, nil, nil
+	-- hover expands, leaving collapses --------------------------------------------
+	hit.MouseEnter:Connect(function()
+		hovering = true
+		if pillShown then
+			setExpanded(true)
+		end
+	end)
+	hit.MouseLeave:Connect(function()
+		hovering = false
+		scheduleCollapse(0.45)
+	end)
+
+	-- drag (moves the island) vs click (restores the window) ------------------------
+	local moved, dStart, sPos = false, nil, nil
 	hit.InputBegan:Connect(function(input)
 		if isPointer(input) then
 			dragging, moved = true, false
@@ -846,6 +968,7 @@ function Window:_buildPill(opts)
 			local d = input.Position - dStart
 			if not moved and d.Magnitude > 6 then
 				moved = true
+				setExpanded(true)
 			end
 			if moved then
 				local s = d / base
@@ -859,6 +982,7 @@ function Window:_buildPill(opts)
 			tween(pscale, 0.15, { Scale = base })
 			if moved then
 				clampOnScreen()
+				scheduleCollapse(1.2)
 			else
 				self:Restore()
 			end
