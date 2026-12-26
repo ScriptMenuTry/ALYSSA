@@ -714,7 +714,7 @@ function Window:_buildPill(opts)
 		Size = UDim2.new(1, -150, 0, 18),
 	})
 	label(pill, {
-		Text = "Minimized",
+		Text = opts.PillStatus or "Open Ui",
 		TextSize = 11,
 		TextColor3 = Theme.Dim,
 		Position = UDim2.fromOffset(58, 29),
