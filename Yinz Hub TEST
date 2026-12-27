@@ -1553,12 +1553,15 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
     local Black = Color3.new(0, 0, 0)
     local Muted = Color3.fromRGB(152, 152, 162)
     local Surface = Color3.fromRGB(17, 17, 20)
-    local Gold = Color3.fromRGB(232, 192, 104)
-    local GoldSweep = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 184)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(214, 165, 72)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 228, 160)),
+    local Silver = Color3.fromRGB(214, 216, 226)
+    local ShineSweep = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(168, 172, 186)),
+        ColorSequenceKeypoint.new(0.32, Color3.fromRGB(196, 199, 212)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(0.68, Color3.fromRGB(196, 199, 212)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(168, 172, 186)),
     })
+    local Shines = {} -- gradients whose highlight glides across
 
     local TeleportService = game:GetService("TeleportService")
     local Marketplace = game:GetService("MarketplaceService")
@@ -1575,7 +1578,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
         BorderSizePixel = 0,
         CanvasSize = UDim2.fromOffset(0, 368),
         ScrollBarThickness = 2,
-        ScrollBarImageColor3 = Gold,
+        ScrollBarImageColor3 = Silver,
     }, Page)
 
     local Canvas = Create("Frame", {
@@ -1638,9 +1641,9 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
     ---------------------------------------------------------------- identity column
     local Profile = Card(Canvas, UDim2.fromOffset(0, 0), UDim2.fromOffset(206, 310), 18)
 
-    local Glow = Create("Frame", { Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = Gold, BorderSizePixel = 0 }, Profile)
+    local Glow = Create("Frame", { Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = White, BorderSizePixel = 0 }, Profile)
     Corner(Glow, 18)
-    Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.78, 1) }, Glow)
+    Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.86, 1) }, Glow)
 
     local Ring = Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0),
@@ -1649,7 +1652,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
         BackgroundColor3 = White,
     }, Profile)
     Corner(Ring, 48)
-    local RingGradient = Gradient(Ring, GoldSweep, 45)
+    local RingGradient = Gradient(Ring, ShineSweep, 45)
 
     local Gap = Create("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(90, 90), BackgroundColor3 = Surface }, Ring)
     Corner(Gap, 45)
@@ -1728,7 +1731,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
 
     local Art = Create("ImageLabel", {
         Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Color3.fromRGB(28, 26, 22),
+        BackgroundColor3 = Color3.fromRGB(24, 24, 28),
         Image = "rbxthumb://type=Asset&id=" .. game.PlaceId .. "&w=768&h=432",
         ScaleType = Enum.ScaleType.Crop,
     }, Banner)
@@ -1739,7 +1742,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
     Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.7, 0.08) }, Shade)
 
     local Welcome = Text(Banner, "WELCOME TO YIN HUB", 12, Fonts.Heavy, White, UDim2.fromOffset(16, 14), UDim2.new(1, -100, 0, 16))
-    Gradient(Welcome, GoldSweep)
+    table.insert(Shines, Gradient(Welcome, ShineSweep))
 
     local GameName = Text(Banner, "Loading game...", 20, Fonts.Heavy, White, UDim2.fromOffset(16, 82), UDim2.new(1, -32, 0, 24))
     local GameInfo = Text(Banner, "Up to " .. Players.MaxPlayers .. " players", 11, Fonts.Medium, Color3.fromRGB(205, 205, 212), UDim2.fromOffset(16, 108), UDim2.new(1, -32, 0, 16))
@@ -1752,7 +1755,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
         Image = "rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150",
     }, Banner)
     Corner(GameIcon, 13)
-    Gradient(InstanceUtility.Stroke(GameIcon, White, 0, 1.5), GoldSweep, 45)
+    table.insert(Shines, Gradient(InstanceUtility.Stroke(GameIcon, White, 0, 1.5), ShineSweep, 45))
 
     task.spawn(function()
         local ok, Info = pcall(Marketplace.GetProductInfo, Marketplace, game.PlaceId)
@@ -1786,7 +1789,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
 
         local Fill = Create("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = White, BorderSizePixel = 0 }, Track)
         Corner(Fill, 2)
-        Gradient(Fill, GoldSweep)
+        table.insert(Shines, Gradient(Fill, ShineSweep))
 
         return function(Shown: string, Ratio: number)
             Value.Text = Shown
@@ -1846,7 +1849,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
 
         local Track = Create("Frame", { Position = UDim2.new(1, -50, 0.5, -11), Size = UDim2.fromOffset(40, 22), BackgroundColor3 = White }, Button)
         Corner(Track, 11)
-        local Paint = Gradient(Track, GoldSweep)
+        local Paint = Gradient(Track, ShineSweep)
 
         local Knob = Create("Frame", { Size = UDim2.fromOffset(18, 18), BackgroundColor3 = White }, Track)
         Corner(Knob, 9)
@@ -1857,7 +1860,10 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
         local function Draw()
             Paint.Enabled = Control.Value
             Tween(Track, 0.2, { BackgroundColor3 = Control.Value and White or NightZSettings.Off })
-            Tween(Knob, 0.2, { Position = UDim2.fromOffset(Control.Value and 20 or 2, 2) })
+            Tween(Knob, 0.2, {
+                Position = UDim2.fromOffset(Control.Value and 20 or 2, 2),
+                BackgroundColor3 = Control.Value and Color3.fromRGB(12, 12, 14) or White,
+            })
         end
 
         Control.Set = function(Value: boolean)
@@ -1963,12 +1969,12 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
             FontFace = Fonts.Bold,
             Text = Name,
             TextSize = 12,
-            TextColor3 = Primary and Color3.fromRGB(24, 18, 6) or White,
+            TextColor3 = Primary and Color3.fromRGB(10, 10, 14) or White,
         }, Dock)
         Corner(Button, 10)
 
         if Primary then
-            Gradient(Button, GoldSweep)
+            table.insert(Shines, Gradient(Button, ShineSweep))
         else
             InstanceUtility.Stroke(Button, White, 0.9, 1)
         end
@@ -2007,7 +2013,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
         if not Focused then
             Status, Color = "Away", Color3.fromRGB(150, 150, 160)
         elseif os.clock() - LastInput > 60 then
-            Status, Color = "Idle", Gold
+            Status, Color = "Idle", Silver
         end
 
         StatusText.Text = Status
@@ -2051,6 +2057,13 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
             local Wave = (t * 0.8) % 1
 
             RingGradient.Rotation = (t * 60) % 360
+
+            -- one pass across, then a short rest
+            local Sweep = Vector2.new(math.min((t % 3) / 1.6, 1) * 2 - 1, 0)
+
+            for _, Shine in ipairs(Shines) do
+                Shine.Offset = Sweep
+            end
             Pulse.Size = UDim2.fromOffset(16 + Wave * 12, 16 + Wave * 12)
             Pulse.BackgroundTransparency = 0.4 + Wave * 0.6
         end
