@@ -22786,6 +22786,3 @@ installAquaHub(Library)
 
 return Library
 end)()
-
-local LOGO = "rbxassetid://112912821686427"
-Library.LogoURL = nil
