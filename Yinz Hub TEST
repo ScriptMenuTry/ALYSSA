@@ -59,6 +59,7 @@ local LanguageUtility = { Dropdowns = setmetatable({}, { __mode = "k" }) }
 local ConfigUtility = {}
 local SearchUtility = {}
 local AboutUtility = {}
+local HomeUtility = {}
 
 InstanceUtility.Junk = function()
     local Chars = {}
@@ -1201,7 +1202,7 @@ PageUtility.Create = function(Window: { [string]: any }, Name: string)
 end
 
 PageUtility.Show = function(Window: { [string]: any }, Name: string)
-    if Name == "Home" or Name == "Page" then
+    if Name == "Page" or (Name == "Home" and not Window.Pages.Home) then
         Name = Window.Tabs[1] and Window.Tabs[1].PageName or "About"
     end
 
@@ -1542,6 +1543,547 @@ AboutUtility.Build = function(Window: { [string]: any }, Config: { [string]: any
 
     InstanceUtility.Text(Page, "CREATOR", 11, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(16, 252))
     InstanceUtility.Text(Page, Config.Creator or "Alya  ·  @SecretisAylaPH", 15, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(16, 270))
+end
+
+------------------------------------------------------------------ home page (player profile)
+
+HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any })
+    local Fonts = NightZSettings.Fonts
+    local White = Color3.new(1, 1, 1)
+    local Black = Color3.new(0, 0, 0)
+    local Muted = Color3.fromRGB(152, 152, 162)
+    local Surface = Color3.fromRGB(17, 17, 20)
+    local Gold = Color3.fromRGB(232, 192, 104)
+    local GoldSweep = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 184)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(214, 165, 72)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 228, 160)),
+    })
+
+    local TeleportService = game:GetService("TeleportService")
+    local Marketplace = game:GetService("MarketplaceService")
+    local Me = Players.LocalPlayer
+    local Create = InstanceUtility.Create
+    local Corner = InstanceUtility.Corner
+    local Tween = InstanceUtility.Tween
+
+    local Page = PageUtility.Create(Window, "Home")
+
+    local Scroll = Create("ScrollingFrame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        CanvasSize = UDim2.fromOffset(0, 368),
+        ScrollBarThickness = 2,
+        ScrollBarImageColor3 = Gold,
+    }, Page)
+
+    local Canvas = Create("Frame", {
+        Position = UDim2.fromOffset(2, 1),
+        Size = UDim2.new(1, -10, 0, 366),
+        BackgroundTransparency = 1,
+    }, Scroll)
+
+    local Sections = {}
+
+    local function Gradient(Parent: Instance, Color: ColorSequence, Rotation: number?)
+        return Create("UIGradient", { Color = Color, Rotation = Rotation or 0 }, Parent)
+    end
+
+    local function Text(Parent: Instance, Value: string, Size: number, Font_: Font, Color: Color3, Position: UDim2, Box: UDim2, Align: Enum.TextXAlignment?)
+        return Create("TextLabel", {
+            BackgroundTransparency = 1,
+            Position = Position,
+            Size = Box,
+            FontFace = Font_,
+            Text = Value,
+            TextSize = Size,
+            TextColor3 = Color,
+            TextXAlignment = Align or Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        }, Parent)
+    end
+
+    -- glass card with a soft drop shadow and a lit top edge
+    local function Card(Parent: Instance, Position: UDim2, Size: UDim2, Radius: number)
+        local Holder = Create("Frame", { Position = Position, Size = Size, BackgroundTransparency = 1 }, Parent)
+
+        local Shadow = Create("Frame", {
+            Position = UDim2.fromOffset(0, 3),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = Black,
+            BackgroundTransparency = 0.5,
+        }, Holder)
+        Corner(Shadow, Radius)
+
+        local Face = Create("Frame", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = Surface,
+            BackgroundTransparency = 0.12,
+            ClipsDescendants = true,
+        }, Holder)
+        Corner(Face, Radius)
+
+        local Edge = InstanceUtility.Stroke(Face, White, 0, 1)
+        Create("UIGradient", {
+            Rotation = 90,
+            Transparency = NumberSequence.new(0.78, 0.95),
+        }, Edge)
+
+        table.insert(Sections, { Frame = Holder, Home = Position })
+
+        return Face
+    end
+
+    ---------------------------------------------------------------- identity column
+    local Profile = Card(Canvas, UDim2.fromOffset(0, 0), UDim2.fromOffset(206, 310), 18)
+
+    local Glow = Create("Frame", { Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = Gold, BorderSizePixel = 0 }, Profile)
+    Corner(Glow, 18)
+    Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.78, 1) }, Glow)
+
+    local Ring = Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 20),
+        Size = UDim2.fromOffset(96, 96),
+        BackgroundColor3 = White,
+    }, Profile)
+    Corner(Ring, 48)
+    local RingGradient = Gradient(Ring, GoldSweep, 45)
+
+    local Gap = Create("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(90, 90), BackgroundColor3 = Surface }, Ring)
+    Corner(Gap, 45)
+
+    local Face = Create("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(82, 82), BackgroundColor3 = Color3.fromRGB(36, 36, 41) }, Gap)
+    Corner(Face, 41)
+
+    local Avatar = Create("ImageLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Image = "rbxthumb://type=AvatarHeadShot&id=" .. Me.UserId .. "&w=150&h=150",
+    }, Face)
+    Corner(Avatar, 41)
+
+    local Silhouette = InstanceUtility.Icon(Face, "user", 34, UDim2.fromOffset(24, 24), Muted)
+    Silhouette.Visible = false
+
+    local Pulse = Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(83, 80),
+        Size = UDim2.fromOffset(16, 16),
+        BackgroundColor3 = Color3.fromRGB(52, 211, 110),
+    }, Ring)
+    Corner(Pulse, 99)
+
+    local Dot = Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(83, 80),
+        Size = UDim2.fromOffset(16, 16),
+        BackgroundColor3 = Color3.fromRGB(52, 211, 110),
+    }, Ring)
+    Corner(Dot, 99)
+    InstanceUtility.Stroke(Dot, Surface, 0, 3)
+    Dot.ZIndex = 2
+
+    local Centre = Enum.TextXAlignment.Center
+    local NameLabel = Text(Profile, "", 19, Fonts.Heavy, White, UDim2.fromOffset(12, 126), UDim2.new(1, -24, 0, 22), Centre)
+    local UserLabel = Text(Profile, "", 12, Fonts.Medium, Muted, UDim2.fromOffset(12, 150), UDim2.new(1, -24, 0, 16), Centre)
+
+    local StatusPill = Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 174),
+        Size = UDim2.fromOffset(92, 24),
+        BackgroundColor3 = White,
+        BackgroundTransparency = 0.93,
+    }, Profile)
+    Corner(StatusPill, 12)
+
+    local StatusText = Text(StatusPill, "Online", 12, Fonts.Bold, White, UDim2.new(), UDim2.fromScale(1, 1), Centre)
+
+    Create("Frame", {
+        Position = UDim2.fromOffset(16, 210),
+        Size = UDim2.new(1, -32, 0, 1),
+        BackgroundColor3 = White,
+        BackgroundTransparency = 0.9,
+        BorderSizePixel = 0,
+    }, Profile)
+
+    local function InfoRow(Y: number, Name: string, Value: string)
+        Text(Profile, Name, 11, Fonts.Medium, Muted, UDim2.fromOffset(16, Y), UDim2.fromOffset(80, 18))
+
+        return Text(Profile, Value, 12, Fonts.Bold, White, UDim2.fromOffset(86, Y), UDim2.new(1, -102, 0, 18), Enum.TextXAlignment.Right)
+    end
+
+    local Executor = "Unknown"
+    pcall(function()
+        Executor = (identifyexecutor or getexecutorname)() or Executor
+    end)
+
+    InfoRow(222, "Account age", Me.AccountAge .. " days")
+    InfoRow(248, "Executor", Executor)
+    local Session = InfoRow(274, "Hub open", "0:00")
+
+    ---------------------------------------------------------------- game banner
+    local Banner = Card(Canvas, UDim2.fromOffset(216, 0), UDim2.new(1, -216, 0, 136), 18)
+
+    local Art = Create("ImageLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.fromRGB(28, 26, 22),
+        Image = "rbxthumb://type=Asset&id=" .. game.PlaceId .. "&w=768&h=432",
+        ScaleType = Enum.ScaleType.Crop,
+    }, Banner)
+    Corner(Art, 18)
+
+    local Shade = Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Black }, Banner)
+    Corner(Shade, 18)
+    Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.7, 0.08) }, Shade)
+
+    local Welcome = Text(Banner, "WELCOME TO YIN HUB", 12, Fonts.Heavy, White, UDim2.fromOffset(16, 14), UDim2.new(1, -100, 0, 16))
+    Gradient(Welcome, GoldSweep)
+
+    local GameName = Text(Banner, "Loading game...", 20, Fonts.Heavy, White, UDim2.fromOffset(16, 82), UDim2.new(1, -32, 0, 24))
+    local GameInfo = Text(Banner, "Up to " .. Players.MaxPlayers .. " players", 11, Fonts.Medium, Color3.fromRGB(205, 205, 212), UDim2.fromOffset(16, 108), UDim2.new(1, -32, 0, 16))
+
+    local GameIcon = Create("ImageLabel", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 14),
+        Size = UDim2.fromOffset(54, 54),
+        BackgroundColor3 = Surface,
+        Image = "rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150",
+    }, Banner)
+    Corner(GameIcon, 13)
+    Gradient(InstanceUtility.Stroke(GameIcon, White, 0, 1.5), GoldSweep, 45)
+
+    task.spawn(function()
+        local ok, Info = pcall(Marketplace.GetProductInfo, Marketplace, game.PlaceId)
+
+        if not GameName.Parent then return end
+
+        if not ok then
+            GameName.Text = game.Name
+            return
+        end
+
+        GameName.Text = Info.Name
+        GameInfo.Text = "by " .. (Info.Creator and Info.Creator.Name or "Unknown") .. "  ·  up to " .. Players.MaxPlayers .. " players"
+    end)
+
+    ---------------------------------------------------------------- live tiles
+    local function Tile(Index: number, Caption: string)
+        local Tile_ = Card(Canvas, UDim2.new((Index - 1) / 3, 216 - (Index - 1) * 216 / 3 + (Index - 1) * 8 / 3, 0, 146), UDim2.new(1 / 3, -(216 + 16) / 3, 0, 70), 14)
+
+        Text(Tile_, Caption, 10, Fonts.Bold, Muted, UDim2.fromOffset(12, 9), UDim2.new(1, -24, 0, 12))
+        local Value = Text(Tile_, "--", 20, Fonts.Heavy, White, UDim2.fromOffset(12, 26), UDim2.new(1, -24, 0, 24))
+
+        local Track = Create("Frame", {
+            Position = UDim2.new(0, 12, 1, -13),
+            Size = UDim2.new(1, -24, 0, 4),
+            BackgroundColor3 = White,
+            BackgroundTransparency = 0.9,
+            BorderSizePixel = 0,
+        }, Tile_)
+        Corner(Track, 2)
+
+        local Fill = Create("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = White, BorderSizePixel = 0 }, Track)
+        Corner(Fill, 2)
+        Gradient(Fill, GoldSweep)
+
+        return function(Shown: string, Ratio: number)
+            Value.Text = Shown
+            Tween(Fill, 0.4, { Size = UDim2.fromScale(math.clamp(Ratio, 0, 1), 1) })
+        end
+    end
+
+    local SetCount = Tile(1, "PLAYERS")
+    local SetPing = Tile(2, "PING")
+    local SetFps = Tile(3, "FPS")
+
+    ---------------------------------------------------------------- privacy
+    local Privacy = Card(Canvas, UDim2.fromOffset(216, 226), UDim2.new(1, -216, 0, 84), 16)
+
+    Text(Privacy, "Privacy", 13, Fonts.Bold, White, UDim2.fromOffset(14, 9), UDim2.fromOffset(70, 16))
+    Text(Privacy, "Hides you inside this hub only", 11, Fonts.Medium, Muted, UDim2.fromOffset(80, 9), UDim2.new(1, -94, 0, 16), Enum.TextXAlignment.Right)
+
+    local File = NightZSettings.Folder .. "/privacy.json"
+    local Saved = {}
+
+    pcall(function()
+        if isfile(File) then
+            Saved = HttpService:JSONDecode(readfile(File))
+        end
+    end)
+
+    local ShowName, ShowAvatar
+
+    local function ApplyPrivacy()
+        local Name = ShowName == nil or ShowName.Value
+        local Picture = ShowAvatar == nil or ShowAvatar.Value
+
+        NameLabel.Text = Name and Me.DisplayName or "Hidden"
+        UserLabel.Text = Name and ("@" .. Me.Name) or "@hidden"
+        Avatar.Visible = Picture
+        Silhouette.Visible = not Picture
+
+        -- the same choice applies to the sidebar and the stats pill
+        if Window.RailName then Window.RailName.Text = Name and Me.DisplayName or "Hidden" end
+        if Window.RailAvatar then Window.RailAvatar.ImageTransparency = Picture and 0 or 1 end
+        if Window.StatsAvatar then Window.StatsAvatar.ImageTransparency = Picture and 0 or 1 end
+    end
+
+    local function Switch(X: UDim2, Label: string, Flag: string)
+        local Button = Create("TextButton", {
+            Position = X,
+            Size = UDim2.new(0.5, -17, 0, 40),
+            BackgroundColor3 = White,
+            BackgroundTransparency = 0.95,
+            AutoButtonColor = false,
+            Text = "",
+        }, Privacy)
+        Corner(Button, 11)
+        InstanceUtility.Hover(Button, 0.95, 0.91)
+
+        Text(Button, Label, 12, Fonts.Bold, White, UDim2.fromOffset(12, 0), UDim2.new(1, -66, 1, 0))
+
+        local Track = Create("Frame", { Position = UDim2.new(1, -50, 0.5, -11), Size = UDim2.fromOffset(40, 22), BackgroundColor3 = White }, Button)
+        Corner(Track, 11)
+        local Paint = Gradient(Track, GoldSweep)
+
+        local Knob = Create("Frame", { Size = UDim2.fromOffset(18, 18), BackgroundColor3 = White }, Track)
+        Corner(Knob, 9)
+        InstanceUtility.Stroke(Knob, Black, 0.8, 1)
+
+        local Control = { Value = Saved[Flag] ~= false, Default = true }
+
+        local function Draw()
+            Paint.Enabled = Control.Value
+            Tween(Track, 0.2, { BackgroundColor3 = Control.Value and White or NightZSettings.Off })
+            Tween(Knob, 0.2, { Position = UDim2.fromOffset(Control.Value and 20 or 2, 2) })
+        end
+
+        Control.Set = function(Value: boolean)
+            Control.Value = Value == true
+            Saved[Flag] = Control.Value
+            Draw()
+            ApplyPrivacy()
+
+            pcall(function()
+                if not isfolder(NightZSettings.Folder) then makefolder(NightZSettings.Folder) end
+                writefile(File, HttpService:JSONEncode(Saved))
+            end)
+        end
+
+        Button.MouseButton1Click:Connect(function()
+            Control.Set(not Control.Value)
+        end)
+
+        Window.Flags[Flag] = Control
+        Draw()
+
+        return Control
+    end
+
+    ShowName = Switch(UDim2.fromOffset(12, 34), "Show name", "HomeShowName")
+    ShowAvatar = Switch(UDim2.new(0.5, 5, 0, 34), "Show avatar", "HomeShowAvatar")
+    ApplyPrivacy()
+
+    ---------------------------------------------------------------- action dock
+    local Dock = Card(Canvas, UDim2.fromOffset(0, 320), UDim2.new(1, 0, 0, 46), 16)
+
+    local function Notify(Title: string, Content: string)
+        WindowUtility.Notify(Window, { Title = Title, Content = Content })
+    end
+
+    local function Copy(Title: string, Value: string)
+        local ok = pcall(function()
+            (setclipboard or toclipboard)(Value)
+        end)
+
+        Notify(Title, ok and "Copied to clipboard" or Value)
+    end
+
+    local function Confirm(Title: string, Content: string, Run: () -> ())
+        WindowUtility.Dialog(Window, {
+            Title = Title,
+            Content = Content,
+            Buttons = { { Name = "Cancel" }, { Name = "Continue", Primary = true, Callback = Run } },
+        })
+    end
+
+    local function Rejoin()
+        local ok = pcall(function()
+            if #Players:GetPlayers() <= 1 or game.JobId == "" then
+                TeleportService:Teleport(game.PlaceId, Me)
+            else
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Me)
+            end
+        end)
+
+        if not ok then Notify("Rejoin", "Teleport failed") end
+    end
+
+    local Hopping = false
+
+    local function Hop()
+        if Hopping then return end
+        Hopping = true
+        Notify("Server hop", "Looking for a server...")
+
+        local ok, Found = pcall(function()
+            local Raw = game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Desc&excludeFullGames=true&limit=100")
+            local List = {}
+
+            for _, Server in ipairs(HttpService:JSONDecode(Raw).data) do
+                if Server.id ~= game.JobId and (Server.playing or 0) < Server.maxPlayers then
+                    table.insert(List, Server.id)
+                end
+            end
+
+            return List
+        end)
+
+        if not ok then
+            Notify("Server hop", "Could not load the server list, try again shortly")
+        elseif #Found == 0 then
+            Notify("Server hop", "No other open server found")
+        elseif not pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, Found[math.random(#Found)], Me) then
+            Notify("Server hop", "Teleport failed")
+        end
+
+        Hopping = false
+    end
+
+    local function Action(Index: number, Name: string, Primary: boolean, Run: () -> ())
+        local Button = Create("TextButton", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new((Index - 0.5) / 4, (2.5 - Index) * 3, 0.5, 0),
+            Size = UDim2.new(0.25, -11, 0, 32),
+            BackgroundColor3 = White,
+            BackgroundTransparency = Primary and 0 or 0.92,
+            AutoButtonColor = false,
+            FontFace = Fonts.Bold,
+            Text = Name,
+            TextSize = 12,
+            TextColor3 = Primary and Color3.fromRGB(24, 18, 6) or White,
+        }, Dock)
+        Corner(Button, 10)
+
+        if Primary then
+            Gradient(Button, GoldSweep)
+        else
+            InstanceUtility.Stroke(Button, White, 0.9, 1)
+        end
+
+        local Scale = Create("UIScale", { Scale = 1 }, Button)
+
+        Button.MouseEnter:Connect(function() Tween(Scale, 0.2, { Scale = 1.04 }) end)
+        Button.MouseLeave:Connect(function() Tween(Scale, 0.2, { Scale = 1 }) end)
+        Button.MouseButton1Down:Connect(function() Tween(Scale, 0.1, { Scale = 0.95 }) end)
+        Button.MouseButton1Up:Connect(function() Tween(Scale, 0.2, { Scale = 1 }) end)
+        Button.MouseButton1Click:Connect(function() task.spawn(Run) end)
+    end
+
+    Action(1, "Rejoin", true, function()
+        Confirm("Rejoin server", "Leave and join this server again?", Rejoin)
+    end)
+    Action(2, "Server Hop", false, function()
+        Confirm("Server hop", "Move to a different server?", Hop)
+    end)
+    Action(3, "Copy Job ID", false, function()
+        Copy("Job ID", game.JobId)
+    end)
+    Action(4, "Copy Game Link", false, function()
+        Copy("Game link", "https://www.roblox.com/games/" .. game.PlaceId)
+    end)
+
+    ---------------------------------------------------------------- live updates
+    local Opened = os.clock()
+    local LastInput = os.clock()
+    local Focused = true
+    local Frames, Elapsed = 0, 0
+
+    local function Refresh()
+        local Status, Color = "Online", Color3.fromRGB(52, 211, 110)
+
+        if not Focused then
+            Status, Color = "Away", Color3.fromRGB(150, 150, 160)
+        elseif os.clock() - LastInput > 60 then
+            Status, Color = "Idle", Gold
+        end
+
+        StatusText.Text = Status
+        Dot.BackgroundColor3 = Color
+        Pulse.BackgroundColor3 = Color
+
+        local Seconds = math.floor(os.clock() - Opened)
+        Session.Text = if Seconds >= 3600
+            then string.format("%d:%02d:%02d", Seconds // 3600, Seconds // 60 % 60, Seconds % 60)
+            else string.format("%d:%02d", Seconds // 60, Seconds % 60)
+
+        local Count = #Players:GetPlayers()
+        SetCount(Count .. " / " .. Players.MaxPlayers, Count / math.max(1, Players.MaxPlayers))
+
+        local Ping = math.floor(Me:GetNetworkPing() * 2000)
+        SetPing(Ping .. " ms", 1 - Ping / 400) -- fuller bar = better connection
+    end
+
+    local function Active()
+        LastInput = os.clock()
+    end
+
+    table.insert(Window.Connections, UserInputService.InputBegan:Connect(Active))
+    table.insert(Window.Connections, UserInputService.InputChanged:Connect(Active))
+    table.insert(Window.Connections, UserInputService.WindowFocused:Connect(function()
+        Focused = true
+        Active()
+    end))
+    table.insert(Window.Connections, UserInputService.WindowFocusReleased:Connect(function()
+        Focused = false
+    end))
+
+    table.insert(Window.Connections, RunService.Heartbeat:Connect(function(dt: number)
+        Frames += 1
+        Elapsed += dt
+
+        local Visible = Window.Open and Page.Visible
+
+        if Visible then
+            local t = os.clock()
+            local Wave = (t * 0.8) % 1
+
+            RingGradient.Rotation = (t * 60) % 360
+            Pulse.Size = UDim2.fromOffset(16 + Wave * 12, 16 + Wave * 12)
+            Pulse.BackgroundTransparency = 0.4 + Wave * 0.6
+        end
+
+        if Elapsed < 0.5 then return end
+
+        local Rate = math.floor(Frames / Elapsed + 0.5)
+        Frames, Elapsed = 0, 0
+
+        if not Visible then return end
+
+        SetFps(tostring(Rate), Rate / 60)
+        Refresh()
+    end))
+
+    -- cards rise into place one after another each time Home opens
+    local function Enter()
+        if not Page.Visible then return end
+
+        for Index, Section in ipairs(Sections) do
+            Section.Frame.Position = Section.Home + UDim2.fromOffset(0, 16)
+
+            task.delay((Index - 1) * 0.045, function()
+                if Section.Frame.Parent then
+                    InstanceUtility.Slide(Section.Frame, { Position = Section.Home })
+                end
+            end)
+        end
+
+        Refresh()
+    end
+
+    Page:GetPropertyChangedSignal("Visible"):Connect(Enter)
 end
 
 ------------------------------------------------------------------ dialog and toasts
@@ -2731,6 +3273,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     }, Window.AboutItem)
 
     InstanceUtility.Corner(Avatar, 17)
+    Window.RailAvatar = Avatar
 
     task.spawn(function()
         local ok, Image = pcall(Players.GetUserThumbnailAsync, Players, Me.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
@@ -2751,7 +3294,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         TextXAlignment = Enum.TextXAlignment.Left,
     }, Window.AboutItem)
 
-    InstanceUtility.Create("TextLabel", {
+    Window.RailName = InstanceUtility.Create("TextLabel", {
         BackgroundTransparency = 1,
         Position = UDim2.fromOffset(55, 27),
         Size = UDim2.new(1, -80, 0, 14),
@@ -2883,7 +3426,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
             if Name == "About" then
                 PageUtility.Show(Window, "About")
             else
-                PageUtility.Show(Window, Window.Tabs[1] and Window.Tabs[1].PageName or "About")
+                PageUtility.Show(Window, "Home")
             end
         end)
     end
@@ -2936,7 +3479,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     end)
 
     Window.PaintNav = function()
-        local Selected = Window.Current == "About" and "About" or "Home"
+        local Selected = (Window.Current == "About" or Window.Current == "Home") and Window.Current or nil
         local X = 3
 
         for _, Name in ipairs({ "Home", "About" }) do
@@ -3243,6 +3786,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         }, Pill)
 
         InstanceUtility.Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Avatar)
+        Window.StatsAvatar = Avatar
 
         task.spawn(function()
             local ok, Image = pcall(Players.GetUserThumbnailAsync, Players, Players.LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
@@ -3419,6 +3963,11 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         end))
     end
 
+
+    if Config.Home ~= false then
+        HomeUtility.Build(Window, Config)
+        PageUtility.Show(Window, "Home")
+    end
 
     Window.SetDevice = function(Kind: string)
         Window.Device = Kind
