@@ -807,6 +807,45 @@ function Library._goldFade(object)
     return gradient
 end
 
+-- A gold light that travels around the window edge. A transparent overlay
+-- carries a white UIStroke whose gradient is mostly invisible with one bright
+-- gold band; rotating the gradient sweeps the band around the border.
+-- Window option: GoldLine = false turns it off, GoldLineSpeed = seconds per lap.
+function Library._goldOrbit(body, seconds)
+    local ring = Instance.new("Frame")
+    ring.Name = "GoldOrbit"
+    ring.Size = UDim2.fromScale(1, 1)
+    ring.BackgroundTransparency = 1
+    ring.BorderSizePixel = 0
+    ring.Active = false
+    ring.ZIndex = 40
+    ring.Parent = body
+    local radius = Instance.new("UICorner")
+    radius.CornerRadius = UDim.new(0, 10)
+    radius.Parent = ring
+    local line = Instance.new("UIStroke")
+    line.Color = Color3.new(1, 1, 1)
+    line.Thickness = 1.6
+    line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    line.Parent = ring
+    local gradient = Instance.new("UIGradient")
+    gradient.Name = "ZenGoldOrbit"
+    gradient.Color = Library._goldSequence(Library.Theme.Accent, Library._shownDeep or Library.GoldDeep, true)
+    gradient.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.3, 1),
+        NumberSequenceKeypoint.new(0.45, 0.45),
+        NumberSequenceKeypoint.new(0.5, 0),
+        NumberSequenceKeypoint.new(0.55, 0.45),
+        NumberSequenceKeypoint.new(0.7, 1),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    gradient.Parent = line
+    Library._goldGradients[gradient] = true
+    TweenService:Create(gradient, TweenInfo.new(math.max(seconds, 1), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 }):Play()
+    return ring
+end
+
 -- Glass. Opt-in surfaces (cards, groupboxes, the dock) carry the attribute
 -- "Glass". Their transparency is lifted by the glass amount of their theme key
 -- while keeping the relative steps the library tweens between (hover, selected).
@@ -4984,6 +5023,9 @@ function Library.Window(_, opts)
     corner(body, UDim.new(0, 10))
     self.BodyStroke = stroke(body, Theme.Stroke)
     edgeHighlight(body)
+    if opts.GoldLine ~= false then
+        Library._goldOrbit(body, tonumber(opts.GoldLineSpeed) or 5)
+    end
     -- Background image: made first so everything else in the body draws over it.
     self._backgroundImage = create("ImageLabel", {
         Name = "BackgroundImage",
