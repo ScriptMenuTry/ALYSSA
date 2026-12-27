@@ -5047,16 +5047,20 @@ function Library.Window(_, opts)
     -- sidebar with the title beside the logo.
     -- Default layout is the floating bottom Dock. SidebarStyle = "Rail" or
     -- "Wide" brings the old side navigation back.
-    self.SidebarStyle = (opts.SidebarStyle == "Wide" or opts.SidebarStyle == "Rail") and opts.SidebarStyle or "Dock"
+    -- New default: the collapsible gold Nav panel. SidebarStyle = "Dock",
+    -- "Rail" or "Wide" bring the other layouts back.
+    local style = opts.SidebarStyle
+    self.SidebarStyle = (style == "Wide" or style == "Rail" or style == "Dock") and style or "Nav"
     local rail = self.SidebarStyle == "Rail"
     local dock = self.SidebarStyle == "Dock"
+    local nav = self.SidebarStyle == "Nav"
     local sidebar = create("Frame", {
         Name = "Sidebar",
-        Size = UDim2.new(0, dock and 0 or (rail and Library.Rail.Width or SIDEBAR_WIDTH), 1, 0),
+        Size = UDim2.new(0, (dock or nav) and 0 or (rail and Library.Rail.Width or SIDEBAR_WIDTH), 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ClipsDescendants = true,
-        Visible = not dock,
+        Visible = not dock and not nav,
         Parent = body,
     })
     self.Sidebar = sidebar
@@ -5090,8 +5094,8 @@ function Library.Window(_, opts)
         BackgroundTransparency = 1,
         Parent = sidebar,
     })
-    if dock then
-        -- The dock carries the logo.
+    if dock or nav then
+        -- The dock and the nav panel carry the logo.
     elseif rail then
         -- The rail shows the bare logo, centred and glowing; the title moves
         -- under the avatar at the foot of the rail.
@@ -5164,7 +5168,7 @@ function Library.Window(_, opts)
         end
     end
 
-    if not rail and not dock then
+    if not rail and not dock and not nav then
         create("Frame", {
             Position = UDim2.fromOffset(12, HEADER_HEIGHT - 1),
             Size = UDim2.new(1, -24, 0, 1),
@@ -5184,6 +5188,8 @@ function Library.Window(_, opts)
     end
     if dock then
         self:_buildDock(opts)
+    elseif nav then
+        self:_buildNav(opts)
     else
     local profileEnabled = opts.Profile ~= false
     local tabTop = rail and HEADER_HEIGHT + 14 or HEADER_HEIGHT + 30
@@ -6082,6 +6088,19 @@ end
 -- The sidebar's divider is a grab strip: dragging it sets the rail's width,
 -- kept between a usable minimum and enough room for the content.
 function Window:_sidebarResize(sidebar, width)
+    if self.SidebarStyle == "Nav" then
+        -- The nav panel floats over the left edge; pages start after it.
+        self.SidebarWidth = 0
+        sidebar.Size = UDim2.new(0, 0, 1, 0)
+        local nav = Library.Nav
+        local x = nav.Margin + (self._navCollapsed and nav.Collapsed or self._navWidth) + 4
+        self.Content.Position = UDim2.fromOffset(x, 0)
+        self.Content.Size = UDim2.new(1, -x, 1, 0)
+        self.SetSidebarWidth = function()
+            return 0
+        end
+        return
+    end
     if self.SidebarStyle == "Dock" then
         -- No side column: pages fill the window above the dock band.
         self.SidebarWidth = 0
@@ -15786,6 +15805,759 @@ function Window:_dockHeader(page, opts, tab)
     Library._goldFade(line)
 end
 
+-- Nav sidebar ---------------------------------------------------------------
+-- A floating, rounded navigation panel on the left. Tabs are pill rows with a
+-- round icon chip; the selected tab is carried by one gold gradient highlight
+-- that glides between rows and turns its chip solid gold. Tabs sit under
+-- category headings, and the whole panel collapses to an icon strip with a
+-- slide. Tab options: Category (aliases Section, Group). Window methods:
+-- Category(name), SetNavCollapsed(bool), ToggleNav(), IsNavCollapsed().
+-- Window options: NavWidth, NavCollapsed. SidebarStyle = "Dock", "Rail" or
+-- "Wide" bring the other layouts back.
+
+Library.Nav = { Margin = 10, Collapsed = 64, Expanded = 224, Row = 42, Header = 64 }
+Library._navSystemNames = {
+    appearance = true, settings = true, setting = true, config = true, configs = true,
+    configuration = true, theme = true, themes = true, misc = true, miscellaneous = true,
+    about = true, info = true, credits = true, keybinds = true, ui = true,
+    interface = true, customize = true, preferences = true,
+}
+
+function Window:Category(name)
+    self._navCurrentCategory = name ~= nil and tostring(name) or nil
+    return self
+end
+
+function Window:_navCategory(name)
+    local key = string.lower(tostring(name))
+    local record = self._navCats[key]
+    if record then
+        return record
+    end
+    self._navCatCount += 1
+    local index = self._navCatCount
+    local first = self._navCount == 0
+    local open, closed = first and 26 or 36, first and 2 or 16
+    local header = create("Frame", {
+        Name = "Category",
+        LayoutOrder = index * 1000,
+        Size = UDim2.new(1, 0, 0, self._navCollapsed and closed or open),
+        BackgroundTransparency = 1,
+        ZIndex = 7,
+        Parent = self._tabStack,
+    })
+    if not first then
+        local line = create("Frame", {
+            Position = UDim2.fromOffset(12, 6),
+            Size = UDim2.new(1, -24, 0, 1),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BorderSizePixel = 0,
+            ZIndex = 8,
+            Parent = header,
+        })
+        Library._goldFade(line)
+    end
+    local text = label({
+        Position = UDim2.fromOffset(14, first and 6 or 16),
+        Size = UDim2.new(1, -28, 0, 14),
+        Text = string.upper(tostring(name)),
+        TextSize = 10,
+        FontFace = Fonts.Bold,
+        TextColor3 = Theme.Muted,
+        TextTransparency = self._navCollapsed and 1 or 0,
+        ZIndex = 8,
+        Parent = header,
+    })
+    table.insert(self._navFade, { Object = text, Rest = 0 })
+    record = { Index = index, Name = tostring(name), Header = header, Open = open, Closed = closed }
+    self._navCats[key] = record
+    return record
+end
+
+function Window:_navResolveCategory(tab, opts)
+    local name = opts.Category or opts.Section or opts.Group
+    if name == nil then
+        name = self._navCurrentCategory
+    end
+    if name == nil then
+        if #self.Tabs == 0 then
+            return nil
+        end
+        name = Library._navSystemNames[string.lower(tab.Name)] and "System" or "Features"
+    end
+    if name == false or name == "" then
+        return nil
+    end
+    return self:_navCategory(name)
+end
+
+function Window:_navTipShow(button, text)
+    local tip = self._navTip
+    if not tip or self._destroyed then
+        return
+    end
+    self._navTipToken = (self._navTipToken or 0) + 1
+    local token = self._navTipToken
+    if not text then
+        if self._navTipOwner == button then
+            self._navTipOwner = nil
+            tween(tip, { BackgroundTransparency = 1, TextTransparency = 1 }, 0.12)
+            tween(self._navTipStroke, { Transparency = 1 }, 0.12)
+            task.delay(0.15, function()
+                if self._navTipToken == token and not self._destroyed then
+                    tip.Visible = false
+                end
+            end)
+        end
+        return
+    end
+    self._navTipOwner = button
+    tip.Text = text
+    local scale = math.max(self.Scale.Scale, 0.01)
+    local right = (self.NavPanel.AbsolutePosition.X + self.NavPanel.AbsoluteSize.X - self.Body.AbsolutePosition.X) / scale
+    local middle = (button.AbsolutePosition.Y + button.AbsoluteSize.Y / 2 - self.Body.AbsolutePosition.Y) / scale
+    tip.Position = UDim2.fromOffset(right + 12, middle)
+    tip.Visible = true
+    tween(tip, { BackgroundTransparency = 0.05, TextTransparency = 0 }, 0.14)
+    tween(self._navTipStroke, { Transparency = 0.45 }, 0.14)
+end
+
+function Window:_navMoveGlide(tab, instant)
+    local glide = self._navGlide
+    if not glide then
+        return
+    end
+    task.defer(function()
+        if self._destroyed or self.CurrentTab ~= tab or not tab._button or not tab._button.Parent then
+            return
+        end
+        local scale = math.max(self.Scale.Scale, 0.01)
+        local y = (tab._button.AbsolutePosition.Y - self._tabStack.AbsolutePosition.Y) / scale
+        local target = UDim2.fromOffset(0, math.floor(y + 0.5))
+        if instant or not glide.Visible then
+            glide.Visible = true
+            glide.Position = target
+        else
+            tween(glide, { Position = target }, 0.42, Enum.EasingStyle.Quint)
+        end
+    end)
+end
+
+function Window:_navPulse(tab)
+    local pulse, ring = tab._navPulse, tab._navPulseStroke
+    if not pulse or not pulse.Parent then
+        return
+    end
+    pulse.Size = UDim2.fromOffset(30, 30)
+    pulse.Visible = true
+    ring.Transparency = 0.1
+    tween(pulse, { Size = UDim2.fromOffset(54, 54) }, 0.5, Enum.EasingStyle.Quint)
+    tween(ring, { Transparency = 1 }, 0.5)
+    task.delay(0.52, function()
+        if pulse.Parent then
+            pulse.Visible = false
+        end
+    end)
+end
+
+function Window:_navTab(tab, opts)
+    local nav = Library.Nav
+    local hasIcon = opts.Icon ~= nil
+    local category = self:_navResolveCategory(tab, opts)
+    self._navCount += 1
+    local order = (category and category.Index * 1000 or 0) + self._navCount
+    local collapsed = self._navCollapsed
+
+    local row = create("TextButton", {
+        Name = tab.Name,
+        Size = UDim2.new(1, 0, 0, nav.Row),
+        BackgroundColor3 = Theme.Text,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Selectable = true,
+        Text = "",
+        AutoButtonColor = false,
+        LayoutOrder = order,
+        ZIndex = 7,
+        Parent = self._tabStack,
+    })
+    row:SetAttribute("NoDrag", true)
+    corner(row, UDim.new(0, 14))
+    local press = Instance.new("UIScale")
+    press.Parent = row
+    tab._button = row
+    tab._stroke = stroke(row, Theme.Accent, 1, 1)
+    tab._marker = create("Frame", {
+        Name = "SelectedMark",
+        Size = UDim2.fromOffset(0, 0),
+        BackgroundTransparency = 1,
+        Visible = false,
+        Parent = row,
+    })
+
+    -- Round icon chip: grey at rest, solid gold when selected.
+    local chip = create("Frame", {
+        Name = "Chip",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 7, 0.5, 0),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundColor3 = Theme.Surface3,
+        BackgroundTransparency = 0.4,
+        BorderSizePixel = 0,
+        ZIndex = 8,
+        Parent = row,
+    })
+    corner(chip, UDim.new(1, 0))
+    local gold = create("Frame", {
+        Name = "Gold",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 9,
+        Parent = chip,
+    })
+    corner(gold, UDim.new(1, 0))
+    local fill = Instance.new("UIGradient")
+    fill.Rotation = 45
+    fill.Color = Library._goldSequence(Library.Theme.Accent, Library._shownDeep or Library.GoldDeep, true)
+    fill.Parent = gold
+    Library._goldGradients[fill] = true
+    tab._navChip, tab._navGold = chip, gold
+
+    if hasIcon then
+        local icon = create("ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(16, 16),
+            BackgroundTransparency = 1,
+            ImageColor3 = Theme.Muted,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 10,
+            Parent = chip,
+        })
+        applyIcon(icon, opts.Icon)
+        if icon:GetAttribute("CustomIcon") then
+            icon.ImageTransparency = 0.4
+        end
+        tab._icon = icon
+    else
+        tab._navGlyph = label({
+            Size = UDim2.fromScale(1, 1),
+            Text = string.upper(string.sub(tab.Name, 1, 1)),
+            TextSize = 13,
+            FontFace = Fonts.Bold,
+            TextColor3 = Theme.Muted,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            ZIndex = 10,
+            Parent = chip,
+        })
+    end
+
+    local pulse = create("Frame", {
+        Name = "Pulse",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, 22, 0.5, 0),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 6,
+        Parent = row,
+    })
+    corner(pulse, UDim.new(1, 0))
+    tab._navPulse = pulse
+    tab._navPulseStroke = stroke(pulse, Theme.Accent, 1, 1.5)
+
+    tab._label = label({
+        Position = UDim2.fromOffset(46, 0),
+        Size = UDim2.new(1, -54, 1, 0),
+        Text = tab.Name,
+        TextSize = 13,
+        FontFace = Fonts.Medium,
+        TextColor3 = Theme.Muted,
+        TextTransparency = collapsed and 1 or 0,
+        ZIndex = 8,
+        Parent = row,
+    })
+    table.insert(self._navFade, { Object = tab._label, Rest = 0 })
+    table.insert(self._navButtons, row)
+
+    -- Press: the row squeezes, then springs back; a gold ring pulses out.
+    row.MouseButton1Down:Connect(function()
+        tween(press, { Scale = 0.95 }, 0.08, Enum.EasingStyle.Quad)
+    end)
+    local function release()
+        tween(press, { Scale = 1 }, 0.3, Enum.EasingStyle.Back)
+    end
+    row.MouseButton1Up:Connect(release)
+    row.MouseLeave:Connect(release)
+    row.Activated:Connect(function()
+        self:_navPulse(tab)
+    end)
+    self:_paintNavTab(tab, true)
+end
+
+function Window:_paintNavTab(tab, instant)
+    if self._destroyed or not tab._button or not tab._button.Parent then
+        return
+    end
+    local selected = self.CurrentTab == tab
+    local focused, hovered = tab._tabFocused, tab._tabHovered
+    local duration = instant and 0 or 0.22
+    local lit = selected or hovered or focused
+    local ink = Color3.fromRGB(20, 15, 6)
+    tween(tab._button, { BackgroundTransparency = (hovered and not selected) and 0.93 or 1 }, duration)
+    tween(tab._navChip, { BackgroundTransparency = selected and 1 or (hovered and 0.15 or 0.4) }, duration)
+    tween(tab._navGold, { BackgroundTransparency = selected and 0 or 1 }, duration)
+    tween(tab._stroke, { Transparency = focused and 0.3 or 1 }, duration)
+    tab._label.FontFace = selected and Fonts.Bold or Fonts.Medium
+    tween(tab._label, {
+        TextColor3 = lit and Theme.Text or Theme.Muted,
+        Position = UDim2.fromOffset((hovered and not selected) and 50 or 46, 0),
+    }, duration, Enum.EasingStyle.Quint)
+    local tone = selected and ink or (lit and Theme.Text or Theme.Muted)
+    if tab._icon then
+        tintIcon(tab._icon, tone, lit, duration)
+    elseif tab._navGlyph then
+        tween(tab._navGlyph, { TextColor3 = tone }, duration)
+    end
+    if hovered and self._navCollapsed and not usingTouch() then
+        self:_navTipShow(tab._button, tab.Name)
+    else
+        self:_navTipShow(tab._button, nil)
+    end
+end
+
+function Window:_navApplyCollapse(duration)
+    local nav = Library.Nav
+    local collapsed = self._navCollapsed
+    local width = collapsed and nav.Collapsed or self._navWidth
+    local style = Enum.EasingStyle.Quint
+    tween(self.NavPanel, { Size = UDim2.new(0, width, 1, -nav.Margin * 2) }, duration, style)
+    if self.Content then
+        local x = nav.Margin + width + 4
+        tween(self.Content, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 1, 0) }, duration, style)
+    end
+    tween(self._navHandle, { Position = UDim2.fromOffset(nav.Margin + width, 38) }, duration, style)
+    tween(self._navChevron, { Rotation = collapsed and 180 or 0 }, duration, style)
+    for _, entry in ipairs(self._navFade) do
+        if entry.Object.Parent then
+            tween(entry.Object, { TextTransparency = collapsed and 1 or entry.Rest }, duration * 0.7)
+        end
+    end
+    for _, record in pairs(self._navCats) do
+        tween(record.Header, { Size = UDim2.new(1, 0, 0, collapsed and record.Closed or record.Open) }, duration, style)
+    end
+    if self._navAvatar then
+        tween(self._navAvatar, { Position = UDim2.new(0, collapsed and 4 or 8, 0.5, 0) }, duration, style)
+    end
+end
+
+function Window:SetNavCollapsed(collapsed, instant)
+    if self.SidebarStyle ~= "Nav" or self._destroyed or not self.NavPanel then
+        return false
+    end
+    collapsed = collapsed == true
+    if self._navCollapsed == collapsed then
+        return collapsed
+    end
+    self._navCollapsed = collapsed
+    self._navTipOwner = nil
+    if self._navTip then
+        self._navTip.Visible = false
+    end
+    self:_navApplyCollapse(instant and 0 or 0.38)
+    return collapsed
+end
+
+function Window:ToggleNav()
+    return self:SetNavCollapsed(not self._navCollapsed)
+end
+
+function Window:IsNavCollapsed()
+    return self._navCollapsed == true
+end
+
+function Window:_buildNav(opts)
+    local nav = Library.Nav
+    local body = self.Body
+    local margin = nav.Margin
+    self._navWidth = math.clamp(tonumber(opts.NavWidth) or nav.Expanded, 190, 300)
+    local startCollapsed = opts.NavCollapsed
+    if startCollapsed == nil then
+        local wide = self.Root.Size.X.Offset
+        startCollapsed = wide > 0 and wide < 560
+    end
+    self._navCollapsed = startCollapsed == true
+    self._navCats, self._navCatCount = {}, 0
+    self._navFade, self._navButtons = {}, {}
+    self._navCount = 0
+    local collapsed = self._navCollapsed
+    local width = collapsed and nav.Collapsed or self._navWidth
+    local profileEnabled = opts.Profile ~= false
+
+    local panel = create("Frame", {
+        Name = "Nav",
+        Position = UDim2.fromOffset(margin, margin),
+        Size = UDim2.new(0, width, 1, -margin * 2),
+        BackgroundColor3 = Theme.Surface,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = 6,
+        Parent = body,
+    })
+    Library._glassify(panel)
+    corner(panel, UDim.new(0, 16))
+    stroke(panel, Theme.Accent, 0.55, 1)
+    self.NavPanel = panel
+
+    -- Brand: logo tile, title and subtitle (the text slides away on collapse).
+    local brand = create("TextButton", {
+        Name = "Brand",
+        Size = UDim2.new(1, 0, 0, nav.Header),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 7,
+        Parent = panel,
+    })
+    brand:SetAttribute("NoDrag", true)
+    local tile = create("Frame", {
+        Position = UDim2.fromOffset(12, 12),
+        Size = UDim2.fromOffset(40, 40),
+        BackgroundColor3 = Theme.Surface3,
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+        ZIndex = 8,
+        Parent = brand,
+    })
+    corner(tile, UDim.new(0, 12))
+    stroke(tile, Theme.Accent, 0.6, 1)
+    local logo = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(28, 28),
+        BackgroundTransparency = 1,
+        Image = "",
+        ImageColor3 = Theme.Accent,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 9,
+        Parent = tile,
+    })
+    applyIcon(logo, opts.Icon or Library._defaultLogo(), true)
+    if logo.Image == Assets.Logo then
+        logo.ScaleType = Enum.ScaleType.Crop
+        corner(logo, UDim.new(0, 9))
+    end
+    local subtitle = opts.Version or opts.Subtitle
+    local title = label({
+        Position = UDim2.fromOffset(62, subtitle and 12 or 22),
+        Size = UDim2.new(1, -72, 0, 20),
+        Text = self.Title,
+        TextSize = 15,
+        FontFace = Fonts.Bold,
+        TextTransparency = collapsed and 1 or 0,
+        ZIndex = 8,
+        Parent = brand,
+    })
+    table.insert(self._navFade, { Object = title, Rest = 0 })
+    if subtitle then
+        local sub = label({
+            Position = UDim2.fromOffset(62, 32),
+            Size = UDim2.new(1, -72, 0, 14),
+            Text = tostring(subtitle),
+            TextSize = 11,
+            FontFace = Fonts.Regular,
+            TextColor3 = Theme.Muted,
+            TextTransparency = collapsed and 1 or 0,
+            ZIndex = 8,
+            Parent = brand,
+        })
+        table.insert(self._navFade, { Object = sub, Rest = 0 })
+    end
+    brand.MouseEnter:Connect(function()
+        if self._navCollapsed and not usingTouch() then
+            self:_navTipShow(brand, self.Title)
+        end
+    end)
+    brand.MouseLeave:Connect(function()
+        self:_navTipShow(brand, nil)
+    end)
+    brand.MouseButton1Click:Connect(function()
+        if self.Home then
+            self:SelectTab(self.Home)
+        end
+    end)
+    local rule = create("Frame", {
+        Position = UDim2.fromOffset(14, nav.Header),
+        Size = UDim2.new(1, -28, 0, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 7,
+        Parent = panel,
+    })
+    Library._goldFade(rule)
+
+    -- Tabs
+    local top = nav.Header + 10
+    local bottom = profileEnabled and 74 or 12
+    local tabList = create("ScrollingFrame", {
+        Name = "Tabs",
+        Position = UDim2.fromOffset(0, top),
+        Size = UDim2.new(1, 0, 1, -(top + bottom)),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 0,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        CanvasSize = UDim2.new(),
+        ZIndex = 2,
+        Parent = panel,
+    })
+    self.TabList = tabList
+    local glideLayer = create("Frame", {
+        Name = "GlideLayer",
+        Position = UDim2.fromOffset(10, 2),
+        Size = UDim2.new(1, -20, 0, 0),
+        BackgroundTransparency = 1,
+        ZIndex = 1,
+        Parent = tabList,
+    })
+    local glide = create("Frame", {
+        Name = "Glide",
+        Size = UDim2.new(1, 0, 0, nav.Row),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0,
+        BorderSizePixel = 0,
+        Visible = false,
+        ZIndex = 1,
+        Parent = glideLayer,
+    })
+    corner(glide, UDim.new(0, 14))
+    local glow = Instance.new("UIGradient")
+    glow.Color = Library._goldSequence(Library.Theme.Accent, Library._shownDeep or Library.GoldDeep, true)
+    glow.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.5),
+        NumberSequenceKeypoint.new(0.55, 0.8),
+        NumberSequenceKeypoint.new(1, 0.95),
+    })
+    glow.Parent = glide
+    Library._goldGradients[glow] = true
+    local edge = Instance.new("UIStroke")
+    edge.Color = Color3.new(1, 1, 1)
+    edge.Thickness = 1
+    edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    edge.Parent = glide
+    local edgeGradient = Instance.new("UIGradient")
+    edgeGradient.Color = Library._goldSequence(Library.Theme.Accent, Library._shownDeep or Library.GoldDeep, true)
+    edgeGradient.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.2),
+        NumberSequenceKeypoint.new(0.7, 0.75),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    edgeGradient.Parent = edge
+    Library._goldGradients[edgeGradient] = true
+    self._navGlide = glide
+
+    local stack = create("Frame", {
+        Name = "Stack",
+        Position = UDim2.fromOffset(10, 2),
+        Size = UDim2.new(1, -20, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        ZIndex = 2,
+        Parent = tabList,
+    })
+    create("UIListLayout", {
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 4),
+        Parent = stack,
+    })
+    padding(stack, 0, 0, 0, 6)
+    self._tabStack = stack
+    stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+        if self.CurrentTab then
+            self:_navMoveGlide(self.CurrentTab, true)
+        end
+    end)
+    -- The "more" chip counts tabs only, not category headings.
+    local proxy = {
+        GetChildren = function()
+            local list = {}
+            for _, button in ipairs(self._navButtons) do
+                if button.Parent then
+                    table.insert(list, button)
+                end
+            end
+            return list
+        end,
+    }
+    self:_overflowHint(panel, tabList, proxy, true, Theme.Surface)
+
+    -- Profile
+    if profileEnabled then
+        local card = create("TextButton", {
+            Name = "Profile",
+            AnchorPoint = Vector2.new(0.5, 1),
+            Position = UDim2.new(0.5, 0, 1, -10),
+            Size = UDim2.new(1, -20, 0, 52),
+            BackgroundColor3 = Theme.Surface2,
+            BackgroundTransparency = 0.5,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = 7,
+            Parent = panel,
+        })
+        card:SetAttribute("NoDrag", true)
+        corner(card, UDim.new(0, 16))
+        stroke(card, Theme.Stroke, 0.4, 1)
+        local head = avatar(self, card, {
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, collapsed and 4 or 8, 0.5, 0),
+            Size = UDim2.fromOffset(36, 36),
+            ZIndex = 8,
+        }, Theme.Accent, 0.35, 1)
+        self._navAvatar = head
+        local online = create("Frame", {
+            AnchorPoint = Vector2.new(1, 1),
+            Position = UDim2.new(1, 1, 1, 1),
+            Size = UDim2.fromOffset(9, 9),
+            BackgroundColor3 = Theme.Success,
+            BorderSizePixel = 0,
+            ZIndex = 10,
+            Parent = head,
+        })
+        corner(online, UDim.new(1, 0))
+        stroke(online, Theme.Surface, 0, 2)
+        local name = label({
+            Position = UDim2.fromOffset(52, 9),
+            Size = UDim2.new(1, -60, 0, 16),
+            TextSize = 13,
+            FontFace = Fonts.Bold,
+            TextTransparency = collapsed and 1 or 0,
+            ZIndex = 8,
+            Parent = card,
+        })
+        self:_trackName(name, "Display")
+        local status = label({
+            Position = UDim2.fromOffset(52, 26),
+            Size = UDim2.new(1, -60, 0, 14),
+            Text = "Online",
+            TextSize = 11,
+            FontFace = Fonts.Regular,
+            TextColor3 = Theme.Muted,
+            TextTransparency = collapsed and 1 or 0,
+            ZIndex = 8,
+            Parent = card,
+        })
+        table.insert(self._navFade, { Object = name, Rest = 0 })
+        table.insert(self._navFade, { Object = status, Rest = 0 })
+        card.MouseEnter:Connect(function()
+            if not usingTouch() then
+                tween(card, { BackgroundTransparency = 0.25 }, 0.15)
+                if self._navCollapsed then
+                    self:_navTipShow(card, self._hideName and "Hidden" or LocalPlayer.DisplayName)
+                end
+            end
+        end)
+        card.MouseLeave:Connect(function()
+            tween(card, { BackgroundTransparency = 0.5 }, 0.2)
+            self:_navTipShow(card, nil)
+        end)
+        card.MouseButton1Click:Connect(function()
+            if self.Home then
+                self:SelectTab(self.Home)
+            end
+        end)
+        self.Profile = card
+    end
+
+    -- Collapse handle: a small round button on the panel's right edge.
+    local handle = create("TextButton", {
+        Name = "NavHandle",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(margin + width, 38),
+        Size = UDim2.fromOffset(24, 24),
+        BackgroundColor3 = Theme.Surface2,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 20,
+        Parent = body,
+    })
+    handle:SetAttribute("NoDrag", true)
+    corner(handle, UDim.new(1, 0))
+    stroke(handle, Theme.Accent, 0.35, 1)
+    local grow = Instance.new("UIScale")
+    grow.Parent = handle
+    local chevron = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(14, 14),
+        BackgroundTransparency = 1,
+        ImageColor3 = Theme.Text,
+        ScaleType = Enum.ScaleType.Fit,
+        Rotation = collapsed and 180 or 0,
+        ZIndex = 21,
+        Parent = handle,
+    })
+    applyIcon(chevron, "chevron-left")
+    if chevron.Image == "" then
+        chevron:Destroy()
+        chevron = label({
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(14, 14),
+            Text = "‹",
+            TextSize = 18,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            TextTruncate = Enum.TextTruncate.None,
+            Rotation = collapsed and 180 or 0,
+            ZIndex = 21,
+            Parent = handle,
+        })
+    end
+    self._navHandle, self._navChevron = handle, chevron
+    handle.MouseEnter:Connect(function()
+        if not usingTouch() then
+            tween(grow, { Scale = 1.15 }, 0.15, Enum.EasingStyle.Back)
+        end
+    end)
+    handle.MouseLeave:Connect(function()
+        tween(grow, { Scale = 1 }, 0.2, Enum.EasingStyle.Quint)
+    end)
+    handle.MouseButton1Down:Connect(function()
+        tween(grow, { Scale = 0.88 }, 0.07)
+    end)
+    handle.Activated:Connect(function()
+        tween(grow, { Scale = 1.15 }, 0.25, Enum.EasingStyle.Back)
+        self:ToggleNav()
+    end)
+
+    -- Name bubble for the collapsed strip.
+    local tip = create("TextLabel", {
+        Name = "NavTip",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Size = UDim2.fromOffset(0, 26),
+        AutomaticSize = Enum.AutomaticSize.X,
+        BackgroundColor3 = Theme.Surface3,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        TextColor3 = Theme.Text,
+        TextTransparency = 1,
+        TextSize = 12,
+        FontFace = Fonts.Medium,
+        Visible = false,
+        ZIndex = 30,
+        Parent = body,
+    })
+    padding(tip, 10, 10, 0, 0)
+    corner(tip, UDim.new(0, 8))
+    self._navTipStroke = stroke(tip, Theme.Accent, 1, 1)
+    self._navTip = tip
+end
+
 -- macOS window buttons in the top right corner: close (red) hides the window,
 -- minimize (yellow) minimizes it, zoom (green) toggles a near-fullscreen size.
 -- Hovering the group reveals the glyphs, like macOS. Window option:
@@ -15793,13 +16565,15 @@ end
 function Window:_buildTrafficLights(opts)
     local body = self.Body
     local side = self._dockVertical
-    local gap = side and 6 or 8
+    local compact = self.SidebarStyle == "Nav"
+    local dot = compact and 12 or 15
+    local gap = (side or compact) and 6 or 8
     local centerY = side and 26 or (self._dockBand and (self._dockBand / 2) or (HEADER_HEIGHT / 2))
     local holder = create("Frame", {
         Name = "MacBar",
         AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, side and -12 or -16, 0, centerY),
-        Size = UDim2.fromOffset(15 * 3 + gap * 2, 15),
+        Position = UDim2.new(1, compact and -14 or (side and -12 or -16), 0, centerY),
+        Size = UDim2.fromOffset(dot * 3 + gap * 2, dot),
         BackgroundTransparency = 1,
         ZIndex = 45,
         Parent = body,
@@ -15819,7 +16593,7 @@ function Window:_buildTrafficLights(opts)
         local button = create("TextButton", {
             Name = name,
             LayoutOrder = order,
-            Size = UDim2.fromOffset(15, 15),
+            Size = UDim2.fromOffset(dot, dot),
             BackgroundColor3 = color,
             BorderSizePixel = 0,
             Text = "",
@@ -18641,6 +19415,9 @@ function Window:_buildHome(opts)
 end
 
 function Window:_paintTab(tab, instant)
+    if self.SidebarStyle == "Nav" then
+        return self:_paintNavTab(tab, instant)
+    end
     if self.SidebarStyle == "Dock" then
         return self:_paintDockTab(tab, instant)
     end
@@ -18682,9 +19459,12 @@ function Window:Tab(opts, icon)
 
     local dock = self.SidebarStyle == "Dock"
     local rail = self.SidebarStyle == "Rail"
+    local nav = self.SidebarStyle == "Nav"
     local hasIcon = opts.Icon ~= nil
     if dock then
         self:_dockTab(tab, opts)
+    elseif nav then
+        self:_navTab(tab, opts)
     end
     local button = tab._button or create("TextButton", {
         Name = tab.Name,
@@ -18698,7 +19478,7 @@ function Window:Tab(opts, icon)
         LayoutOrder = #self.Tabs + 1,
         Parent = self._tabStack,
     })
-    if not dock then
+    if not dock and not nav then
     corner(button, UDim.new(0, rail and 12 or 8))
     tab._button = button
     tab._stroke = stroke(button, Theme.Stroke, 1)
@@ -18809,15 +19589,18 @@ function Window:Tab(opts, icon)
     if dock then
         self:_dockHeader(page, opts, tab)
     else
-        create("Frame", {
+        local divider = create("Frame", {
             Name = "HeaderDivider",
             Position = UDim2.fromOffset(24, HEADER_HEIGHT - 1),
             Size = UDim2.new(1, -40, 0, 1),
-            BackgroundColor3 = Theme.Stroke,
-            BackgroundTransparency = 0.25,
+            BackgroundColor3 = nav and Color3.new(1, 1, 1) or Theme.Stroke,
+            BackgroundTransparency = nav and 0 or 0.25,
             BorderSizePixel = 0,
             Parent = page,
         })
+        if nav then
+            Library._goldFade(divider)
+        end
     end
     local listTop = HEADER_HEIGHT + 10
     tab._headerBottom = listTop
@@ -19512,6 +20295,9 @@ end
 
 -- Glides the rail highlight behind the selected tile.
 function Window:_moveRailHighlight(tab, instant)
+    if self._navGlide then
+        return self:_navMoveGlide(tab, instant)
+    end
     local highlight = self._railHighlight
     if not highlight then
         return
