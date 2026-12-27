@@ -2888,7 +2888,7 @@ end
 
 ------------------------------------------------------------------ loading screen
 
--- yields until the player answers; returns true once loaded, false on "No"
+-- yields until the progress bar finishes
 LoaderUtility.Run = function(Config: { [string]: any })
     local Fonts = NightZSettings.Fonts
     local White = Color3.new(1, 1, 1)
@@ -2899,7 +2899,7 @@ LoaderUtility.Run = function(Config: { [string]: any })
     local Corner = InstanceUtility.Corner
     local Tween = InstanceUtility.Tween
     local Me = Players.LocalPlayer
-    local Width, Height = 440, 306
+    local Width, Height = 440, 270
 
     local ShineSweep = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Silver),
@@ -3021,71 +3021,14 @@ LoaderUtility.Run = function(Config: { [string]: any })
         end
     end)
 
-    ---------------------------------------------------------------- yes / no
-    local Ask = Create("Frame", { Position = UDim2.fromOffset(0, 200), Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1 }, Card)
-    Text(Ask, "Are you sure you want to load Yin Hub?", 13, Fonts.Medium, Muted, UDim2.fromOffset(20, 6), UDim2.new(1, -40, 0, 18))
-
-    local Choice: boolean? = nil
-
-    local function Answer(Name: string, X: number, Primary: boolean, Value: boolean)
-        local Button = Create("TextButton", {
-            Position = UDim2.fromOffset(X, 40),
-            Size = UDim2.fromOffset(150, 38),
-            BackgroundColor3 = White,
-            BackgroundTransparency = Primary and 0 or 0.92,
-            AutoButtonColor = false,
-            Modal = true,
-            FontFace = Fonts.Bold,
-            Text = Name,
-            TextSize = 14,
-            TextColor3 = Primary and Color3.fromRGB(10, 10, 14) or White,
-        }, Ask)
-        Corner(Button, 19)
-
-        if Primary then
-            Create("UIGradient", { Color = ShineSweep, Rotation = 20 }, Button)
-        else
-            InstanceUtility.Hover(Button, 0.92, 0.85)
-            InstanceUtility.Stroke(Button, White, 0.85, 1)
-        end
-
-        Button.MouseButton1Click:Connect(function()
-            if Choice == nil then Choice = Value end
-        end)
-    end
-
-    Answer("No", 62, false, false)
-    Answer("Yes", 228, true, true)
-
     Tween(Shade, 0.4, { BackgroundTransparency = 0.35 })
     InstanceUtility.Slide(Card, { Position = UDim2.fromScale(0.5, 0.5) })
 
-    if Config.Confirm == false then Choice = true end
-
-    while Choice == nil and Gui.Parent do
-        task.wait()
-    end
-
-    local function Close()
-        InstanceUtility.Slide(Card, { Position = UDim2.fromScale(0.5, 1.6) })
-        Tween(Shade, 0.35, { BackgroundTransparency = 1 })
-        task.wait(0.4)
-        Animate:Disconnect()
-        Gui:Destroy()
-    end
-
-    if not Choice then
-        Close()
-        return false
-    end
-
     ---------------------------------------------------------------- progress bar
-    Ask.Visible = false
+    local Status = Text(Card, "Starting...", 12, Fonts.Medium, Muted, UDim2.fromOffset(40, 214), UDim2.new(1, -140, 0, 16), Enum.TextXAlignment.Left)
+    local Percent = Text(Card, "0%", 12, Fonts.Bold, White, UDim2.new(1, -100, 0, 214), UDim2.fromOffset(60, 16), Enum.TextXAlignment.Right)
 
-    local Status = Text(Card, "Starting...", 12, Fonts.Medium, Muted, UDim2.fromOffset(40, 222), UDim2.new(1, -140, 0, 16), Enum.TextXAlignment.Left)
-    local Percent = Text(Card, "0%", 12, Fonts.Bold, White, UDim2.new(1, -100, 0, 222), UDim2.fromOffset(60, 16), Enum.TextXAlignment.Right)
-
-    local Track = Create("Frame", { Position = UDim2.fromOffset(40, 246), Size = UDim2.new(1, -80, 0, 8), BackgroundColor3 = White, BackgroundTransparency = 0.9, BorderSizePixel = 0 }, Card)
+    local Track = Create("Frame", { Position = UDim2.fromOffset(40, 238), Size = UDim2.new(1, -80, 0, 8), BackgroundColor3 = White, BackgroundTransparency = 0.9, BorderSizePixel = 0 }, Card)
     Corner(Track, 4)
 
     local Fill = Create("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = White, BorderSizePixel = 0 }, Track)
@@ -3129,17 +3072,19 @@ LoaderUtility.Run = function(Config: { [string]: any })
 
     Status.Text = "Welcome, " .. Me.DisplayName
     task.wait(0.7)
-    Close()
 
-    return true
+    InstanceUtility.Slide(Card, { Position = UDim2.fromScale(0.5, 1.6) })
+    Tween(Shade, 0.35, { BackgroundTransparency = 1 })
+    task.wait(0.4)
+    Animate:Disconnect()
+    Gui:Destroy()
 end
 
 ------------------------------------------------------------------ window
 
 NightZ.CreateWindow = function(Config: { [string]: any })
-    -- "No" parks the script here, so nothing after CreateWindow ever runs
-    if Config.Loading ~= false and not LoaderUtility.Run(Config) then
-        coroutine.yield()
+    if Config.Loading ~= false then
+        LoaderUtility.Run(Config)
     end
 
     local Fonts = NightZSettings.Fonts
