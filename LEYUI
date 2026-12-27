@@ -5146,7 +5146,11 @@ function Library.Window(_, opts)
         if logo.Image ~= Assets.Logo then
             Library._iconBloom(logo)
         end
-        local subtitle = opts.Version or opts.Subtitle
+        -- The credit lives in the page header, left of the search field (see
+        -- Window:_buildSearch), so the sidebar title sits centred on its own.
+        local subtitle = nil
+        local credit = opts.Version or opts.Subtitle
+        self._credit = credit ~= nil and tostring(credit) or nil
         label({
             Position = UDim2.new(0, 56, 0.5, subtitle and -15 or -9),
             Size = UDim2.new(1, -68, 0, 18),
@@ -5322,8 +5326,9 @@ function Library.Window(_, opts)
 
     local notifyHolder = create("Frame", {
         Name = "Notifications",
-        AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, -20, 1, -20),
+        -- Toasts hang from the top-right corner of the screen.
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -20, 0, 20),
         Size = UDim2.new(0, 320, 1, -40),
         BackgroundTransparency = 1,
         Parent = gui,
@@ -5334,8 +5339,8 @@ function Library.Window(_, opts)
     table.insert(self._connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitToasts))
     create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
-        VerticalAlignment = Enum.VerticalAlignment.Bottom,
-        Padding = UDim.new(0, 4),
+        VerticalAlignment = Enum.VerticalAlignment.Top,
+        Padding = UDim.new(0, 6),
         Parent = notifyHolder,
     })
     self.NotifyHolder = notifyHolder
@@ -15040,7 +15045,7 @@ end
 
 -- Page titles stop short of the search field and minimize button.
 function Window:_fitTitle(tab)
-    local right = self.SearchBox and (self._searchWidth or SEARCH_WIDTH) + SEARCH_INSET + 12 or SEARCH_INSET
+    local right = self.SearchBox and (self._searchWidth or SEARCH_WIDTH) + SEARCH_INSET + 12 + (self._creditReserve or 0) or SEARCH_INSET
     local reserve = tab._titleX + right
     tab._title.Size = UDim2.new(1, -reserve, 0, 24)
     if tab._desc then
@@ -15062,6 +15067,55 @@ function Window:_buildSearch(content)
         Parent = content,
     })
     holder:SetAttribute("NoDrag", true)
+    -- The Credits button, just left of the search field. It opens the
+    -- credits page (Window:OpenCredits).
+    local creditWidth = 92
+    local credit = create("TextButton", {
+        Name = "Credits",
+        AnchorPoint = Vector2.new(1, 0.5),
+        Size = UDim2.fromOffset(creditWidth, TOOL_HEIGHT),
+        BackgroundColor3 = Theme.Surface,
+        BackgroundTransparency = 0.1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 5,
+        Parent = content,
+    })
+    credit:SetAttribute("NoDrag", true)
+    credit:SetAttribute("CreditWidth", creditWidth)
+    corner(credit, UDim.new(0, 8))
+    local creditStroke = stroke(credit, Theme.Accent, 0.45, 1)
+    local creditIcon = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 10, 0.5, 0),
+        Size = UDim2.fromOffset(14, 14),
+        BackgroundTransparency = 1,
+        ImageColor3 = Theme.Accent,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 6,
+        Parent = credit,
+    })
+    applyIcon(creditIcon, "user")
+    label({
+        Position = UDim2.fromOffset(30, 0),
+        Size = UDim2.new(1, -36, 1, 0),
+        Text = "Credits",
+        TextSize = 12,
+        FontFace = Fonts.Bold,
+        TextColor3 = Theme.Accent,
+        ZIndex = 6,
+        Parent = credit,
+    })
+    credit.MouseEnter:Connect(function()
+        tween(creditStroke, { Transparency = 0 }, 0.12)
+    end)
+    credit.MouseLeave:Connect(function()
+        tween(creditStroke, { Transparency = 0.45 }, 0.2)
+    end)
+    credit.Activated:Connect(function()
+        self:OpenCredits()
+    end)
     local field = create("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Theme.Surface,
@@ -15438,8 +15492,18 @@ function Window:_buildSearch(content)
         local searchWidth = math.clamp(math.floor(width * 0.31), 100, SEARCH_WIDTH)
         holder.Size = UDim2.fromOffset(searchWidth, TOOL_HEIGHT)
         box.PlaceholderText = searchWidth >= 132 and "Search controls" or "Search"
-        if searchWidth ~= self._searchWidth then
+        -- The credit hides on a narrow window instead of crowding the title.
+        local creditReserve = 0
+        if credit then
+            credit.Position = UDim2.new(1, -(SEARCH_INSET + searchWidth + 10), 0, HEADER_HEIGHT / 2)
+            credit.Visible = width >= 420
+            if credit.Visible then
+                creditReserve = credit:GetAttribute("CreditWidth") + 10
+            end
+        end
+        if searchWidth ~= self._searchWidth or creditReserve ~= self._creditReserve then
             self._searchWidth = searchWidth
+            self._creditReserve = creditReserve
             for _, tab in ipairs(self.Tabs) do
                 self:_fitTitle(tab)
             end
@@ -20389,6 +20453,272 @@ function Window:Dialog(opts)
     return dialog
 end
 
+-- Credits page: a black and gold card over the window with the artwork on
+-- top, who made it, and the YouTube and Discord links (a click copies the
+-- link). Set Library.Credits.Image to an rbxassetid:// of the artwork; unset,
+-- the art area shows a placeholder.
+Library.Credits = Library.Credits or {
+    Title = "Made by Npg",
+    Subtitle = "Zen Hub",
+    Image = nil,
+    YouTubeHandle = "@ogzenhub",
+    YouTube = "https://www.youtube.com/@ogzenhub",
+    Discord = "https://discord.gg/qA6fjz9PTt",
+}
+
+function Window:OpenCredits()
+    if self._destroyed or self._credits then
+        return
+    end
+    if self._dialog then
+        self._dialog.Close()
+    end
+    local data = Library.Credits
+    local WIDTH, PAD, ART = 340, 16, 200
+    local ROW = 40
+    local HEIGHT = PAD + ART + 12 + 26 + 16 + 14 + ROW + 8 + ROW + PAD
+
+    local overlay = create("TextButton", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 40,
+        Parent = self.Body,
+    })
+    local card = create("CanvasGroup", {
+        Name = "Credits",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 10),
+        Size = UDim2.fromOffset(WIDTH, HEIGHT),
+        BackgroundColor3 = Theme.Background,
+        BorderSizePixel = 0,
+        GroupTransparency = 1,
+        Active = true,
+        ZIndex = 41,
+        Parent = overlay,
+    })
+    corner(card, UDim.new(0, 10))
+    stroke(card, Theme.Accent, 0.3, 1.5)
+    Library._goldOrbit(card, 6)
+    local cardScale = create("UIScale", { Scale = 0.94, Parent = card })
+
+    -- Artwork, with a fade into the card's black at its foot.
+    local art = create("Frame", {
+        Position = UDim2.fromOffset(PAD, PAD),
+        Size = UDim2.fromOffset(WIDTH - PAD * 2, ART),
+        BackgroundColor3 = Theme.Surface2,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = 42,
+        Parent = card,
+    })
+    corner(art, UDim.new(0, 8))
+    stroke(art, Theme.Accent, 0.5, 1)
+    local image = data.Image
+    if type(image) == "number" then
+        image = "rbxassetid://" .. tostring(image)
+    end
+    if type(image) == "string" and image ~= "" then
+        create("ImageLabel", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Image = image,
+            ScaleType = Enum.ScaleType.Crop,
+            ZIndex = 43,
+            Parent = art,
+        })
+    else
+        local placeholder = create("ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(40, 40),
+            BackgroundTransparency = 1,
+            ImageColor3 = Theme.Muted,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 43,
+            Parent = art,
+        })
+        applyIcon(placeholder, "user")
+        warn("[ZenHub] Credits artwork not set: assign Library.Credits.Image = \"rbxassetid://<id>\"")
+    end
+    local fade = create("Frame", {
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.fromScale(0, 1),
+        Size = UDim2.new(1, 0, 0, 56),
+        BackgroundColor3 = Theme.Background,
+        BorderSizePixel = 0,
+        ZIndex = 44,
+        Parent = art,
+    })
+    create("UIGradient", {
+        Rotation = 90,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(1, 0),
+        }),
+        Parent = fade,
+    })
+
+    local top = PAD + ART + 12
+    label({
+        Position = UDim2.fromOffset(PAD, top),
+        Size = UDim2.new(1, -PAD * 2, 0, 26),
+        Text = data.Title or "Made by Npg",
+        TextSize = 20,
+        FontFace = Fonts.Bold,
+        TextColor3 = Theme.Accent,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        ZIndex = 42,
+        Parent = card,
+    })
+    label({
+        Position = UDim2.fromOffset(PAD, top + 26),
+        Size = UDim2.new(1, -PAD * 2, 0, 16),
+        Text = data.Subtitle or "",
+        TextSize = 12,
+        FontFace = Fonts.Regular,
+        TextColor3 = Theme.Muted,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        ZIndex = 42,
+        Parent = card,
+    })
+
+    -- One link row: icon, name, the handle or hint on the right and a copy
+    -- glyph; a click copies the link.
+    local function linkRow(y, icon, name, detail, link)
+        local row = create("TextButton", {
+            Position = UDim2.fromOffset(PAD, y),
+            Size = UDim2.fromOffset(WIDTH - PAD * 2, ROW),
+            BackgroundColor3 = Theme.Surface2,
+            BorderSizePixel = 0,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = 42,
+            Parent = card,
+        })
+        corner(row, UDim.new(0, 9))
+        local rowStroke = stroke(row, Theme.Accent, 0.6, 1)
+        local glyph = create("ImageLabel", {
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, 12, 0.5, 0),
+            Size = UDim2.fromOffset(16, 16),
+            BackgroundTransparency = 1,
+            ImageColor3 = Theme.Accent,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 43,
+            Parent = row,
+        })
+        applyIcon(glyph, icon)
+        label({
+            Position = UDim2.fromOffset(38, 0),
+            Size = UDim2.new(0.4, 0, 1, 0),
+            Text = name,
+            TextSize = 13,
+            FontFace = Fonts.Bold,
+            ZIndex = 43,
+            Parent = row,
+        })
+        label({
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -36, 0, 0),
+            Size = UDim2.new(0.5, -40, 1, 0),
+            Text = detail,
+            TextSize = 12,
+            FontFace = Fonts.Regular,
+            TextColor3 = Theme.Accent,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            ZIndex = 43,
+            Parent = row,
+        })
+        local copyGlyph = create("ImageLabel", {
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -12, 0.5, 0),
+            Size = UDim2.fromOffset(14, 14),
+            BackgroundTransparency = 1,
+            ImageColor3 = Theme.Muted,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 43,
+            Parent = row,
+        })
+        applyIcon(copyGlyph, "copy")
+        row.MouseEnter:Connect(function()
+            tween(rowStroke, { Transparency = 0 }, 0.12)
+        end)
+        row.MouseLeave:Connect(function()
+            tween(rowStroke, { Transparency = 0.6 }, 0.2)
+        end)
+        row.Activated:Connect(function()
+            self:CopyToClipboard(link, link)
+        end)
+    end
+    local rowsTop = top + 26 + 16 + 14
+    linkRow(rowsTop, "link", "YouTube", data.YouTubeHandle or "", data.YouTube or "")
+    linkRow(rowsTop + ROW + 8, "message-circle", "Discord", "Join the server", data.Discord or "")
+
+    local closeButton = create("TextButton", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -PAD - 8, 0, PAD + 8),
+        Size = UDim2.fromOffset(28, 28),
+        BackgroundColor3 = Theme.Background,
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 46,
+        Parent = card,
+    })
+    corner(closeButton, UDim.new(1, 0))
+    local closeIcon = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(12, 12),
+        BackgroundTransparency = 1,
+        ImageColor3 = Theme.Text,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 47,
+        Parent = closeButton,
+    })
+    applyIcon(closeIcon, "x")
+
+    local credits = {}
+    local closed = false
+    local escape
+    function credits.Close()
+        if closed then
+            return
+        end
+        closed = true
+        if self._credits == credits then
+            self._credits = nil
+        end
+        if escape then
+            escape:Disconnect()
+        end
+        tween(overlay, { BackgroundTransparency = 1 }, 0.18)
+        tween(card, { GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, 8) }, 0.18, Enum.EasingStyle.Quint)
+        tween(cardScale, { Scale = 0.96 }, 0.18, Enum.EasingStyle.Quint)
+        task.delay(0.2, function()
+            overlay:Destroy()
+        end)
+    end
+    closeButton.Activated:Connect(credits.Close)
+    overlay.Activated:Connect(credits.Close)
+    escape = UserInputService.InputBegan:Connect(function(input)
+        if input.KeyCode == Enum.KeyCode.Escape then
+            credits.Close()
+        end
+    end)
+    table.insert(self._connections, escape)
+
+    self._credits = credits
+    tween(overlay, { BackgroundTransparency = 0.45 }, 0.25)
+    tween(card, { GroupTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }, 0.3, Enum.EasingStyle.Quint)
+    tween(cardScale, { Scale = 1 }, 0.4, Enum.EasingStyle.Back)
+    return credits
+end
+
 function Window:Confirm(opts)
     opts = normalize(opts, { Text = "Content", Message = "Content" })
     return self:Dialog({
@@ -21764,7 +22094,7 @@ local Mini = {
     -- TileRadius: logo tile corner as a share of its size (0.5 = circle).
     Orbit = 6,
     Glow = true,
-    TileRadius = 0.3,
+    TileRadius = 0.1,
 }
 
 -- The morph is carried by a plain "ghost" panel drawn over the window. The
@@ -23397,7 +23727,7 @@ function Window:Notify(opts)
     local outer = create("Frame", {
         Size = UDim2.new(1, 0, 0, 0),
         BackgroundTransparency = 1,
-        LayoutOrder = self._notifyOrder,
+        LayoutOrder = -self._notifyOrder,
         Parent = self.NotifyHolder,
     })
     local slide = create("Frame", {
@@ -23424,7 +23754,9 @@ function Window:Notify(opts)
     -- body and a thin white timer under the text. Success, Warning and
     -- Error pick their own icon unless one is given; a plain notification
     -- uses the bell and the accent.
-    local typeColor = NOTIFY_COLORS[opts.Type] or Theme.Accent
+    -- Gold toasts: everything is gold except Warning and Error, which keep
+    -- their own colour on the icon panel so a problem still reads as one.
+    local typeColor = (opts.Type == "Warning" or opts.Type == "Error") and NOTIFY_COLORS[opts.Type] or Theme.Accent
     local PANEL = 70
     -- A fixed height fitted to the text below: with automatic height, the
     -- full-height colour panel fed back into the card's size and it grew to
@@ -23437,7 +23769,7 @@ function Window:Notify(opts)
         Parent = slide,
     })
     corner(toast, UDim.new(0, 14))
-    local toastStroke = stroke(toast, Theme.Text, 0.93)
+    local toastStroke = stroke(toast, Theme.Accent, 0.35, 1.5)
 
     local panel = create("Frame", {
         Name = "TypePanel",
@@ -23488,7 +23820,7 @@ function Window:Notify(opts)
         Text = opts.Title or "Notification",
         TextSize = 15,
         FontFace = Fonts.Bold,
-        TextColor3 = Theme.Text,
+        TextColor3 = Theme.Accent,
         LayoutOrder = 1,
         Parent = inner,
     })
@@ -23559,8 +23891,8 @@ function Window:Notify(opts)
     corner(track, UDim.new(1, 0))
     local progress = create("Frame", {
         Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Theme.Text,
-        BackgroundTransparency = 0.15,
+        BackgroundColor3 = Theme.Accent,
+        BackgroundTransparency = 0,
         BorderSizePixel = 0,
         Parent = track,
     })
