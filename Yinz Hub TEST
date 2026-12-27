@@ -1285,7 +1285,8 @@ TabUtility.Group = function(Window: { [string]: any }, Name: string)
 
     local White = Color3.new(1, 1, 1)
     local Create = InstanceUtility.Create
-    local Order = ({ Farming = 1, World = 2 })[Name] or 3
+    Window.GroupCount = (Window.GroupCount or 0) + 1
+    local Order = 1000 + Window.GroupCount
 
     local Tray = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 30),
@@ -1346,30 +1347,18 @@ end
 
 TabUtility.AddSideItem = function(Window: { [string]: any }, Tab: { [string]: any })
     local Key = TabUtility.Key(Tab.Label)
-    local Home = { general = "Farming", farmsettings = "Farming", automatically = "Farming", christmas = "Farming", raceandtrials = "World", dungeons = "World", seaevents = "World", lairdungeon = "World" }
-    local Group = TabUtility.Group(Window, Tab.Group or Home[Key] or "More")
+    local Parent, Height, Order = Window.Rail, 38, Tab.Index
+
+    if Tab.Group then
+        local Group = TabUtility.Group(Window, Tab.Group)
+        Parent, Height, Order = Group.Body, 34, Group.Add()
+        Tab.Expand = Group.Expand
+    end
 
     Tab.Glyph = TabUtility.Glyphs[Key] and Key or "other"
-    Tab.Expand = Group.Expand
-    Tab.SideItem = TabUtility.NavButton(Window, Tab, Group.Body, 34, Group.Add())
+    Tab.SideItem = TabUtility.NavButton(Window, Tab, Parent, Height, Order)
 
     return Tab.SideItem
-end
-
--- the fixed page list; a script's AddTab with the same name fills that page
-TabUtility.BuildNav = function(Window: { [string]: any }, Config: { [string]: any })
-    if Config.Home ~= false then
-        Window.HomeEntry = { PageName = "Home", Label = "Home", Glyph = "home" }
-
-        local Item = TabUtility.NavButton(Window, Window.HomeEntry, Window.Rail, 42, 0)
-        InstanceUtility.Stroke(Item, Color3.new(1, 1, 1), 0.86, 1)
-    end
-
-    for _, Name in ipairs({ "General", "Farm Settings", "Automatically", "Christmas", "Race & Trials", "Dungeons", "Sea Events", "Lair Dungeon" }) do
-        local Tab = WindowUtility.AddTab(Window, { Name = Name })
-        Tab.Placeholder = InstanceUtility.Text(Tab.Page, "Nothing here yet", 13, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(16, 14))
-        Window.Fixed[TabUtility.Key(Name)] = Tab
-    end
 end
 
 PageUtility.Create = function(Window: { [string]: any }, Name: string)
@@ -1410,25 +1399,12 @@ PageUtility.Show = function(Window: { [string]: any }, Name: string)
         TabUtility.PaintSide(Window, Tab, false)
     end
 
-    if Window.HomeEntry then Window.HomeEntry.Paint(false) end
-
     if Window.PaintNav then Window.PaintNav() end
     InstanceUtility.Tween(Window.AboutItem, 0.2, { BackgroundTransparency = Name == "About" and 0.84 or 0.95 })
     InstanceUtility.Tween(Window.AboutStroke, 0.2, { Transparency = Name == "About" and 0.2 or 0.93 })
 end
 
 WindowUtility.AddTab = function(Window: { [string]: any }, Config: { [string]: any })
-    local Existing = Window.Fixed[TabUtility.Key(Config.Name)]
-
-    if Existing then
-        if Existing.Placeholder then
-            Existing.Placeholder:Destroy()
-            Existing.Placeholder = nil
-        end
-
-        return Existing
-    end
-
     local Index = #Window.Tabs + 1
     local PageName = "Tab" .. Index
     local Page = PageUtility.Create(Window, PageName)
@@ -3293,7 +3269,6 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         TabByPage = {},
         Flags = {},
         Index = {},
-        Fixed = {},
         Connections = {},
         Open = true,
         Lite = true,
@@ -4250,8 +4225,6 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         end))
     end
 
-
-    TabUtility.BuildNav(Window, Config)
 
     if Config.Home ~= false then
         HomeUtility.Build(Window, Config)
