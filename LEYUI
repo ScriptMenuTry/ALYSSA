@@ -5304,6 +5304,11 @@ function Library.Window(_, opts)
         self:Minimize()
     end)
     self.MinimizeButton = minimizeButton
+    if opts.MacBar ~= false then
+        -- The macOS buttons take over minimizing from the header tool.
+        minimizeButton.Visible = false
+        self:_buildTrafficLights(opts)
+    end
 
     if opts.Search ~= false then
         self:_buildSearch(content)
@@ -6081,8 +6086,13 @@ function Window:_sidebarResize(sidebar, width)
         -- No side column: pages fill the window above the dock band.
         self.SidebarWidth = 0
         sidebar.Size = UDim2.new(0, 0, 1, 0)
-        self.Content.Position = UDim2.fromOffset(0, self._dockBand or 70)
-        self.Content.Size = UDim2.new(1, 0, 1, -(self._dockBand or 70))
+        if self._dockVertical then
+            self.Content.Position = UDim2.fromOffset(0, 0)
+            self.Content.Size = UDim2.new(1, -(self._dockBand or 70), 1, 0)
+        else
+            self.Content.Position = UDim2.fromOffset(0, self._dockBand or 70)
+            self.Content.Size = UDim2.new(1, 0, 1, -(self._dockBand or 70))
+        end
         self.SetSidebarWidth = function()
             return 0
         end
@@ -15556,7 +15566,7 @@ function Window:_buildProfile(sidebar)
 end
 
 -- Dock navigation ---------------------------------------------------------
--- A floating glass pill at the top of the window: logo, one icon per tab (the
+-- A floating glass pill (vertical on the right edge by default, DockSide = "Top" for a horizontal one): logo, one icon per tab (the
 -- selected tab opens into a labelled gold-edged pill), profile. Hovering an
 -- icon shows its name in a small bubble above the dock.
 
@@ -15566,6 +15576,14 @@ function Window:_layoutDock()
         return
     end
     local scale = math.max(self.Scale.Scale, 0.01)
+    if self._dockVertical then
+        local bodyHeight = self.Body.AbsoluteSize.Y / scale
+        local tabsHeight = stack.AbsoluteSize.Y / scale
+        local room = math.max(bodyHeight - self._dockTopInset - 10, 180)
+        local height = math.clamp(self._dockLeft + tabsHeight + self._dockRight, 180, room)
+        dock.Size = UDim2.fromOffset(dock.Size.X.Offset, math.floor(height + 0.5))
+        return
+    end
     local bodyWidth = self.Body.AbsoluteSize.X / scale
     local tabsWidth = stack.AbsoluteSize.X / scale
     local width = math.clamp(self._dockLeft + tabsWidth + self._dockRight, 180, math.max(bodyWidth - 24, 180))
@@ -15595,6 +15613,16 @@ function Window:_dockTipShow(button, text)
     self._dockTipOwner = button
     tip.Text = text
     local scale = math.max(self.Scale.Scale, 0.01)
+    if self._dockVertical then
+        local bodyHeight = self.Body.AbsoluteSize.Y / scale
+        local middle = (button.AbsolutePosition.Y + button.AbsoluteSize.Y / 2 - self.Body.AbsolutePosition.Y) / scale
+        local left = (self.Dock.AbsolutePosition.X - self.Body.AbsolutePosition.X) / scale
+        tip.Position = UDim2.fromOffset(left - 8, math.clamp(middle, 20, math.max(bodyHeight - 20, 20)))
+        tip.Visible = true
+        tween(tip, { BackgroundTransparency = 0.05, TextTransparency = 0 }, 0.14)
+        tween(self._dockTipStroke, { Transparency = 0.45 }, 0.14)
+        return
+    end
     local bodyWidth = self.Body.AbsoluteSize.X / scale
     local center = (button.AbsolutePosition.X + button.AbsoluteSize.X / 2 - self.Body.AbsolutePosition.X) / scale
     local bottom = (self.Dock.AbsolutePosition.Y + self.Dock.AbsoluteSize.Y - self.Body.AbsolutePosition.Y) / scale
@@ -15616,7 +15644,7 @@ function Window:_dockTab(tab, opts)
     local hasIcon = opts.Icon ~= nil
     local button = create("TextButton", {
         Name = tab.Name,
-        Size = UDim2.fromOffset(hasIcon and 40 or 60, 38),
+        Size = self._dockVertical and UDim2.fromOffset(40, 40) or UDim2.fromOffset(hasIcon and 40 or 60, 38),
         BackgroundColor3 = Theme.Accent,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -15641,7 +15669,7 @@ function Window:_dockTab(tab, opts)
     if hasIcon then
         local iconImage = create("ImageLabel", {
             AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.new(0, 20, 0.5, 0),
+            Position = self._dockVertical and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 20, 0.5, 0),
             Size = UDim2.fromOffset(18, 18),
             BackgroundTransparency = 1,
             ImageColor3 = Theme.Muted,
@@ -15654,6 +15682,22 @@ function Window:_dockTab(tab, opts)
             iconImage.ImageTransparency = 0.4
         end
         tab._icon = iconImage
+    end
+    if self._dockVertical then
+        -- Side dock: square tiles. A tab without an icon shows its initial.
+        tab._label = label({
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromScale(1, 1),
+            Text = string.upper(string.sub(tab.Name, 1, 1)),
+            TextSize = 15,
+            FontFace = Fonts.Bold,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            TextColor3 = Theme.Muted,
+            TextTransparency = hasIcon and 1 or 0,
+            ZIndex = 8,
+            Parent = button,
+        })
+        return
     end
     tab._label = label({
         Position = UDim2.fromOffset(hasIcon and 38 or 14, 0),
@@ -15693,8 +15737,11 @@ function Window:_paintDockTab(tab, instant)
     local focused, hovered = tab._tabFocused, tab._tabHovered
     local duration = instant and 0 or 0.3
     local open = selected or not tab._icon
+    if self._dockVertical then
+        open = not tab._icon
+    end
     tween(tab._button, {
-        Size = UDim2.fromOffset(open and self:_dockTabWidth(tab) or 40, 38),
+        Size = self._dockVertical and UDim2.fromOffset(40, 40) or UDim2.fromOffset(open and self:_dockTabWidth(tab) or 40, 38),
         BackgroundColor3 = Theme.Accent,
         BackgroundTransparency = selected and 0.84 or ((hovered or focused) and 0.92 or 1),
     }, duration, Enum.EasingStyle.Quint)
@@ -15739,9 +15786,132 @@ function Window:_dockHeader(page, opts, tab)
     Library._goldFade(line)
 end
 
+-- macOS window buttons in the top right corner: close (red) hides the window,
+-- minimize (yellow) minimizes it, zoom (green) toggles a near-fullscreen size.
+-- Hovering the group reveals the glyphs, like macOS. Window option:
+-- MacBar = false turns it off, MacBarClose = "Destroy" makes red destroy it.
+function Window:_buildTrafficLights(opts)
+    local body = self.Body
+    local side = self._dockVertical
+    local gap = side and 6 or 8
+    local centerY = side and 26 or (self._dockBand and (self._dockBand / 2) or (HEADER_HEIGHT / 2))
+    local holder = create("Frame", {
+        Name = "MacBar",
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, side and -12 or -16, 0, centerY),
+        Size = UDim2.fromOffset(15 * 3 + gap * 2, 15),
+        BackgroundTransparency = 1,
+        ZIndex = 45,
+        Parent = body,
+    })
+    holder:SetAttribute("NoDrag", true)
+    create("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+        Padding = UDim.new(0, gap),
+        Parent = holder,
+    })
+    self.MacBar = holder
+
+    local glyphs = {}
+    local function light(order, name, color, glyph, action)
+        local button = create("TextButton", {
+            Name = name,
+            LayoutOrder = order,
+            Size = UDim2.fromOffset(15, 15),
+            BackgroundColor3 = color,
+            BorderSizePixel = 0,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = 46,
+            Parent = holder,
+        })
+        button:SetAttribute("NoDrag", true)
+        corner(button, UDim.new(1, 0))
+        local edge = Instance.new("UIStroke")
+        edge.Color = Color3.new(0, 0, 0)
+        edge.Transparency = 0.8
+        edge.Thickness = 1
+        edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        edge.Parent = button
+        local mark = create("TextLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Text = glyph,
+            TextColor3 = Color3.fromRGB(60, 20, 15),
+            TextTransparency = 1,
+            TextSize = 11,
+            FontFace = Fonts.Bold,
+            ZIndex = 47,
+            Parent = button,
+        })
+        table.insert(glyphs, mark)
+        button.Activated:Connect(action)
+        return button
+    end
+
+    light(1, "Close", Color3.fromRGB(255, 95, 87), "×", function()
+        if opts.MacBarClose == "Destroy" then
+            self:Destroy()
+        else
+            self:Toggle(false)
+        end
+    end)
+    light(2, "Minimize", Color3.fromRGB(254, 188, 46), "–", function()
+        self:Minimize()
+    end)
+    light(3, "Zoom", Color3.fromRGB(40, 200, 64), "+", function()
+        if self._resizeActive or not self.Open or self.Minimized then
+            return
+        end
+        if self._macRestore then
+            local restore = self._macRestore
+            self._macRestore = nil
+            self:SetSize(restore.Size)
+            tween(self.Root, { Position = restore.Position }, 0.3, Enum.EasingStyle.Quint)
+        else
+            self._macRestore = { Size = self:GetSize(), Position = self.Root.Position }
+            local screen = self.Gui.AbsoluteSize / math.max(self.Scale.Scale, 0.01)
+            self:SetSize(Vector2.new(screen.X - 60, screen.Y - 60))
+            tween(self.Root, { Position = UDim2.fromScale(0.5, 0.5) }, 0.3, Enum.EasingStyle.Quint)
+        end
+    end)
+
+    local hovering = 0
+    local function reveal(show)
+        for _, mark in ipairs(glyphs) do
+            tween(mark, { TextTransparency = show and 0.15 or 1 }, 0.12)
+        end
+    end
+    for _, child in ipairs(holder:GetChildren()) do
+        if child:IsA("TextButton") then
+            child.MouseEnter:Connect(function()
+                hovering += 1
+                reveal(true)
+            end)
+            child.MouseLeave:Connect(function()
+                hovering = math.max(hovering - 1, 0)
+                task.defer(function()
+                    if hovering == 0 and not self._destroyed then
+                        reveal(false)
+                    end
+                end)
+            end)
+        end
+    end
+end
+
 function Window:_buildDock(opts)
     local body = self.Body
     local height, margin = 50, 10
+    -- DockSide = "Right" (default) is a vertical dock on the right edge;
+    -- DockSide = "Top" keeps the horizontal pill along the top.
+    local vertical = opts.DockSide ~= "Top"
+    self._dockVertical = vertical
+    self._dockTopInset = 52
     self._dockBand = height + margin * 2
     local profileEnabled = opts.Profile ~= false
     self._dockLeft = 58
@@ -15749,9 +15919,9 @@ function Window:_buildDock(opts)
 
     local dock = create("Frame", {
         Name = "Dock",
-        AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, margin),
-        Size = UDim2.fromOffset(320, height),
+        AnchorPoint = vertical and Vector2.new(1, 0) or Vector2.new(0.5, 0),
+        Position = vertical and UDim2.new(1, -margin, 0, self._dockTopInset) or UDim2.new(0.5, 0, 0, margin),
+        Size = vertical and UDim2.fromOffset(height, 320) or UDim2.fromOffset(320, height),
         BackgroundColor3 = Theme.Surface,
         BorderSizePixel = 0,
         ZIndex = 6,
@@ -15765,9 +15935,9 @@ function Window:_buildDock(opts)
 
     local function divider(x, anchor)
         create("Frame", {
-            AnchorPoint = Vector2.new(anchor, 0.5),
-            Position = UDim2.new(anchor, x, 0.5, 0),
-            Size = UDim2.fromOffset(1, 24),
+            AnchorPoint = vertical and Vector2.new(0.5, anchor) or Vector2.new(anchor, 0.5),
+            Position = vertical and UDim2.new(0.5, 0, anchor, x) or UDim2.new(anchor, x, 0.5, 0),
+            Size = vertical and UDim2.fromOffset(24, 1) or UDim2.fromOffset(1, 24),
             BackgroundColor3 = Theme.Stroke,
             BorderSizePixel = 0,
             ZIndex = 7,
@@ -15782,8 +15952,8 @@ function Window:_buildDock(opts)
     -- Brand
     local brand = create("TextButton", {
         Name = "Brand",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 8, 0.5, 0),
+        AnchorPoint = vertical and Vector2.new(0.5, 0) or Vector2.new(0, 0.5),
+        Position = vertical and UDim2.new(0.5, 0, 0, 8) or UDim2.new(0, 8, 0.5, 0),
         Size = UDim2.fromOffset(36, 36),
         BackgroundColor3 = Theme.Surface3,
         BackgroundTransparency = 0.5,
@@ -15828,13 +15998,13 @@ function Window:_buildDock(opts)
     -- Tabs
     local tabList = create("ScrollingFrame", {
         Name = "Tabs",
-        Position = UDim2.fromOffset(self._dockLeft, 0),
-        Size = UDim2.new(1, -(self._dockLeft + self._dockRight), 1, 0),
+        Position = vertical and UDim2.fromOffset(0, self._dockLeft) or UDim2.fromOffset(self._dockLeft, 0),
+        Size = vertical and UDim2.new(1, 0, 1, -(self._dockLeft + self._dockRight)) or UDim2.new(1, -(self._dockLeft + self._dockRight), 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ScrollBarThickness = 0,
-        ScrollingDirection = Enum.ScrollingDirection.X,
-        AutomaticCanvasSize = Enum.AutomaticSize.X,
+        ScrollingDirection = vertical and Enum.ScrollingDirection.Y or Enum.ScrollingDirection.X,
+        AutomaticCanvasSize = vertical and Enum.AutomaticSize.Y or Enum.AutomaticSize.X,
         CanvasSize = UDim2.new(),
         ZIndex = 7,
         Parent = dock,
@@ -15842,27 +16012,37 @@ function Window:_buildDock(opts)
     self.TabList = tabList
     local stack = create("Frame", {
         Name = "Stack",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 2, 0.5, 0),
-        Size = UDim2.fromOffset(0, 38),
-        AutomaticSize = Enum.AutomaticSize.X,
+        AnchorPoint = vertical and Vector2.new(0.5, 0) or Vector2.new(0, 0.5),
+        Position = vertical and UDim2.new(0.5, 0, 0, 2) or UDim2.new(0, 2, 0.5, 0),
+        Size = vertical and UDim2.fromOffset(40, 0) or UDim2.fromOffset(0, 38),
+        AutomaticSize = vertical and Enum.AutomaticSize.Y or Enum.AutomaticSize.X,
         BackgroundTransparency = 1,
         ZIndex = 7,
         Parent = tabList,
     })
     create("UIListLayout", {
-        FillDirection = Enum.FillDirection.Horizontal,
+        FillDirection = vertical and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
         SortOrder = Enum.SortOrder.LayoutOrder,
+        HorizontalAlignment = Enum.HorizontalAlignment.Center,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         Padding = UDim.new(0, 4),
         Parent = stack,
     })
-    padding(stack, 0, 3, 0, 0)
+    if vertical then
+        padding(stack, 0, 0, 0, 3)
+    else
+        padding(stack, 0, 3, 0, 0)
+    end
     self._tabStack = stack
     tabList.InputChanged:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseWheel then
-            local limit = math.max(0, tabList.AbsoluteCanvasSize.X - tabList.AbsoluteWindowSize.X)
-            tabList.CanvasPosition = Vector2.new(math.clamp(tabList.CanvasPosition.X - input.Position.Z * 54, 0, limit), 0)
+            if vertical then
+                local limit = math.max(0, tabList.AbsoluteCanvasSize.Y - tabList.AbsoluteWindowSize.Y)
+                tabList.CanvasPosition = Vector2.new(0, math.clamp(tabList.CanvasPosition.Y - input.Position.Z * 54, 0, limit))
+            else
+                local limit = math.max(0, tabList.AbsoluteCanvasSize.X - tabList.AbsoluteWindowSize.X)
+                tabList.CanvasPosition = Vector2.new(math.clamp(tabList.CanvasPosition.X - input.Position.Z * 54, 0, limit), 0)
+            end
         end
     end)
 
@@ -15870,8 +16050,8 @@ function Window:_buildDock(opts)
     if profileEnabled then
         local card = create("TextButton", {
             Name = "Profile",
-            AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.new(1, -8, 0.5, 0),
+            AnchorPoint = vertical and Vector2.new(0.5, 1) or Vector2.new(1, 0.5),
+            Position = vertical and UDim2.new(0.5, 0, 1, -8) or UDim2.new(1, -8, 0.5, 0),
             Size = UDim2.fromOffset(36, 36),
             BackgroundTransparency = 1,
             Text = "",
@@ -15910,7 +16090,7 @@ function Window:_buildDock(opts)
     -- Name bubble shown above the dock while an icon is hovered.
     local tip = create("TextLabel", {
         Name = "DockTip",
-        AnchorPoint = Vector2.new(0.5, 0),
+        AnchorPoint = vertical and Vector2.new(1, 0.5) or Vector2.new(0.5, 0),
         Size = UDim2.fromOffset(0, 24),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Theme.Surface3,
@@ -19147,7 +19327,7 @@ end
 
 function Window:_scrollTabIntoView(tab)
     local list = self.TabList
-    if self.SidebarStyle == "Dock" then
+    if self.SidebarStyle == "Dock" and not self._dockVertical then
         local scale = math.max(self.Scale.Scale, 0.01)
         local view = list.AbsoluteWindowSize.X / scale
         local width = tab._button.AbsoluteSize.X / scale
