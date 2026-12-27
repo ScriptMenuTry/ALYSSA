@@ -18726,115 +18726,75 @@ local function homePage(sub, page)
     end
 end
 
--- The Home banner: the game you're in as the backdrop (its place thumbnail,
--- over a zoomed game icon in case the thumbnail can't load), shaded to black
--- at the foot. On it: your avatar, display name and @username, live chips
--- for the game, players, ping, frame rate and executor, the script's tier
--- and expiry when given, and the privacy switches that hide your name and
--- avatar everywhere (remembered in the config folder). Returns a refresh.
+-- The Home identity card. No backdrop image: a plain surface with a gold
+-- hairline on top, your avatar, display name and @username, a row of chips
+-- (tier, expiry, game, players, executor) and the privacy switches that hide
+-- your name and avatar everywhere (remembered in the config folder).
+-- Ping and frame rate are not here any more; they sit in the small black HUD
+-- at the top left of the screen (Window:_buildPerfHud). Returns a refresh.
 function Window:_homeBanner(list, opts, order)
-    local banner = create("Frame", {
-        Name = "Banner",
-        Size = UDim2.new(1, 0, 0, 214),
-        BackgroundColor3 = Theme.Surface2,
+    local card = create("Frame", {
+        Name = "Identity",
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
         ClipsDescendants = true,
         LayoutOrder = order,
         Parent = list,
     })
-    banner:SetAttribute("NoDrag", true)
-    corner(banner, UDim.new(0, 14))
-    stroke(banner, Theme.Text, 0.93)
-    -- Two layers: the square game icon zoomed to cover, then the place's
-    -- wide thumbnail over it. An image that fails to load draws nothing, so
-    -- the icon shows through.
-    create("ImageLabel", {
-        Name = "GameIcon",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=512&h=512",
-        ScaleType = Enum.ScaleType.Crop,
-        Parent = banner,
-    })
-    create("ImageLabel", {
-        Name = "PlaceThumbnail",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = "rbxthumb://type=Asset&id=" .. tostring(game.PlaceId) .. "&w=768&h=432",
-        ScaleType = Enum.ScaleType.Crop,
-        Parent = banner,
-    })
-    local shade = create("Frame", {
-        Name = "Shade",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Theme.Background,
+    card:SetAttribute("NoDrag", true)
+    corner(card, UDim.new(0, 14))
+    stroke(card, Theme.Text, 0.93)
+    local surface = create("UIGradient", { Rotation = 20, Parent = card })
+    onTheme(surface, function()
+        surface.Color = ColorSequence.new(Theme.Surface3:Lerp(Theme.Surface2, 0.35), Theme.Surface)
+    end)
+    local hairline = create("Frame", {
+        Name = "Hairline",
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = Theme.Accent,
         BorderSizePixel = 0,
-        Parent = banner,
+        ZIndex = 3,
+        Parent = card,
     })
     create("UIGradient", {
-        Rotation = 90,
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.85),
-            NumberSequenceKeypoint.new(0.5, 0.45),
-            NumberSequenceKeypoint.new(1, 0),
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.3, 0.2),
+            NumberSequenceKeypoint.new(0.7, 0.2),
+            NumberSequenceKeypoint.new(1, 1),
         }),
-        Parent = shade,
+        Parent = hairline,
     })
 
-    -- A glass chip: icon and text on a faint white fill.
-    local function glassChip(parent, order_, icon, text)
-        local chip = create("Frame", {
-            Size = UDim2.fromOffset(0, 24),
+    local body = create("Frame", {
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        Parent = card,
+    })
+    padding(body, 16, 16, 16, 14)
+    create("UIListLayout", {
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 12),
+        Parent = body,
+    })
+
+    -- A solid chip: gold icon, plain text, on a raised surface.
+    local function chip(parent, order_, icon, text)
+        local frame = create("Frame", {
+            Size = UDim2.fromOffset(0, 26),
             AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundColor3 = Theme.Text,
-            BackgroundTransparency = 0.9,
+            BackgroundColor3 = Theme.Surface3,
+            BackgroundTransparency = 0.15,
             BorderSizePixel = 0,
             LayoutOrder = order_,
-            ZIndex = 2,
             Parent = parent,
         })
-        corner(chip, UDim.new(1, 0))
-        padding(chip, 9, 10)
-        create("UIListLayout", {
-            FillDirection = Enum.FillDirection.Horizontal,
-            VerticalAlignment = Enum.VerticalAlignment.Center,
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            Padding = UDim.new(0, 6),
-            Parent = chip,
-        })
-        local image = create("ImageLabel", {
-            Size = UDim2.fromOffset(12, 12),
-            BackgroundTransparency = 1,
-            ImageColor3 = Theme.Text,
-            ScaleType = Enum.ScaleType.Fit,
-            LayoutOrder = 1,
-            ZIndex = 2,
-            Parent = chip,
-        })
-        applyIcon(image, icon)
-        local text_ = label({
-            Size = UDim2.fromOffset(0, 24),
-            AutomaticSize = Enum.AutomaticSize.X,
-            Text = text,
-            TextSize = 12,
-            FontFace = Fonts.Bold,
-            TextTruncate = Enum.TextTruncate.None,
-            LayoutOrder = 2,
-            ZIndex = 2,
-            Parent = chip,
-        })
-        return chip, text_, image
-    end
-    local function row(position, anchor)
-        local frame = create("Frame", {
-            AnchorPoint = anchor or Vector2.zero,
-            Position = position,
-            Size = UDim2.fromOffset(0, 24),
-            AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundTransparency = 1,
-            ZIndex = 2,
-            Parent = banner,
-        })
+        corner(frame, UDim.new(0, 8))
+        stroke(frame, Theme.Text, 0.94)
+        padding(frame, 9, 10)
         create("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
             VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -18842,30 +18802,78 @@ function Window:_homeBanner(list, opts, order)
             Padding = UDim.new(0, 6),
             Parent = frame,
         })
-        return frame
+        local image = create("ImageLabel", {
+            Size = UDim2.fromOffset(12, 12),
+            BackgroundTransparency = 1,
+            ImageColor3 = Theme.Accent,
+            ScaleType = Enum.ScaleType.Fit,
+            LayoutOrder = 1,
+            Parent = frame,
+        })
+        applyIcon(image, icon)
+        local text_ = label({
+            Size = UDim2.fromOffset(0, 26),
+            AutomaticSize = Enum.AutomaticSize.X,
+            Text = text,
+            TextSize = 12,
+            FontFace = Fonts.Bold,
+            TextTruncate = Enum.TextTruncate.None,
+            LayoutOrder = 2,
+            Parent = frame,
+        })
+        return frame, text_, image
     end
 
-    -- Top left: the script's tier and expiry, when the script gives them.
-    local badges = row(UDim2.fromOffset(16, 14))
-    if opts.Tier then
-        local _, tierText = glassChip(badges, 1, opts.TierIcon or "sparkles", tostring(opts.Tier))
-        self.TierLabel = tierText
-    end
-    local expiryChip, expiryText = glassChip(badges, 2, "clock", "")
-    expiryChip.Visible = false
+    -- Row 1: avatar on the left, privacy switches on the right.
+    local head = create("Frame", {
+        Name = "Head",
+        Size = UDim2.new(1, 0, 0, 64),
+        BackgroundTransparency = 1,
+        LayoutOrder = 1,
+        Parent = body,
+    })
+    avatar(self, head, {
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.fromOffset(64, 64),
+    }, Theme.Accent, 0.35, 2)
+    local textX = 78
+    label({
+        Position = UDim2.fromOffset(textX, 2),
+        Size = UDim2.new(1, -textX, 0, 14),
+        Text = string.upper(opts.Welcome or "Welcome back"),
+        TextSize = 11,
+        FontFace = Fonts.Bold,
+        TextColor3 = Theme.Accent,
+        Parent = head,
+    })
+    local nameLabel = label({
+        Position = UDim2.fromOffset(textX, 17),
+        Size = UDim2.new(1, -textX, 0, 30),
+        TextSize = 24,
+        FontFace = Fonts.Bold,
+        Parent = head,
+    })
+    self:_trackName(nameLabel, "Display")
+    local userLabel = label({
+        Position = UDim2.fromOffset(textX, 47),
+        Size = UDim2.new(1, -textX, 0, 16),
+        TextSize = 12,
+        FontFace = Fonts.Regular,
+        TextColor3 = Theme.Muted,
+        Parent = head,
+    })
+    self:_trackName(userLabel, "User")
 
-    -- Top right: privacy. Each switch hides the name or the avatar on Home,
-    -- the sidebar and the island, and is remembered for next time.
     local privacy = create("Frame", {
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -14, 0, 12),
-        Size = UDim2.fromOffset(0, 30),
+        Position = UDim2.new(1, 0, 0, 0),
+        Size = UDim2.fromOffset(0, 28),
         AutomaticSize = Enum.AutomaticSize.X,
-        BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.25,
+        BackgroundColor3 = Theme.Surface3,
+        BackgroundTransparency = 0.1,
         BorderSizePixel = 0,
         ZIndex = 2,
-        Parent = banner,
+        Parent = head,
     })
     corner(privacy, UDim.new(1, 0))
     stroke(privacy, Theme.Text, 0.92)
@@ -18878,7 +18886,7 @@ function Window:_homeBanner(list, opts, order)
         Parent = privacy,
     })
     label({
-        Size = UDim2.fromOffset(0, 30),
+        Size = UDim2.fromOffset(0, 28),
         AutomaticSize = Enum.AutomaticSize.X,
         Text = "Privacy  ",
         TextSize = 11,
@@ -18891,7 +18899,7 @@ function Window:_homeBanner(list, opts, order)
     })
     local function privacySwitch(order_, text, get, set)
         local button = create("TextButton", {
-            Size = UDim2.fromOffset(0, 24),
+            Size = UDim2.fromOffset(0, 22),
             AutomaticSize = Enum.AutomaticSize.X,
             BackgroundColor3 = Theme.Text,
             BackgroundTransparency = 0.94,
@@ -18921,7 +18929,7 @@ function Window:_homeBanner(list, opts, order)
             Parent = button,
         })
         label({
-            Size = UDim2.fromOffset(0, 24),
+            Size = UDim2.fromOffset(0, 22),
             AutomaticSize = Enum.AutomaticSize.X,
             Text = text,
             TextSize = 11,
@@ -18956,82 +18964,46 @@ function Window:_homeBanner(list, opts, order)
         self:_writeConfigSettings({ HideAvatar = on })
     end)
 
-    -- Bottom left: you.
-    avatar(self, banner, {
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, 18, 1, -18),
-        Size = UDim2.fromOffset(66, 66),
-        ZIndex = 2,
-    }, Theme.Text, 0.6, 2)
-    local textX = 98
-    label({
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, textX, 1, -96),
-        Size = UDim2.new(1, -textX - 16, 0, 14),
-        Text = string.upper(opts.Welcome or "Welcome back"),
-        TextSize = 11,
-        FontFace = Fonts.Bold,
-        TextColor3 = Theme.Muted,
-        ZIndex = 2,
-        Parent = banner,
+    -- Divider, then row 2: the chips.
+    create("Frame", {
+        Name = "Divider",
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = Theme.Stroke,
+        BorderSizePixel = 0,
+        LayoutOrder = 2,
+        Parent = body,
     })
-    local nameLabel = label({
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, textX, 1, -66),
-        Size = UDim2.new(1, -textX - 16, 0, 30),
-        TextSize = 26,
-        FontFace = Fonts.Bold,
-        ZIndex = 2,
-        Parent = banner,
+    local chips = create("Frame", {
+        Name = "Chips",
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        LayoutOrder = 3,
+        Parent = body,
     })
-    self:_trackName(nameLabel, "Display")
-    local userLabel = label({
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, textX, 1, -48),
-        Size = UDim2.new(1, -textX - 16, 0, 16),
-        TextSize = 12,
-        FontFace = Fonts.Regular,
-        TextColor3 = Theme.Muted,
-        ZIndex = 2,
-        Parent = banner,
+    create("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        Wraps = true,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 6),
+        Parent = chips,
     })
-    self:_trackName(userLabel, "User")
-
-    -- Live chips: the game, the server's players, your ping and frame rate,
-    -- and the executor.
-    local chips = row(UDim2.new(0, textX, 1, -16), Vector2.new(0, 1))
-    local _, gameText = glassChip(chips, 1, "globe", "…")
-    local _, playersText = glassChip(chips, 2, "users", "")
-    local _, pingText, pingIcon = glassChip(chips, 3, "wifi", "")
-    local _, fpsText, fpsIcon = glassChip(chips, 4, "gauge", "")
-    glassChip(chips, 5, "terminal", detectExecutor())
+    if opts.Tier then
+        local _, tierText = chip(chips, 1, opts.TierIcon or "sparkles", tostring(opts.Tier))
+        self.TierLabel = tierText
+    end
+    local expiryChip, expiryText = chip(chips, 2, "clock", "")
+    expiryChip.Visible = false
+    local _, gameText = chip(chips, 3, "globe", "…")
+    local _, playersText = chip(chips, 4, "users", "")
+    chip(chips, 5, "terminal", detectExecutor())
     task.spawn(function()
         local info = fetchGameInfo()
         gameText.Text = info and info.Name or detectGameName()
     end)
-    local frames, clock, fps = 0, os.clock(), 0
-    self:_listen("Render", function()
-        frames += 1
-        local now = os.clock()
-        if now - clock >= 1 then
-            fps = math.floor(frames / (now - clock) + 0.5)
-            frames, clock = 0, now
-        end
-    end)
 
     return function()
         playersText.Text = #Players:GetPlayers() .. " in server"
-        local okPing, ping = pcall(function()
-            return math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
-        end)
-        pingText.Text = okPing and (ping .. " ms") or "-"
-        if okPing then
-            pingIcon.ImageColor3 = Library._healthColor(ping, 90, 180, true)
-        end
-        fpsText.Text = fps > 0 and (fps .. " fps") or "-"
-        if fps > 0 then
-            fpsIcon.ImageColor3 = Library._healthColor(fps, 50, 30)
-        end
         local value = opts.Expiry
         if type(value) == "function" then
             local ok, result = pcall(value)
@@ -19047,8 +19019,122 @@ function Window:_homeBanner(list, opts, order)
     end
 end
 
--- Big buttons into every other tab, with its icon and description. Rebuilt
--- whenever a tab is added, so tabs made after the window still show.
+-- Frame rate and ping in their own small black pill at the top left of the
+-- screen, in a separate ScreenGui so it stays up when the window is hidden.
+-- It sits just under Roblox's top bar (IgnoreGuiInset off) so it never covers
+-- the menu or chat buttons. Pass Home = { PerfHud = false } to leave it out,
+-- or call Window:SetPerfHud(false/true) at runtime.
+function Window:_buildPerfHud(opts)
+    if opts.PerfHud == false then
+        return
+    end
+    local hud = create("ScreenGui", {
+        Name = "ZenHubHud",
+        IgnoreGuiInset = false,
+        ResetOnSpawn = false,
+        DisplayOrder = 1000,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    })
+    pcall(function()
+        if typeof(syn) == "table" and typeof(syn.protect_gui) == "function" then
+            syn.protect_gui(hud)
+        end
+    end)
+    hud.Parent = self.Gui.Parent
+    self._hudGui = hud
+
+    local white = Color3.new(1, 1, 1)
+    local pill = create("Frame", {
+        Name = "PerfHud",
+        Position = UDim2.fromOffset(10, 6),
+        Size = UDim2.fromOffset(0, 24),
+        AutomaticSize = Enum.AutomaticSize.X,
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.2,
+        BorderSizePixel = 0,
+        Parent = hud,
+    })
+    Library._fixedCorner(pill, UDim.new(1, 0))
+    create("UIStroke", {
+        Color = white,
+        Transparency = 0.88,
+        Thickness = 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = pill,
+    })
+    padding(pill, 10, 11)
+    create("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 6),
+        Parent = pill,
+    })
+    local function dot(order_)
+        local frame = create("Frame", {
+            Size = UDim2.fromOffset(6, 6),
+            BackgroundColor3 = Color3.fromRGB(150, 150, 150),
+            BorderSizePixel = 0,
+            LayoutOrder = order_,
+            Parent = pill,
+        })
+        Library._fixedCorner(frame, UDim.new(1, 0))
+        return frame
+    end
+    local function readout(order_, text)
+        return label({
+            Size = UDim2.fromOffset(0, 24),
+            AutomaticSize = Enum.AutomaticSize.X,
+            Text = text,
+            TextSize = 11,
+            FontFace = Fonts.Bold,
+            TextColor3 = white,
+            TextTruncate = Enum.TextTruncate.None,
+            LayoutOrder = order_,
+            Parent = pill,
+        })
+    end
+    local fpsDot = dot(1)
+    local fpsText = readout(2, "-- fps")
+    create("Frame", {
+        Size = UDim2.fromOffset(1, 10),
+        BackgroundColor3 = white,
+        BackgroundTransparency = 0.8,
+        BorderSizePixel = 0,
+        LayoutOrder = 3,
+        Parent = pill,
+    })
+    local pingDot = dot(4)
+    local pingText = readout(5, "-- ms")
+
+    local frames, clock = 0, os.clock()
+    table.insert(self._connections, RunService.RenderStepped:Connect(function()
+        frames += 1
+        local now = os.clock()
+        if now - clock < 1 then
+            return
+        end
+        local fps = math.floor(frames / (now - clock) + 0.5)
+        frames, clock = 0, now
+        fpsText.Text = fps .. " fps"
+        fpsDot.BackgroundColor3 = Library._healthColor(fps, 50, 30)
+        local ok, ping = pcall(function()
+            return math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
+        end)
+        pingText.Text = ok and (ping .. " ms") or "-- ms"
+        pingDot.BackgroundColor3 = ok and Library._healthColor(ping, 90, 180, true) or Color3.fromRGB(150, 150, 150)
+    end))
+end
+
+function Window:SetPerfHud(visible)
+    if self._hudGui then
+        self._hudGui.Enabled = visible ~= false
+    end
+end
+
+-- Shortcuts into every other tab: two columns of compact tiles with the
+-- tab's icon, name and description. Rebuilt whenever a tab is added, so tabs
+-- made after the window still show.
 function Window:_homeShortcuts(list, order)
     local grid = create("Frame", {
         Name = "TabButtons",
@@ -19059,7 +19145,7 @@ function Window:_homeShortcuts(list, order)
         Parent = list,
     })
     create("UIGridLayout", {
-        CellSize = UDim2.new(1 / 3, -7, 0, 96),
+        CellSize = UDim2.new(0.5, -5, 0, 64),
         CellPadding = UDim2.fromOffset(10, 10),
         SortOrder = Enum.SortOrder.LayoutOrder,
         Parent = grid,
@@ -19078,9 +19164,19 @@ function Window:_homeShortcuts(list, order)
         card:SetAttribute("NoDrag", true)
         corner(card, UDim.new(0, 12))
         local cardStroke = stroke(card, Theme.Text, 0.93)
+        -- A gold bar on the left edge that grows in on hover.
+        local bar = create("Frame", {
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.fromScale(0, 0.5),
+            Size = UDim2.fromOffset(3, 0),
+            BackgroundColor3 = Theme.Accent,
+            BorderSizePixel = 0,
+            Parent = card,
+        })
+        Library._fixedCorner(bar, UDim.new(1, 0))
         local tile = create("Frame", {
-            Position = UDim2.fromOffset(14, 14),
-            Size = UDim2.fromOffset(38, 38),
+            Position = UDim2.fromOffset(12, 12),
+            Size = UDim2.fromOffset(40, 40),
             BackgroundColor3 = Theme.Surface3,
             BorderSizePixel = 0,
             Parent = card,
@@ -19099,8 +19195,8 @@ function Window:_homeShortcuts(list, order)
         applyIcon(image, tab._iconName or "layout-grid")
         Library._iconBloom(image)
         local arrow = create("ImageLabel", {
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, -14, 0, 16),
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -14, 0.5, 0),
             Size = UDim2.fromOffset(16, 16),
             BackgroundTransparency = 1,
             ImageColor3 = Theme.Muted,
@@ -19109,16 +19205,16 @@ function Window:_homeShortcuts(list, order)
         })
         applyIcon(arrow, "arrow-right")
         label({
-            Position = UDim2.fromOffset(14, 60),
-            Size = UDim2.new(1, -28, 0, 18),
+            Position = UDim2.fromOffset(62, 13),
+            Size = UDim2.new(1, -62 - 36, 0, 18),
             Text = tab.Name,
-            TextSize = 15,
+            TextSize = 14,
             FontFace = Fonts.Bold,
             Parent = card,
         })
         label({
-            Position = UDim2.fromOffset(14, 78),
-            Size = UDim2.new(1, -28, 0, 14),
+            Position = UDim2.fromOffset(62, 32),
+            Size = UDim2.new(1, -62 - 36, 0, 16),
             Text = tab.Desc or "",
             TextSize = 12,
             FontFace = Fonts.Regular,
@@ -19126,12 +19222,16 @@ function Window:_homeShortcuts(list, order)
             Parent = card,
         })
         card.MouseEnter:Connect(function()
-            tween(cardStroke, { Transparency = 0.8 }, 0.15)
-            tween(arrow, { Position = UDim2.new(1, -10, 0, 16), ImageColor3 = Theme.Text }, 0.2, Enum.EasingStyle.Quint)
+            tween(cardStroke, { Color = Theme.Accent, Transparency = 0.55 }, 0.15)
+            tween(bar, { Size = UDim2.fromOffset(3, 28) }, 0.2, Enum.EasingStyle.Quint)
+            tween(tile, { BackgroundColor3 = Theme.Surface3:Lerp(Theme.Accent, 0.14) }, 0.15)
+            tween(arrow, { Position = UDim2.new(1, -10, 0.5, 0), ImageColor3 = Theme.Accent }, 0.2, Enum.EasingStyle.Quint)
         end)
         card.MouseLeave:Connect(function()
-            tween(cardStroke, { Transparency = 0.93 }, 0.2)
-            tween(arrow, { Position = UDim2.new(1, -14, 0, 16), ImageColor3 = Theme.Muted }, 0.2, Enum.EasingStyle.Quint)
+            tween(cardStroke, { Color = Theme.Text, Transparency = 0.93 }, 0.2)
+            tween(bar, { Size = UDim2.fromOffset(3, 0) }, 0.2, Enum.EasingStyle.Quint)
+            tween(tile, { BackgroundColor3 = Theme.Surface3 }, 0.2)
+            tween(arrow, { Position = UDim2.new(1, -14, 0.5, 0), ImageColor3 = Theme.Muted }, 0.2, Enum.EasingStyle.Quint)
         end)
         card.MouseButton1Click:Connect(function()
             ripple(card)
@@ -19160,11 +19260,12 @@ function Window:_homeShortcuts(list, order)
     refresh()
 end
 
--- One row of the server actions; Rejoin is the filled one.
+-- One row of the server actions: Rejoin is the filled gold pill, the rest
+-- are dark pills with gold icons that light up on hover.
 function Window:_homeActionRow(list, order)
     local bar = create("Frame", {
         Name = "ServerActions",
-        Size = UDim2.new(1, 0, 0, 38),
+        Size = UDim2.new(1, 0, 0, 42),
         BackgroundTransparency = 1,
         LayoutOrder = order,
         Parent = list,
@@ -19185,7 +19286,7 @@ function Window:_homeActionRow(list, order)
     }) do
         local primary = index == 1
         local button = create("TextButton", {
-            BackgroundColor3 = primary and Theme.Accent or Theme.Surface3,
+            BackgroundColor3 = primary and Theme.Accent or Theme.Surface2,
             BorderSizePixel = 0,
             Text = "",
             AutoButtonColor = false,
@@ -19193,9 +19294,16 @@ function Window:_homeActionRow(list, order)
             LayoutOrder = index,
             Parent = bar,
         })
-        corner(button, UDim.new(0, 10))
-        if not primary then
-            stroke(button, Theme.Text, 0.94)
+        corner(button, UDim.new(0, 21))
+        local buttonStroke
+        if primary then
+            create("UIGradient", {
+                Rotation = 90,
+                Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 205, 205)),
+                Parent = button,
+            })
+        else
+            buttonStroke = stroke(button, Theme.Text, 0.93)
         end
         create("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
@@ -19208,14 +19316,14 @@ function Window:_homeActionRow(list, order)
         local image = create("ImageLabel", {
             Size = UDim2.fromOffset(15, 15),
             BackgroundTransparency = 1,
-            ImageColor3 = primary and ink or Theme.Text,
+            ImageColor3 = primary and ink or Theme.Accent,
             ScaleType = Enum.ScaleType.Fit,
             LayoutOrder = 1,
             Parent = button,
         })
         applyIcon(image, spec[1])
         label({
-            Size = UDim2.fromOffset(0, 38),
+            Size = UDim2.fromOffset(0, 42),
             AutomaticSize = Enum.AutomaticSize.X,
             Text = spec[2],
             TextSize = 12,
@@ -19226,10 +19334,20 @@ function Window:_homeActionRow(list, order)
             Parent = button,
         })
         button.MouseEnter:Connect(function()
-            tween(button, { BackgroundTransparency = 0.15 }, 0.15)
+            if primary then
+                tween(button, { BackgroundTransparency = 0.15 }, 0.15)
+            else
+                tween(button, { BackgroundColor3 = Theme.Surface3 }, 0.15)
+                tween(buttonStroke, { Color = Theme.Accent, Transparency = 0.55 }, 0.15)
+            end
         end)
         button.MouseLeave:Connect(function()
-            tween(button, { BackgroundTransparency = 0 }, 0.2)
+            if primary then
+                tween(button, { BackgroundTransparency = 0 }, 0.2)
+            else
+                tween(button, { BackgroundColor3 = Theme.Surface2 }, 0.2)
+                tween(buttonStroke, { Color = Theme.Text, Transparency = 0.93 }, 0.2)
+            end
         end)
         button.MouseButton1Click:Connect(function()
             ripple(button)
@@ -19337,6 +19455,7 @@ function Window:_buildHome(opts)
     })
     tab._order = 100
     self.Home = tab
+    self:_buildPerfHud(opts)
 
     local pages = opts.Pages or opts.Tabs
     local overview = tab
@@ -23101,6 +23220,9 @@ function Window:Destroy()
             return
         end
         removed = true
+        if self._hudGui then
+            pcall(self._hudGui.Destroy, self._hudGui)
+        end
         if not pcall(gui.Destroy, gui) then
             pcall(function()
                 gui.Enabled = false
