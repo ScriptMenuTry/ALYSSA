@@ -6342,33 +6342,24 @@ function Window:_showLoader(opts)
     -- bottom edge. Everything but the prompt cards lives in one canvas group
     -- so it can fade as a unit.
     local steps = opts.LoadingSteps or { "Preparing interface", "Loading icons", "Almost there" }
-    -- Three looks, one picked at random each time unless the script names
-    -- one (LoadingStyle = "Orbit" | "Card" | "Island"):
+    -- Four looks (LoadingStyle = "Gold" | "Orbit" | "Card" | "Island"); Gold
+    -- is the default:
+    --   Gold:   a gold comet ring spinning round the logo over a soft gold
+    --           glow, the title in gold, the current step, and a gold bar
+    --           with the percentage under it.
     --   Orbit:  the logo in a ring of dots that light up, no box.
     --   Card:   a dark card with a big percentage and the steps as tiles.
     --   Island: a pill at the top of the screen with a dot ring round the
     --           logo, the current step and the percentage.
-    -- All three grow into the window when loading finishes.
-    local styles = { "Orbit", "Card", "Island" }
-    -- Some executors leave math.random unseeded, so the "random" pick was
-    -- always Orbit. Rotate through the styles instead, remembering the last
-    -- one in a file, and fall back to a clock-seeded Random.
-    local style = table.find(styles, opts.LoadingStyle) and opts.LoadingStyle
-    if not style then
-        local path = "ZenHub/loader-style.txt"
-        local okRead, last = pcall(function() return isfile(path) and readfile(path) end)
-        local idx = okRead and table.find(styles, last)
-        idx = idx and (idx % #styles + 1) or Random.new(math.floor(os.clock() * 1e6) + os.time()):NextInteger(1, #styles)
-        style = styles[idx]
-        pcall(function()
-            if not isfolder("ZenHub") then makefolder("ZenHub") end
-            writefile(path, style)
-        end)
-    end
+    -- All of them grow into the window when loading finishes.
+    local styles = { "Gold", "Orbit", "Card", "Island" }
+    local style = table.find(styles, opts.LoadingStyle) and opts.LoadingStyle or "Gold"
     self.LoadingStyle = style
     local WIDTH, HEIGHT, RADIUS, POSITION
     if style == "Orbit" then
         WIDTH, HEIGHT, RADIUS, POSITION = 260, 250, 20, UDim2.new(0.5, 0, 0.5, 10)
+    elseif style == "Gold" then
+        WIDTH, HEIGHT, RADIUS, POSITION = 360, 232, 22, UDim2.new(0.5, 0, 0.5, 10)
     elseif style == "Island" then
         WIDTH, HEIGHT, RADIUS, POSITION = 340, 64, 32, UDim2.new(0.5, 0, 0, 52)
     else
@@ -6386,7 +6377,7 @@ function Window:_showLoader(opts)
         Parent = gui,
     })
     local loaderCorner = corner(loader, UDim.new(0, RADIUS))
-    local loaderStroke = stroke(loader, Theme.Text, style == "Orbit" and 1 or 0.92, 1)
+    local loaderStroke = stroke(loader, style == "Gold" and Theme.Accent or Theme.Text, style == "Orbit" and 1 or (style == "Gold" and 0.55 or 0.92), 1)
     local loaderScale = create("UIScale", { Scale = 0.97, Parent = loader })
     local loaderShadow = create("ImageLabel", {
         Position = UDim2.fromOffset(-25, -25),
@@ -6447,8 +6438,118 @@ function Window:_showLoader(opts)
         return dots
     end
 
-    local percentLabel, statusLabel, ringDots, tiles, glowFill
-    if style == "Orbit" then
+    local percentLabel, statusLabel, ringDots, tiles, glowFill, spinGradient
+    if style == "Gold" then
+        local centreX, centreY = WIDTH / 2, 70
+        -- Soft gold light behind the logo, and a hairline across the top.
+        create("ImageLabel", {
+            Name = "Halo",
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromOffset(centreX, centreY),
+            Size = UDim2.fromOffset(280, 170),
+            BackgroundTransparency = 1,
+            Image = Assets.Glow,
+            ImageColor3 = Theme.Accent,
+            ImageTransparency = 0.78,
+            Parent = content,
+        })
+        local hairline = create("Frame", {
+            Size = UDim2.new(1, 0, 0, 1),
+            BackgroundColor3 = Theme.Accent,
+            BorderSizePixel = 0,
+            Parent = content,
+        })
+        create("UIGradient", {
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 1),
+                NumberSequenceKeypoint.new(0.5, 0.1),
+                NumberSequenceKeypoint.new(1, 1),
+            }),
+            Parent = hairline,
+        })
+        -- A faint full ring, and over it a comet of gold that turns.
+        local base = create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromOffset(centreX, centreY),
+            Size = UDim2.fromOffset(86, 86),
+            BackgroundTransparency = 1,
+            Parent = content,
+        })
+        corner(base, UDim.new(1, 0))
+        stroke(base, Theme.Accent, 0.85, 2)
+        local comet = create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromOffset(centreX, centreY),
+            Size = UDim2.fromOffset(86, 86),
+            BackgroundTransparency = 1,
+            Parent = content,
+        })
+        corner(comet, UDim.new(1, 0))
+        local cometStroke = stroke(comet, Theme.Accent, 0, 3)
+        spinGradient = create("UIGradient", {
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.55, 0.85),
+                NumberSequenceKeypoint.new(1, 1),
+            }),
+            Parent = cometStroke,
+        })
+        newLogo(content, 46, UDim2.fromOffset(centreX, centreY))
+        label({
+            Position = UDim2.fromOffset(0, 128),
+            Size = UDim2.new(1, 0, 0, 22),
+            Text = title,
+            TextSize = 18,
+            FontFace = Fonts.Bold,
+            TextColor3 = Theme.Accent,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            Parent = content,
+        })
+        statusLabel = label({
+            Position = UDim2.fromOffset(0, 151),
+            Size = UDim2.new(1, 0, 0, 16),
+            Text = subtitle,
+            TextSize = 12,
+            FontFace = Fonts.Regular,
+            TextColor3 = Theme.Muted,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            Parent = content,
+        })
+        -- The bar: gold from deep to bright, the percentage under its end.
+        local track = create("Frame", {
+            Position = UDim2.fromOffset(32, 186),
+            Size = UDim2.new(1, -64, 0, 5),
+            BackgroundColor3 = Theme.Surface3,
+            BorderSizePixel = 0,
+            Parent = content,
+        })
+        corner(track, UDim.new(1, 0))
+        glowFill = create("Frame", {
+            Size = UDim2.fromScale(0, 1),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BorderSizePixel = 0,
+            Parent = track,
+        })
+        corner(glowFill, UDim.new(1, 0))
+        create("UIGradient", {
+            Color = ColorSequence.new(
+                Theme.Accent:Lerp(Color3.new(0, 0, 0), 0.35),
+                Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.3)
+            ),
+            Parent = glowFill,
+        })
+        percentLabel = label({
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -32, 0, 198),
+            Size = UDim2.fromOffset(60, 16),
+            Text = "0%",
+            TextSize = 11,
+            FontFace = Fonts.Bold,
+            TextColor3 = Theme.Accent,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            Parent = content,
+        })
+    elseif style == "Orbit" then
         local halo = create("ImageLabel", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromOffset(WIDTH / 2, 86),
@@ -6685,6 +6786,9 @@ function Window:_showLoader(opts)
         end
         if glowFill then
             glowFill.Size = UDim2.fromScale(value, 1)
+        end
+        if spinGradient then
+            spinGradient.Rotation = (os.clock() * 240) % 360
         end
     end)
 
