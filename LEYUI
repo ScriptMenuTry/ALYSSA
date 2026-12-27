@@ -20460,7 +20460,7 @@ end
 Library.Credits = Library.Credits or {
     Title = "Made by Npg",
     Subtitle = "Zen Hub",
-    Image = nil,
+    Image = "rbxassetid://122192752122162",
     YouTubeHandle = "@ogzenhub",
     YouTube = "https://www.youtube.com/@ogzenhub",
     Discord = "https://discord.gg/qA6fjz9PTt",
