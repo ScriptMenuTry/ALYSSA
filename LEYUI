@@ -6039,7 +6039,7 @@ function Window:_sidebarResize(sidebar, width)
         -- No side column: pages fill the window above the dock band.
         self.SidebarWidth = 0
         sidebar.Size = UDim2.new(0, 0, 1, 0)
-        self.Content.Position = UDim2.fromOffset(0, 0)
+        self.Content.Position = UDim2.fromOffset(0, self._dockBand or 70)
         self.Content.Size = UDim2.new(1, 0, 1, -(self._dockBand or 70))
         self.SetSidebarWidth = function()
             return 0
@@ -15514,7 +15514,7 @@ function Window:_buildProfile(sidebar)
 end
 
 -- Dock navigation ---------------------------------------------------------
--- A floating glass pill at the foot of the window: logo, one icon per tab (the
+-- A floating glass pill at the top of the window: logo, one icon per tab (the
 -- selected tab opens into a labelled gold-edged pill), profile. Hovering an
 -- icon shows its name in a small bubble above the dock.
 
@@ -15555,8 +15555,8 @@ function Window:_dockTipShow(button, text)
     local scale = math.max(self.Scale.Scale, 0.01)
     local bodyWidth = self.Body.AbsoluteSize.X / scale
     local center = (button.AbsolutePosition.X + button.AbsoluteSize.X / 2 - self.Body.AbsolutePosition.X) / scale
-    local top = (self.Dock.AbsolutePosition.Y - self.Body.AbsolutePosition.Y) / scale
-    tip.Position = UDim2.fromOffset(math.clamp(center, 56, math.max(bodyWidth - 56, 56)), top - 8)
+    local bottom = (self.Dock.AbsolutePosition.Y + self.Dock.AbsoluteSize.Y - self.Body.AbsolutePosition.Y) / scale
+    tip.Position = UDim2.fromOffset(math.clamp(center, 56, math.max(bodyWidth - 56, 56)), bottom + 8)
     tip.Visible = true
     tween(tip, { BackgroundTransparency = 0.05, TextTransparency = 0 }, 0.14)
     tween(self._dockTipStroke, { Transparency = 0.45 }, 0.14)
@@ -15707,8 +15707,8 @@ function Window:_buildDock(opts)
 
     local dock = create("Frame", {
         Name = "Dock",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, -margin),
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, margin),
         Size = UDim2.fromOffset(320, height),
         BackgroundColor3 = Theme.Surface,
         BorderSizePixel = 0,
@@ -15868,7 +15868,7 @@ function Window:_buildDock(opts)
     -- Name bubble shown above the dock while an icon is hovered.
     local tip = create("TextLabel", {
         Name = "DockTip",
-        AnchorPoint = Vector2.new(0.5, 1),
+        AnchorPoint = Vector2.new(0.5, 0),
         Size = UDim2.fromOffset(0, 24),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Theme.Surface3,
