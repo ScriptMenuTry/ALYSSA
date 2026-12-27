@@ -21751,12 +21751,20 @@ end
 local Mini = {
     -- Generous touch target, quiet compact silhouette, deliberate card spacing.
     Top = 12,
-    Width = UserInputService.TouchEnabled and 224 or 212,
-    Height = UserInputService.TouchEnabled and 44 or 40,
+    -- Compact pill size in pixels: the one place to resize it. The tile,
+    -- text and count chip are all derived from Height.
+    Width = UserInputService.TouchEnabled and 256 or 244,
+    Height = UserInputService.TouchEnabled and 54 or 50,
     Wide = 360,
     Radius = 28,
     Bars = 4,
     Pinned = 6,
+    -- Gold style. Orbit: seconds per lap of the light that travels round the
+    -- pill edge (false = off). Glow: a faint gold underglow beneath the pill.
+    -- TileRadius: logo tile corner as a share of its size (0.5 = circle).
+    Orbit = 6,
+    Glow = true,
+    TileRadius = 0.3,
 }
 
 -- The morph is carried by a plain "ghost" panel drawn over the window. The
@@ -21825,9 +21833,15 @@ function Window:_buildMiniBar()
         Parent = gui,
     })
     local islandCorner = Library._fixedCorner(island, UDim.new(0, Mini.Height / 2))
-    -- A hairline in the text colour, barely there: it defines the edge on a
-    -- dark scene without reading as a border.
-    stroke(island, Theme.Text, 0.92)
+    -- A gold hairline: Accent strokes pick up the library's gold gradient.
+    stroke(island, Theme.Accent, 0.5, 1.5)
+    -- The gold light that circles the edge. Its corner follows the island's
+    -- animated radius (synced in the render pass below).
+    local orbitCorner
+    if Mini.Orbit then
+        local ring = Library._goldOrbit(island, Mini.Orbit)
+        orbitCorner = ring:FindFirstChildOfClass("UICorner")
+    end
 
     -- One soft shadow under the island: the round glow image tinted black
     -- and stretched to the island's shape, so it falls off to nothing on
@@ -21845,6 +21859,19 @@ function Window:_buildMiniBar()
         ZIndex = 29,
         Parent = gui,
     })
+    -- Gold underglow: the same round glow image, tinted Accent and very
+    -- faint, so the pill reads as lit from within.
+    local islandGlow = Mini.Glow and create("ImageLabel", {
+        Name = "IslandGlow",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Image = Assets.Glow,
+        ImageColor3 = Theme.Accent,
+        ImageTransparency = 1,
+        Visible = false,
+        ZIndex = 29,
+        Parent = gui,
+    }) or nil
     local running = 0
 
     local islandScale = create("UIScale", { Parent = island })
@@ -21877,6 +21904,7 @@ function Window:_buildMiniBar()
     -- The logo sits in a round raised tile, with a live dot over its
     -- shoulder while anything runs.
     local logoUnit = Mini.Height - 12
+    local tileRadius = UDim.new(0, math.floor(logoUnit * Mini.TileRadius + 0.5))
     local logoTile = create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 6, 0.5, 0),
@@ -21885,11 +21913,12 @@ function Window:_buildMiniBar()
         BorderSizePixel = 0,
         Parent = compact,
     })
-    corner(logoTile, UDim.new(1, 0))
+    corner(logoTile, tileRadius)
+    stroke(logoTile, Theme.Accent, 0.35, 1.5)
     local logo = create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(16, 16),
+        Size = UDim2.fromOffset(18, 18),
         BackgroundTransparency = 1,
         ImageColor3 = Theme.Accent,
         ScaleType = Enum.ScaleType.Fit,
@@ -21905,14 +21934,14 @@ function Window:_buildMiniBar()
         -- sitting in it as a small dark square.
         logo.Size = UDim2.fromScale(1, 1)
         logo.ScaleType = Enum.ScaleType.Crop
-        corner(logo, UDim.new(1, 0))
+        corner(logo, tileRadius)
     end
-    -- The tile is round, so the dot sits on its rim at 45 degrees.
+    -- The live dot sits on the tile's top-right corner, in gold.
     local liveDot = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.854, 0.146),
-        Size = UDim2.fromOffset(8, 8),
-        BackgroundColor3 = Theme.Success,
+        Position = UDim2.fromScale(0.9, 0.1),
+        Size = UDim2.fromOffset(9, 9),
+        BackgroundColor3 = Theme.Accent,
         BorderSizePixel = 0,
         Visible = false,
         ZIndex = 2,
@@ -21926,17 +21955,17 @@ function Window:_buildMiniBar()
     local textLeft = Mini.Height + 2
     local miniTitle = label({
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, textLeft, 0.5, -7),
+        Position = UDim2.new(0, textLeft, 0.5, -8),
         Size = UDim2.new(1, -textLeft - 72, 0, 18),
         Text = self.Title,
-        TextSize = 13,
+        TextSize = 14,
         FontFace = Fonts.Bold,
-        TextColor3 = Theme.Text,
+        TextColor3 = Theme.Accent,
         Parent = compact,
     })
     local miniSubtitle = label({
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, textLeft, 0.5, 9),
+        Position = UDim2.new(0, textLeft, 0.5, 10),
         Size = UDim2.new(1, -textLeft - 72, 0, 13),
         Text = "Minimized",
         TextSize = 10,
@@ -21995,9 +22024,9 @@ function Window:_buildMiniBar()
         Size = UDim2.fromOffset(0, 18),
         AutomaticSize = Enum.AutomaticSize.X,
         Text = "0s",
-        TextSize = 12,
+        TextSize = 13,
         FontFace = Fonts.Bold,
-        TextColor3 = Theme.Muted,
+        TextColor3 = Theme.Accent,
         TextTruncate = Enum.TextTruncate.None,
         LayoutOrder = 0,
         Parent = meter,
@@ -22005,14 +22034,14 @@ function Window:_buildMiniBar()
     -- The running count, on a small chip inside the pill after the waveform.
     local countChip = create("TextLabel", {
         Name = "RunningCount",
-        Size = UDim2.fromOffset(Mini.Height - 18, Mini.Height - 18),
+        Size = UDim2.fromOffset(Mini.Height - 20, Mini.Height - 20),
         AutomaticSize = Enum.AutomaticSize.X,
-        BackgroundColor3 = Theme.Surface3,
+        BackgroundColor3 = Theme.Accent,
         BorderSizePixel = 0,
         FontFace = Fonts.Bold,
         Text = "",
-        TextSize = 11,
-        TextColor3 = Theme.Text,
+        TextSize = 12,
+        TextColor3 = Theme.AccentDark,
         Visible = false,
         LayoutOrder = 2,
         Parent = meter,
@@ -22102,7 +22131,7 @@ function Window:_buildMiniBar()
         Parent = top,
     })
     corner(face, UDim.new(1, 0))
-    -- A thin ring round the avatar in the success colour: the session is live.
+    -- A thin gold ring round the avatar: the session is live.
     local faceRing = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -22111,7 +22140,7 @@ function Window:_buildMiniBar()
         Parent = face,
     })
     corner(faceRing, UDim.new(1, 0))
-    stroke(faceRing, Theme.Success, 0.1, 1.5)
+    stroke(faceRing, Theme.Accent, 0.1, 1.5)
     local facePlaceholder = create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -22350,7 +22379,7 @@ function Window:_buildMiniBar()
     local function refreshSession()
         sessionLabel.Text = formatDuration(os.clock() - sessionStart)
         idleLabel.Text = sessionLabel.Text
-        tween(idleDot, { BackgroundColor3 = Library._healthColor(fps, 50, 30) }, 0.4)
+        tween(idleDot, { BackgroundColor3 = fps >= 50 and Theme.Accent or Library._healthColor(fps, 50, 30) }, 0.4)
         local unit = '<font size="12" color="' .. hexOf(Theme.Muted) .. '"> %s</font>'
         fpsValue.Text = fps .. string.format(unit, "fps")
         tween(fpsFill, {
@@ -22886,6 +22915,9 @@ function Window:_buildMiniBar()
     self:_listen("Render", function()
         if not island.Parent or not island.Visible then
             islandShadow.Visible = false
+            if islandGlow then
+                islandGlow.Visible = false
+            end
             return
         end
         if running > 0 then
@@ -22898,6 +22930,9 @@ function Window:_buildMiniBar()
         if mode == "Activity" then
             waveStep(actWave, 2, 7, 7)
         end
+        if orbitCorner then
+            orbitCorner.CornerRadius = islandCorner.CornerRadius
+        end
         local islandAlpha = 1 - island.GroupTransparency
         islandShadow.Visible = islandAlpha > 0.02
         if islandShadow.Visible then
@@ -22908,6 +22943,16 @@ function Window:_buildMiniBar()
             islandShadow.Position = UDim2.fromOffset(absPos.X + absSize.X / 2, absPos.Y + absSize.Y / 2 + 8)
             islandShadow.Size = UDim2.fromOffset(absSize.X * 1.25 + 40, absSize.Y * 1.5 + 40)
             islandShadow.ImageTransparency = 1 - 0.5 * islandAlpha
+        end
+        if islandGlow then
+            islandGlow.Visible = islandAlpha > 0.02
+            if islandGlow.Visible then
+                local absPos = island.AbsolutePosition - gui.AbsolutePosition
+                local absSize = island.AbsoluteSize
+                islandGlow.Position = UDim2.fromOffset(absPos.X + absSize.X / 2, absPos.Y + absSize.Y / 2 + 3)
+                islandGlow.Size = UDim2.fromOffset(absSize.X * 1.15 + 28, absSize.Y * 1.3 + 28)
+                islandGlow.ImageTransparency = 1 - 0.16 * islandAlpha
+            end
         end
     end)
 
