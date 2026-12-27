@@ -6,9 +6,9 @@ local CoreGui: CoreGui = game:GetService("CoreGui")
 local HttpService: HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 
--- Yin Hub UI library: compact black/white glow dashboard (icon rail, search bar, flat rows, white accent)
+-- Kitsune Hub UI library: compact black/white glow dashboard (icon rail, search bar, flat rows, white accent)
 local NightZSettings = {
-    Logo = "rbxassetid://112912821686427",
+    Logo = "rbxassetid://131370453317519",
     Background = "rbxassetid://115220596100552", -- image behind the gradient waves ("" = no image)
     BackgroundOpacity = 0.35,
     Size = Vector2.new(870, 440),
@@ -1592,7 +1592,7 @@ AboutUtility.Build = function(Window: { [string]: any }, Config: { [string]: any
 
     InstanceUtility.Text(Page, "OWNER", 11, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(16, 8))
 
-    local Owner = InstanceUtility.Text(Page, Config.Owner or "Yin Hub", 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(16, 24))
+    local Owner = InstanceUtility.Text(Page, Config.Owner or "Kitsune Hub", 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(16, 24))
     Owner.AutomaticSize = Enum.AutomaticSize.None
     Owner.Size = UDim2.fromOffset(420, 38)
     Owner.TextTruncate = Enum.TextTruncate.AtEnd
@@ -1914,7 +1914,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
     Corner(Shade, 18)
     Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.7, 0.08) }, Shade)
 
-    local Welcome = Text(Banner, "WELCOME TO YIN HUB", 12, Fonts.Heavy, White, UDim2.fromOffset(16, 14), UDim2.new(1, -100, 0, 16))
+    local Welcome = Text(Banner, "WELCOME TO KITSUNE HUB", 12, Fonts.Heavy, White, UDim2.fromOffset(16, 14), UDim2.new(1, -100, 0, 16))
     table.insert(Shines, Gradient(Welcome, ShineSweep))
 
     local GameName = Text(Banner, "Loading game...", 20, Fonts.Heavy, White, UDim2.fromOffset(16, 126), UDim2.new(1, -32, 0, 24))
@@ -2192,7 +2192,7 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
     InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Card)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22), PaddingTop = UDim.new(0, 20), PaddingBottom = UDim.new(0, 18) }, Card)
 
-    local title = Config.Title or "YIN HUB"
+    local title = Config.Title or "KITSUNE HUB"
     local Heading = InstanceUtility.Text(Card, if string.find(title, "[\128-\255]") then title else string.upper(title), 17, Fonts.Heavy, NightZSettings.White, UDim2.new())
     Heading.ZIndex = 42
 
@@ -2282,7 +2282,7 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
         BorderSizePixel = 0,
     }, Card), 2)
 
-    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 13, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(26, 10))
+    InstanceUtility.Text(Card, string.upper(Config.Title or "KITSUNE HUB"), 13, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(26, 10))
 
     local Content = InstanceUtility.Text(Card, Config.Content or "", 12, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(26, 30))
     Content.AutomaticSize = Enum.AutomaticSize.None
@@ -2548,7 +2548,7 @@ LanguageUtility.Eligible = function(Text: string)
     -- never translate the brand or the player's own names
     local Me = game:GetService("Players").LocalPlayer
 
-    if string.lower(Text) == "yin hub" or Text == Me.Name or Text == Me.DisplayName then return false end
+    if string.lower(Text) == "kitsune hub" or Text == Me.Name or Text == Me.DisplayName then return false end
     if not string.find(Text, "%a") and not string.find(Text, "[\128-\255]") then return false end
 
     return true
@@ -3161,7 +3161,7 @@ LoaderUtility.Run = function(Config: { [string]: any })
 
     local Letters = {}
 
-    for Index, Character in ipairs({ "Y", "i", "n", " ", "H", "u", "b" }) do
+    for Index, Character in ipairs({ "K", "i", "t", "s", "u", "n", "e", " ", "H", "u", "b" }) do
         local Slot = Create("Frame", { Size = UDim2.fromOffset(Character == " " and 9 or 0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, LayoutOrder = Index }, Title)
 
         Letters[Index] = Create("TextLabel", {
@@ -3486,7 +3486,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     local LogoRing = InstanceUtility.Stroke(Logo, White, 0, 1.2)
     InstanceUtility.Create("UIGradient", { Color = TabUtility.Sweep, Rotation = 45 }, LogoRing)
 
-    local TabsTitle = InstanceUtility.Text(Rail, "YIN HUB", 14, Fonts.Heavy, White, UDim2.fromOffset(52, 10))
+    local TabsTitle = InstanceUtility.Text(Rail, "KITSUNE HUB", 14, Fonts.Heavy, White, UDim2.fromOffset(52, 10))
     InstanceUtility.Create("UIGradient", { Color = TabUtility.Sweep }, TabsTitle)
     InstanceUtility.Text(Rail, "Control center", 10, Fonts.Medium, Color3.fromRGB(128, 130, 140), UDim2.fromOffset(52, 28))
 
@@ -3799,7 +3799,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     Dot(DX, Color3.fromRGB(255, 95, 87), "×", function()
         Window.Dialog({
-            Title = "CLOSE YIN HUB",
+            Title = "CLOSE KITSUNE HUB",
             Content = "This closes the hub completely.\nRun the script again to reopen it.",
             Buttons = {
                 { Name = "Cancel" },
@@ -3951,7 +3951,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                 Position = UDim2.fromOffset(16, 7),
                 Size = UDim2.new(1, -32, 0, 14),
                 FontFace = Fonts.Bold,
-                Text = Heading or "YIN HUB  ·  ANNOUNCEMENT",
+                Text = Heading or "KITSUNE HUB  ·  ANNOUNCEMENT",
                 TextSize = 11,
                 TextColor3 = Color3.fromRGB(160, 160, 168),
                 TextXAlignment = Enum.TextXAlignment.Left,
