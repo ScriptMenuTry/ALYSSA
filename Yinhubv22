@@ -17411,13 +17411,14 @@ function Window:_homeBanner(list, opts, order)
     })
     self:_trackName(userLabel, "User")
 
-    -- Live chips: the game, the server's players, your ping and frame rate,
-    -- and the executor.
+    -- Live chips. Bottom: the game and the executor. Top left, in one row
+    -- after any tier and expiry chips: the server's players, your ping and
+    -- your frame rate.
     local chips = row(UDim2.new(0, textX, 1, -16), Vector2.new(0, 1))
     local _, gameText = glassChip(chips, 1, "globe", "…")
-    local _, playersText = glassChip(chips, 2, "users", "")
-    local _, pingText, pingIcon = glassChip(chips, 3, "wifi", "")
-    local _, fpsText, fpsIcon = glassChip(chips, 4, "gauge", "")
+    local _, playersText = glassChip(badges, 3, "users", "")
+    local _, pingText, pingIcon = glassChip(badges, 4, "wifi", "")
+    local _, fpsText, fpsIcon = glassChip(badges, 5, "gauge", "")
     glassChip(chips, 5, "terminal", detectExecutor())
     task.spawn(function()
         local info = fetchGameInfo()
