@@ -19393,7 +19393,7 @@ function Window:_homeShortcuts(list, order)
         table.clear(cards)
         local index = 0
         for _, tab in ipairs(self.Tabs) do
-            if tab ~= self.Home and tab ~= self.StatusTab and index < 6 then
+            if tab ~= self.Home and index < 6 then
                 index += 1
                 table.insert(cards, build(tab, index))
             end
@@ -19576,16 +19576,12 @@ function Window:_homeRunning(parent, order)
     end
 end
 
--- The Status tab, right under Home: what you're playing, where, on what, and
--- the server actions. Game, server name, executor and job ID are read-only
--- rows; each action is a row with a question and its button.
-function Window:_buildStatus(opts)
-    local tab = self:Tab({
-        Name = opts.StatusName or "Status",
-        Desc = "Game, server and session",
-        Icon = "activity",
-        PageTitle = "Status",
-    })
+-- The Status page, a sub tab inside Home next to the profile page: what
+-- you're playing, where, on what, and the server actions. Game, server name,
+-- executor and job ID are read-only rows; each action is a row with a
+-- question and its button. Everything that used to sit on Home follows.
+function Window:_buildStatus(opts, home)
+    local tab = home:SubTab({ Name = opts.StatusName or "Status", Icon = "activity" })
     tab._noSearch = true
     self.StatusTab = tab
     local list = tab.List
@@ -19767,9 +19763,9 @@ function Window:_buildStatus(opts)
     local _, refreshFeatures = self:_homeLinks(list, linkOpts, 5)
     refreshRunning()
     task.spawn(function()
-        while not self._destroyed and tab._page.Parent do
+        while not self._destroyed and tab._frame.Parent do
             task.wait(1)
-            if self.Open and self.CurrentTab == tab then
+            if self.Open and self.CurrentTab == home and home.CurrentSubTab == tab then
                 refreshRunning()
                 refreshFeatures()
             end
@@ -19802,19 +19798,18 @@ function Window:_buildHome(opts)
     tab._order = 100
     self.Home = tab
     self:_buildPerfHud(opts)
-    self:_buildStatus(opts)
 
+    -- Home is a strip of pages: the profile first, then Status, then any
+    -- pages the script passes in Home.Pages.
     local pages = opts.Pages or opts.Tabs
-    local overview = tab
-    if type(pages) == "table" and #pages > 0 then
-        overview = tab:SubTab({ Name = opts.OverviewName or "Overview", Icon = opts.TabIcon or "layout-grid" })
-    end
+    local overview = tab:SubTab({ Name = opts.OverviewName or "Profile", Icon = opts.TabIcon or "user" })
     overview._noSearch = true
     overview._order = 100
     local list = overview.List
 
     local refreshBanner = self:_homeBanner(list, opts, 1)
     self:_homeDiscord(list, opts, 2)
+    self:_buildStatus(opts, tab)
 
     if type(pages) == "table" then
         for _, page in ipairs(pages) do
