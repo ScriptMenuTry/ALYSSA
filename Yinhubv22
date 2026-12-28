@@ -512,26 +512,6 @@ Library.Rail = {
     Tile = TOUCH and 70 or 80,
     Profile = 100,
 }
--- SidebarStyle = "Nav" (the default) is a black and white navigation list:
--- section headings, a rounded icon chip per page with a silver gradient
--- icon, and one highlight that glides to the selected page. These colours
--- are fixed, not themed, so the sidebar stays black and white whatever
--- palette is active. "Rail" and "Wide" still work.
-Library.Nav = {
-    Width = 212,
-    Row = TOUCH and 40 or 35,
-    Gap = 2,
-    Section = 22,
-    Black = Color3.fromRGB(16, 16, 16),
-    Chip = Color3.fromRGB(21, 21, 21),
-    ChipHover = Color3.fromRGB(31, 31, 31),
-    ChipSelected = Color3.fromRGB(27, 27, 27),
-    White = Color3.fromRGB(252, 252, 252),
-    Soft = Color3.fromRGB(233, 233, 233),
-    Silver = Color3.fromRGB(176, 176, 176),
-    Idle = Color3.fromRGB(150, 150, 150),
-    Dim = Color3.fromRGB(105, 105, 105),
-}
 local CARD_HEIGHT = TOUCH and 54 or 48
 local CARD_HEIGHT_DESC = TOUCH and 70 or 64
 local DROPDOWN_OPTION_HEIGHT = TOUCH and 40 or 34
@@ -4810,19 +4790,16 @@ function Library.Window(_, opts)
     corner(self._backgroundImage, UDim.new(0, 10))
     self.BackgroundTransparency = math.clamp(tonumber(opts.BackgroundTransparency) or 0.35, 0, 1)
     self._backgroundGeneration = 0
-    self._waveLayer = Library._buildWaves(self, body)
 
     -- The sidebar is a flush, solid rail down the left edge, split from the
     -- content by a single hairline. By default it is a narrow rail of big
     -- tiles (icon over label); SidebarStyle = "Wide" keeps the classic wide
     -- sidebar with the title beside the logo.
-    local requestedStyle = opts.SidebarStyle
-    self.SidebarStyle = (requestedStyle == "Wide" or requestedStyle == "Rail") and requestedStyle or "Nav"
+    self.SidebarStyle = opts.SidebarStyle == "Wide" and "Wide" or "Rail"
     local rail = self.SidebarStyle == "Rail"
-    local nav = self.SidebarStyle == "Nav"
     local sidebar = create("Frame", {
         Name = "Sidebar",
-        Size = UDim2.new(0, rail and Library.Rail.Width or (nav and Library.Nav.Width or SIDEBAR_WIDTH), 1, 0),
+        Size = UDim2.new(0, rail and Library.Rail.Width or SIDEBAR_WIDTH, 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ClipsDescendants = true,
@@ -4835,20 +4812,12 @@ function Library.Window(_, opts)
     local sidebarFill = create("Frame", {
         Name = "Fill",
         Size = UDim2.new(1, 24, 1, 0),
-        BackgroundColor3 = nav and Library.Nav.Black or Theme.Surface,
+        BackgroundColor3 = Theme.Surface,
         BorderSizePixel = 0,
         ZIndex = 0,
         Parent = sidebar,
     })
     corner(sidebarFill, UDim.new(0, 10))
-    if nav then
-        -- Slightly lit at the top, falling to black at the foot.
-        create("UIGradient", {
-            Rotation = 90,
-            Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(70, 70, 70)),
-            Parent = sidebarFill,
-        })
-    end
     self.SidebarFill = sidebarFill
     create("Frame", {
         Name = "Divider",
@@ -4867,9 +4836,7 @@ function Library.Window(_, opts)
         BackgroundTransparency = 1,
         Parent = sidebar,
     })
-    if nav then
-        Library._navHeader(self, header, opts)
-    elseif rail then
+    if rail then
         -- The rail shows the bare logo, centred and glowing; the title moves
         -- under the avatar at the foot of the rail.
         local logo = create("ImageLabel", {
@@ -4941,7 +4908,7 @@ function Library.Window(_, opts)
         end
     end
 
-    if not rail and not nav then
+    if not rail then
         create("Frame", {
             Position = UDim2.fromOffset(12, HEADER_HEIGHT - 1),
             Size = UDim2.new(1, -24, 0, 1),
@@ -4960,7 +4927,7 @@ function Library.Window(_, opts)
         })
     end
     local profileEnabled = opts.Profile ~= false
-    local tabTop = rail and HEADER_HEIGHT + 14 or (nav and HEADER_HEIGHT + 8 or HEADER_HEIGHT + 30)
+    local tabTop = rail and HEADER_HEIGHT + 14 or HEADER_HEIGHT + 30
     local profileRoom = rail and Library.Rail.Profile or PROFILE_HEIGHT
     local tabList = create("ScrollingFrame", {
         Name = "Tabs",
@@ -4977,8 +4944,8 @@ function Library.Window(_, opts)
     self.TabList = tabList
     local stack = create("Frame", {
         Name = "Stack",
-        Position = UDim2.fromOffset(nav and 10 or 8, 2),
-        Size = UDim2.new(1, nav and -20 or -16, 0, 0),
+        Position = UDim2.fromOffset(8, 2),
+        Size = UDim2.new(1, -16, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
         ZIndex = 2,
@@ -4986,13 +4953,11 @@ function Library.Window(_, opts)
     })
     create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, nav and Library.Nav.Gap or 4),
+        Padding = UDim.new(0, 4),
         Parent = stack,
     })
     self._tabStack = stack
-    if nav then
-        Library._navHighlight(self, tabList, stack)
-    elseif rail then
+    if rail then
         -- One highlight behind the tiles that glides to the selected tab.
         local highlight = create("Frame", {
             Name = "RailHighlight",
@@ -5016,7 +4981,7 @@ function Library.Window(_, opts)
     end
 
     -- More tabs than fit: a fade and a small "more" chip at the hidden end.
-    self:_overflowHint(sidebar, tabList, stack, true, nav and Color3.fromRGB(11, 11, 11) or Theme.Surface)
+    self:_overflowHint(sidebar, tabList, stack, true, Theme.Surface)
 
     if profileEnabled then
         self:_buildProfile(sidebar)
@@ -5120,12 +5085,8 @@ function Library.Window(_, opts)
     if opts.Transparent then
         self:SetTransparent(true)
     end
-    local startBackground = opts.Background
-    if startBackground == nil then
-        startBackground = Library.DefaultBackground
-    end
-    if startBackground then
-        task.spawn(self.SetBackground, self, startBackground)
+    if opts.Background then
+        task.spawn(self.SetBackground, self, opts.Background)
     end
     self:_enableDrag()
     self.MaxSize = opts.MaxSize
@@ -5858,8 +5819,8 @@ end
 function Window:_sidebarResize(sidebar, width)
     -- The rail is a fixed width: its tiles are laid out for it, so there is
     -- no drag grip and SetSidebarWidth leaves it alone.
-    if self.SidebarStyle == "Rail" or self.SidebarStyle == "Nav" then
-        local value = self.SidebarStyle == "Nav" and Library.Nav.Width or Library.Rail.Width
+    if self.SidebarStyle == "Rail" then
+        local value = Library.Rail.Width
         self.SidebarWidth = value
         sidebar.Size = UDim2.new(0, value, 1, 0)
         self.Content.Position = UDim2.fromOffset(value + 1, 0)
@@ -8665,13 +8626,7 @@ Library.BackgroundPresets = {
     ["Bloomings"] = "rbxassetid://133541508207801",
     ["Lavender Pink"] = "rbxassetid://126107479485287",
 }
--- "Mono Waves" is not an image: it is drawn in code, black and white only,
--- as slowly drifting soft bands of light. Library.DefaultBackground is what a
--- window starts with when it gives no Background of its own; set it to nil
--- or false for no background, or pass Background = false to one window.
-Library.WaveBackground = "Mono Waves"
-Library.DefaultBackground = Library.WaveBackground
-Library.BackgroundPresetOrder = { "Mono Waves", "Deep Violet", "Blood Red", "Cyanic", "Amber Glow", "Bloomings", "Lavender Pink" }
+Library.BackgroundPresetOrder = { "Deep Violet", "Blood Red", "Cyanic", "Amber Glow", "Bloomings", "Lavender Pink" }
 
 -- Table fields, not locals: the library chunk is at Luau's 200 local limit.
 Library._imageExtensions = { png = true, jpg = true, jpeg = true, webp = true, gif = true, bmp = true }
@@ -8764,20 +8719,6 @@ function Window:SetBackground(source)
     local generation = self._backgroundGeneration
     local image = self._backgroundImage
     source = source ~= false and self:_trimBackground(source) or ""
-    if source == Library.WaveBackground then
-        self.Background = source
-        tween(image, { ImageTransparency = 1 }, 0.25)
-        task.delay(0.25, function()
-            if self._backgroundGeneration == generation then
-                image.Visible = false
-                image.Image = ""
-            end
-        end)
-        self:_showWaves(true)
-        self:SetTransparent(self.Transparent)
-        return true
-    end
-    self:_showWaves(false)
     if source == "" or source == "None" then
         self.Background = nil
         tween(image, { ImageTransparency = 1 }, 0.25)
@@ -15174,10 +15115,6 @@ local function avatar(window, parent, props, ringColor, ringTransparency, ringTh
 end
 
 function Window:_buildProfile(sidebar)
-    if self.SidebarStyle == "Nav" then
-        Library._navProfile(self, sidebar)
-        return
-    end
     if self.SidebarStyle == "Rail" then
         -- The rail's foot: the avatar centred, the player's name and the
         -- script's title under it. Clicking opens Home.
@@ -15966,11 +15903,10 @@ function Window:_homeLink(card, order, icon, title, text, buttonIcon, callback)
     return row, titleLabel, textLabel
 end
 
--- The right-hand column of Home: a Discord card in Discord's own colour
--- (its logo on blurple, the invite, a Copy invite button), a feature-list
--- card that opens the searchable list, and a plain Links card for anything
--- else. Returns the column (or nil when empty) and the feature refresh.
-local DISCORD_BLURPLE = Color3.fromRGB(88, 101, 242)
+-- The right-hand column of Home: a Discord card (its logo in a silver
+-- medallion, the invite, a Copy invite button), a feature-list card that
+-- opens the searchable list, and a Links card for anything else. Returns the
+-- column (or nil when empty) and the feature refresh.
 function Window:_homeLinks(parent, opts, order)
     local links = {}
     if opts.Website then
@@ -15996,7 +15932,7 @@ function Window:_homeLinks(parent, opts, order)
     })
     create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10), Parent = column })
 
-    -- A rounded pill button: filled white or quiet.
+    -- A rounded pill button: filled silver or quiet glass.
     local function pillButton(parent_, text, icon, filled, callback)
         local button = create("TextButton", {
             Size = UDim2.fromOffset(0, 32),
@@ -16006,10 +15942,14 @@ function Window:_homeLinks(parent, opts, order)
             BorderSizePixel = 0,
             Text = "",
             AutoButtonColor = false,
+            ClipsDescendants = true,
+            ZIndex = 3,
             Parent = parent_,
         })
         corner(button, UDim.new(1, 0))
         padding(button, 14, 14)
+        local fill = filled and Library._homeGradient(button, Library._silverFill, 20) or nil
+        local playSheen = Library._homeSheen(button)
         create("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
             VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -16017,13 +15957,14 @@ function Window:_homeLinks(parent, opts, order)
             SortOrder = Enum.SortOrder.LayoutOrder,
             Parent = button,
         })
-        local ink = filled and Color3.fromRGB(17, 17, 17) or Theme.Text
+        local ink = filled and Theme.AccentDark or Theme.Text
         local image = create("ImageLabel", {
             Size = UDim2.fromOffset(14, 14),
             BackgroundTransparency = 1,
             ImageColor3 = ink,
             ScaleType = Enum.ScaleType.Fit,
             LayoutOrder = 1,
+            ZIndex = 4,
             Parent = button,
         })
         applyIcon(image, icon)
@@ -16036,13 +15977,23 @@ function Window:_homeLinks(parent, opts, order)
             TextColor3 = ink,
             TextTruncate = Enum.TextTruncate.None,
             LayoutOrder = 2,
+            ZIndex = 4,
             Parent = button,
         })
         button.MouseEnter:Connect(function()
-            tween(button, { BackgroundTransparency = filled and 0.12 or 0 }, 0.15)
+            if fill then
+                tween(fill, { Rotation = 60 }, 0.35, Enum.EasingStyle.Quint)
+            else
+                tween(button, { BackgroundTransparency = 0 }, 0.15)
+            end
+            playSheen()
         end)
         button.MouseLeave:Connect(function()
-            tween(button, { BackgroundTransparency = filled and 0 or 0.2 }, 0.2)
+            if fill then
+                tween(fill, { Rotation = 20 }, 0.35, Enum.EasingStyle.Quint)
+            else
+                tween(button, { BackgroundTransparency = 0.2 }, 0.2)
+            end
         end)
         button.MouseButton1Click:Connect(function()
             ripple(button)
@@ -16051,66 +16002,32 @@ function Window:_homeLinks(parent, opts, order)
         return button
     end
     local function baseCard(order_, height)
-        local card = create("Frame", {
-            Size = UDim2.new(1, 0, 0, height),
-            BackgroundColor3 = Theme.Surface,
-            BorderSizePixel = 0,
-            ClipsDescendants = true,
+        local card = Library._homeCard("Frame", {
+            Size = height and UDim2.new(1, 0, 0, height) or UDim2.new(1, 0, 0, 0),
+            AutomaticSize = height and Enum.AutomaticSize.None or Enum.AutomaticSize.Y,
             LayoutOrder = order_,
             Parent = column,
-        })
-        card:SetAttribute("NoDrag", true)
-        corner(card, UDim.new(0, 14))
-        stroke(card, Theme.Text, 0.93)
+        }, 16)
         return card
+    end
+    local function softGlow(card)
+        return create("ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromOffset(38, 38),
+            Size = UDim2.fromOffset(170, 170),
+            BackgroundTransparency = 1,
+            Image = Assets.Glow,
+            ImageColor3 = Color3.new(1, 1, 1),
+            ImageTransparency = 0.88,
+            Parent = card,
+        })
     end
 
     if opts.Discord then
         local invite = tostring(opts.Discord)
         local card = baseCard(1, 118)
-        -- Discord's blurple fading in from the left, and a soft glow.
-        local wash = create("Frame", {
-            Size = UDim2.fromScale(1, 1),
-            BackgroundColor3 = DISCORD_BLURPLE,
-            BorderSizePixel = 0,
-            Parent = card,
-        })
-        create("UIGradient", {
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.55),
-                NumberSequenceKeypoint.new(0.7, 0.92),
-                NumberSequenceKeypoint.new(1, 1),
-            }),
-            Parent = wash,
-        })
-        create("ImageLabel", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromOffset(36, 36),
-            Size = UDim2.fromOffset(150, 150),
-            BackgroundTransparency = 1,
-            Image = Assets.Glow,
-            ImageColor3 = DISCORD_BLURPLE,
-            ImageTransparency = 0.55,
-            Parent = card,
-        })
-        local tile = create("Frame", {
-            Position = UDim2.fromOffset(16, 16),
-            Size = UDim2.fromOffset(42, 42),
-            BackgroundColor3 = DISCORD_BLURPLE,
-            BorderSizePixel = 0,
-            ZIndex = 2,
-            Parent = card,
-        })
-        corner(tile, UDim.new(0, 12))
-        local mark = create("ImageLabel", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(24, 24),
-            BackgroundTransparency = 1,
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 2,
-            Parent = tile,
-        })
+        softGlow(card)
+        local _, mark = Library._homeMedallion(card, "message-circle", 44, { Position = UDim2.fromOffset(16, 16) })
         task.spawn(function()
             local asset = opts.DiscordIcon or Library._webImage(Library.DiscordLogoURL)
             if asset then
@@ -16119,16 +16036,13 @@ function Window:_homeLinks(parent, opts, order)
                 if mark.Image == Library.Assets.Logo then
                     mark.Size = UDim2.fromScale(1, 1)
                     mark.ScaleType = Enum.ScaleType.Crop
-                    corner(mark, UDim.new(0, 12))
+                    corner(mark, UDim.new(1, 0))
                 end
-            else
-                applyIcon(mark, "message-circle")
-                mark.ImageColor3 = Color3.new(1, 1, 1)
             end
         end)
         label({
-            Position = UDim2.fromOffset(70, 17),
-            Size = UDim2.new(1, -86, 0, 20),
+            Position = UDim2.fromOffset(72, 18),
+            Size = UDim2.new(1, -88, 0, 20),
             Text = opts.DiscordTitle or "Discord",
             TextSize = 16,
             FontFace = Fonts.Bold,
@@ -16136,8 +16050,8 @@ function Window:_homeLinks(parent, opts, order)
             Parent = card,
         })
         label({
-            Position = UDim2.fromOffset(70, 38),
-            Size = UDim2.new(1, -86, 0, 15),
+            Position = UDim2.fromOffset(72, 39),
+            Size = UDim2.new(1, -88, 0, 15),
             Text = opts.DiscordText or "Updates, support and new scripts",
             TextSize = 12,
             FontFace = Fonts.Regular,
@@ -16182,51 +16096,30 @@ function Window:_homeLinks(parent, opts, order)
             self._features = features.List or (#features > 0 and features or nil)
         end
         local card = baseCard(2, 118)
-        create("ImageLabel", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromOffset(36, 36),
-            Size = UDim2.fromOffset(150, 150),
-            BackgroundTransparency = 1,
-            Image = Assets.Glow,
-            ImageColor3 = Theme.Text,
-            ImageTransparency = 0.9,
-            Parent = card,
-        })
-        local tile = create("Frame", {
-            Position = UDim2.fromOffset(16, 16),
-            Size = UDim2.fromOffset(42, 42),
-            BackgroundColor3 = Theme.Surface3,
-            BorderSizePixel = 0,
-            Parent = card,
-        })
-        corner(tile, UDim.new(0, 12))
-        local icon = create("ImageLabel", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(20, 20),
-            BackgroundTransparency = 1,
-            ImageColor3 = Theme.Accent,
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 2,
-            Parent = tile,
-        })
-        applyIcon(icon, type(features) == "table" and features.Icon or "list-checks")
-        Library._iconBloom(icon)
+        softGlow(card)
+        Library._homeMedallion(
+            card,
+            type(features) == "table" and features.Icon or "list-checks",
+            44,
+            { Position = UDim2.fromOffset(16, 16) }
+        )
         label({
-            Position = UDim2.fromOffset(70, 17),
-            Size = UDim2.new(1, -86, 0, 20),
+            Position = UDim2.fromOffset(72, 18),
+            Size = UDim2.new(1, -88, 0, 20),
             Text = type(features) == "table" and features.Title or "All features",
             TextSize = 16,
             FontFace = Fonts.Bold,
+            ZIndex = 2,
             Parent = card,
         })
         local summary = label({
-            Position = UDim2.fromOffset(70, 38),
-            Size = UDim2.new(1, -86, 0, 15),
+            Position = UDim2.fromOffset(72, 39),
+            Size = UDim2.new(1, -88, 0, 15),
             Text = "",
             TextSize = 12,
             FontFace = Fonts.Regular,
             TextColor3 = Theme.Muted,
+            ZIndex = 2,
             Parent = card,
         })
         -- Looks like a search field; opens the full searchable list.
@@ -16237,10 +16130,12 @@ function Window:_homeLinks(parent, opts, order)
             BorderSizePixel = 0,
             Text = "",
             AutoButtonColor = false,
+            ZIndex = 3,
             Parent = card,
         })
         corner(field, UDim.new(1, 0))
-        local fieldStroke = stroke(field, Theme.Text, 0.9)
+        local fieldStroke = stroke(field, Color3.new(1, 1, 1), 0.88)
+        Library._homeGradient(fieldStroke, Library._silver, 125)
         local glass = create("ImageLabel", {
             AnchorPoint = Vector2.new(0, 0.5),
             Position = UDim2.new(0, 12, 0.5, 0),
@@ -16248,6 +16143,7 @@ function Window:_homeLinks(parent, opts, order)
             BackgroundTransparency = 1,
             ImageColor3 = Theme.Muted,
             ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 4,
             Parent = field,
         })
         applyIcon(glass, "search")
@@ -16258,6 +16154,7 @@ function Window:_homeLinks(parent, opts, order)
             TextSize = 12,
             FontFace = Fonts.Regular,
             TextColor3 = Theme.Muted,
+            ZIndex = 4,
             Parent = field,
         })
         local go = create("ImageLabel", {
@@ -16267,14 +16164,19 @@ function Window:_homeLinks(parent, opts, order)
             BackgroundTransparency = 1,
             ImageColor3 = Theme.Muted,
             ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 4,
             Parent = field,
         })
         applyIcon(go, "arrow-right")
         field.MouseEnter:Connect(function()
-            tween(fieldStroke, { Transparency = 0.75 }, 0.15)
+            tween(fieldStroke, { Transparency = 0.55 }, 0.15)
+            tween(go, { Position = UDim2.new(1, -9, 0.5, 0), ImageColor3 = Theme.Text }, 0.2, Enum.EasingStyle.Quint)
+            tween(glass, { ImageColor3 = Theme.Text }, 0.15)
         end)
         field.MouseLeave:Connect(function()
-            tween(fieldStroke, { Transparency = 0.9 }, 0.2)
+            tween(fieldStroke, { Transparency = 0.88 }, 0.2)
+            tween(go, { Position = UDim2.new(1, -12, 0.5, 0), ImageColor3 = Theme.Muted }, 0.25, Enum.EasingStyle.Quint)
+            tween(glass, { ImageColor3 = Theme.Muted }, 0.2)
         end)
         field.MouseButton1Click:Connect(function()
             self:ShowFeatures()
@@ -16287,27 +16189,72 @@ function Window:_homeLinks(parent, opts, order)
     end
 
     if #links > 0 then
-        local card = self:_homeCard(column, 3)
-        card.BackgroundColor3 = Theme.Surface
-        self:_homeCaption(card, "Links", 0)
+        local card = baseCard(3, nil)
+        padding(card, 16, 16, 14, 14)
+        create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = card })
+        Library._homeHeading(card, "Links", 0)
         for index, link in ipairs(links) do
             local action = type(link.Callback) == "function"
-            self:_homeLink(card, index, link.Icon or "link", link.Title or "", link.Text or "", action and "arrow-up-right" or "copy", function()
+            local row = create("TextButton", {
+                Size = UDim2.new(1, 0, 0, 48),
+                BackgroundColor3 = Theme.Surface3,
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                Text = "",
+                AutoButtonColor = false,
+                LayoutOrder = index,
+                Parent = card,
+            })
+            corner(row, UDim.new(0, 12))
+            Library._homeMedallion(row, link.Icon or "link", 32, {
+                AnchorPoint = Vector2.new(0, 0.5),
+                Position = UDim2.new(0, 8, 0.5, 0),
+            })
+            label({
+                Position = UDim2.fromOffset(52, 7),
+                Size = UDim2.new(1, -92, 0, 18),
+                Text = link.Title or "",
+                TextSize = 13,
+                ZIndex = 2,
+                Parent = row,
+            })
+            label({
+                Position = UDim2.fromOffset(52, 25),
+                Size = UDim2.new(1, -92, 0, 15),
+                Text = link.Text or "",
+                TextSize = 12,
+                FontFace = Fonts.Regular,
+                TextColor3 = Theme.Muted,
+                ZIndex = 2,
+                Parent = row,
+            })
+            local glyph = create("ImageLabel", {
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -12, 0.5, 0),
+                Size = UDim2.fromOffset(15, 15),
+                BackgroundTransparency = 1,
+                ImageColor3 = Theme.Muted,
+                ScaleType = Enum.ScaleType.Fit,
+                ZIndex = 2,
+                Parent = row,
+            })
+            applyIcon(glyph, action and "arrow-up-right" or "copy")
+            row.MouseEnter:Connect(function()
+                tween(row, { BackgroundTransparency = 0.55 }, 0.18)
+                tween(glyph, { ImageColor3 = Theme.Text, Position = UDim2.new(1, -9, 0.5, 0) }, 0.2, Enum.EasingStyle.Quint)
+            end)
+            row.MouseLeave:Connect(function()
+                tween(row, { BackgroundTransparency = 1 }, 0.25)
+                tween(glyph, { ImageColor3 = Theme.Muted, Position = UDim2.new(1, -12, 0.5, 0) }, 0.25, Enum.EasingStyle.Quint)
+            end)
+            row.MouseButton1Click:Connect(function()
+                ripple(row)
                 if action then
                     safeCall(link.Callback)
                 else
                     self:CopyToClipboard(link.Copy or link.Text, link.Title)
                 end
             end)
-        end
-        local first = nil
-        for _, child in ipairs(card:GetChildren()) do
-            if child:IsA("Frame") and child:FindFirstChild("Rule") and (not first or child.LayoutOrder < first.LayoutOrder) then
-                first = child
-            end
-        end
-        if first then
-            first.Rule.Visible = false
         end
     end
     return column, refresh
@@ -17165,75 +17112,345 @@ local function homePage(sub, page)
     end
 end
 
--- The Home banner: the game you're in as the backdrop (its place thumbnail,
--- over a zoomed game icon in case the thumbnail can't load), shaded to black
--- at the foot. On it: your avatar, display name and @username, live chips
--- for the game, players, ping, frame rate and executor, the script's tier
--- and expiry when given, and the privacy switches that hide your name and
--- avatar everywhere (remembered in the config folder). Returns a refresh.
-function Window:_homeBanner(list, opts, order)
-    local banner = create("Frame", {
-        Name = "Banner",
-        Size = UDim2.new(1, 0, 0, 214),
-        BackgroundColor3 = Theme.Surface2,
+-- ---------------------------------------------------------------------------
+-- Home, redesigned: an obsidian "bento" of silver-edged cards.
+--
+--   hero      identity plate: logo and wordmark, avatar in a turning silver
+--             ring, privacy switches, tier and expiry
+--   metrics   four live tiles: players, ping, frame rate, executor
+--   dock      one capsule of server actions
+--   explore   a rail of portrait cards, one per tab (they open that tab)
+--   bento     what's switched on, then Discord, features and links
+--
+-- Only the contents of the Home page live here. The sidebar, the tab list,
+-- sub tabs and navigation are built elsewhere and are not touched.
+-- ---------------------------------------------------------------------------
+
+-- Silver ramps. None of these equals a theme colour, so none gets bound to
+-- the theme and repainted when the player picks another one.
+Library._silver = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+    ColorSequenceKeypoint.new(0.38, Color3.fromRGB(168, 173, 183)),
+    ColorSequenceKeypoint.new(0.64, Color3.fromRGB(242, 244, 248)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(122, 127, 137)),
+})
+Library._silverFill = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(253, 253, 255)),
+    ColorSequenceKeypoint.new(0.45, Color3.fromRGB(198, 202, 210)),
+    ColorSequenceKeypoint.new(0.7, Color3.fromRGB(246, 247, 250)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 181, 190)),
+})
+Library._silverShine = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(196, 200, 208)),
+    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(196, 200, 208)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(196, 200, 208)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 200, 208)),
+})
+
+function Library._homeGradient(parent, sequence, rotation)
+    return create("UIGradient", {
+        Color = sequence or Library._silver,
+        Rotation = rotation or 0,
+        Parent = parent,
+    })
+end
+
+-- A card face: Surface3 fading into Surface on a diagonal, following the theme.
+function Library._homeFace(object)
+    local face = create("UIGradient", { Rotation = 115, Parent = object })
+    onTheme(face, function()
+        face.Color = ColorSequence.new(Theme.Surface3:Lerp(Theme.Surface2, 0.5), Theme.Surface)
+    end)
+    return face
+end
+
+-- A card with that face and a silver hairline rim. Returns the card and the
+-- rim stroke so callers can brighten it on hover.
+function Library._homeCard(class, props, radius)
+    local card = create(class, {
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
         ClipsDescendants = true,
-        LayoutOrder = order,
-        Parent = list,
     })
-    banner:SetAttribute("NoDrag", true)
-    corner(banner, UDim.new(0, 14))
-    stroke(banner, Theme.Text, 0.93)
-    -- Two layers: the square game icon zoomed to cover, then the place's
-    -- wide thumbnail over it. An image that fails to load draws nothing, so
-    -- the icon shows through.
-    create("ImageLabel", {
-        Name = "GameIcon",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=512&h=512",
-        ScaleType = Enum.ScaleType.Crop,
-        Parent = banner,
+    if class == "TextButton" then
+        card.Text = ""
+        card.AutoButtonColor = false
+    end
+    for key, value in pairs(props or {}) do
+        card[key] = value
+    end
+    card:SetAttribute("NoDrag", true)
+    corner(card, UDim.new(0, radius or 16))
+    Library._homeFace(card)
+    local rim = create("UIStroke", {
+        Color = Color3.new(1, 1, 1),
+        Transparency = 0.86,
+        Thickness = 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = card,
     })
-    create("ImageLabel", {
-        Name = "PlaceThumbnail",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = "rbxthumb://type=Asset&id=" .. tostring(game.PlaceId) .. "&w=768&h=432",
-        ScaleType = Enum.ScaleType.Crop,
-        Parent = banner,
-    })
-    local shade = create("Frame", {
-        Name = "Shade",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Theme.Background,
+    Library._homeGradient(rim, Library._silver, 125)
+    return card, rim
+end
+
+-- A soft diagonal glint that crosses a card. Returns the function that plays it.
+function Library._homeSheen(card)
+    local sheen = create("Frame", {
+        Name = "Sheen",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(-0.4, 0, 0.5, 0),
+        Size = UDim2.new(0.26, 0, 2.4, 0),
+        Rotation = 18,
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
-        Parent = banner,
+        ZIndex = 6,
+        Parent = card,
     })
     create("UIGradient", {
-        Rotation = 90,
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.85),
-            NumberSequenceKeypoint.new(0.5, 0.45),
-            NumberSequenceKeypoint.new(1, 0),
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0.9),
+            NumberSequenceKeypoint.new(1, 1),
         }),
-        Parent = shade,
+        Parent = sheen,
     })
+    local busy = false
+    return function()
+        if busy or not card.Parent then
+            return
+        end
+        busy = true
+        sheen.Position = UDim2.new(-0.4, 0, 0.5, 0)
+        tween(sheen, { Position = UDim2.new(1.4, 0, 0.5, 0) }, 0.8, Enum.EasingStyle.Quint)
+        task.delay(0.85, function()
+            busy = false
+        end)
+    end
+end
 
-    -- A glass chip: icon and text on a faint white fill.
+-- A round glass medallion with a silver ring and a silver gradient icon.
+-- Returns the medallion, its icon, the ring stroke and the ring's gradient.
+function Library._homeMedallion(parent, icon, diameter, props)
+    local holder = create("Frame", {
+        Size = UDim2.fromOffset(diameter, diameter),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 2,
+    })
+    for key, value in pairs(props or {}) do
+        holder[key] = value
+    end
+    holder.Parent = parent
+    corner(holder, UDim.new(1, 0))
+    local face = create("UIGradient", { Rotation = 90, Parent = holder })
+    onTheme(face, function()
+        face.Color = ColorSequence.new(Theme.Surface3, Theme.Background)
+    end)
+    local ring = create("UIStroke", {
+        Color = Color3.new(1, 1, 1),
+        Thickness = 1.5,
+        Transparency = 0.3,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = holder,
+    })
+    local ringGradient = Library._homeGradient(ring, Library._silver, 45)
+    local size = math.floor(diameter * 0.48 + 0.5)
+    local image = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(size, size),
+        BackgroundTransparency = 1,
+        ImageColor3 = Color3.new(1, 1, 1),
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 3,
+        Parent = holder,
+    })
+    applyIcon(image, icon)
+    -- Uploaded artwork keeps its own colours; stock icons get the silver.
+    if not image:GetAttribute("CustomIcon") then
+        Library._homeGradient(image, Library._silver, 55)
+    end
+    return holder, image, ring, ringGradient
+end
+
+-- A small caps heading with a hairline under it.
+function Library._homeHeading(parent, text, order)
+    local row = create("Frame", {
+        Size = UDim2.new(1, 0, 0, 22),
+        BackgroundTransparency = 1,
+        LayoutOrder = order,
+        Parent = parent,
+    })
+    local title = label({
+        Size = UDim2.new(1, 0, 0, 16),
+        Text = string.upper(text),
+        TextSize = 11,
+        FontFace = Fonts.Bold,
+        TextColor3 = Color3.new(1, 1, 1),
+        Parent = row,
+    })
+    Library._homeGradient(title, Library._silver, 0)
+    local rule = create("Frame", {
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 0, 1, 0),
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        Parent = row,
+    })
+    create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.55),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+        Parent = rule,
+    })
+    return row
+end
+
+-- One Render listener drives every continuous Home animation, and only while
+-- Home is the open page. A step that errors is dropped and warned about once.
+function Window:_homeAnimate(step)
+    local steps = self._homeSteps
+    if not steps then
+        steps = {}
+        self._homeSteps = steps
+        local clock = 0
+        self:_listen("Render", function(deltaTime)
+            if self._destroyed or not self.Open or self.Minimized or self.CurrentTab ~= self.Home then
+                return
+            end
+            clock += deltaTime
+            for index = #steps, 1, -1 do
+                local ok, err = pcall(steps[index], clock, deltaTime)
+                if not ok then
+                    table.remove(steps, index)
+                    warn("[ZenHub] Home animation stopped: " .. tostring(err))
+                end
+            end
+        end)
+    end
+    table.insert(steps, step)
+end
+
+-- The hero: logo and wordmark top left, privacy switches top right, you
+-- bottom left (avatar in a turning silver ring, name, @username), and the
+-- script's tier and expiry bottom right. Returns a refresh (the expiry).
+function Window:_homeBanner(list, opts, order)
+    local hero = Library._homeCard("Frame", {
+        Name = "Banner",
+        Size = UDim2.new(1, 0, 0, 156),
+        LayoutOrder = order,
+        Parent = list,
+    }, 18)
+
+    local glow = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.86, 0.12),
+        Size = UDim2.fromOffset(300, 300),
+        BackgroundTransparency = 1,
+        Image = Assets.Glow,
+        ImageColor3 = Color3.new(1, 1, 1),
+        ImageTransparency = 0.9,
+        Parent = hero,
+    })
+    local edge = create("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 2,
+        Parent = hero,
+    })
+    create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0.35),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+        Parent = edge,
+    })
+    local playSheen = Library._homeSheen(hero)
+
+    -- Top left: logo tile, wordmark, and the game's name under it.
+    local logoTile = create("Frame", {
+        Position = UDim2.fromOffset(16, 14),
+        Size = UDim2.fromOffset(44, 44),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 2,
+        Parent = hero,
+    })
+    corner(logoTile, UDim.new(0, 13))
+    local tileFace = create("UIGradient", { Rotation = 90, Parent = logoTile })
+    onTheme(tileFace, function()
+        tileFace.Color = ColorSequence.new(Theme.Surface3, Theme.Background)
+    end)
+    local tileRim = create("UIStroke", {
+        Color = Color3.new(1, 1, 1),
+        Thickness = 1.5,
+        Transparency = 0.3,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = logoTile,
+    })
+    local tileGradient = Library._homeGradient(tileRim, Library._silver, 30)
+    local logo = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(32, 32),
+        BackgroundTransparency = 1,
+        ImageColor3 = Color3.new(1, 1, 1),
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 3,
+        Parent = logoTile,
+    })
+    applyIcon(logo, self._logoIcon, true)
+    if not logo:GetAttribute("CustomIcon") then
+        Library._homeGradient(logo, Library._silver, 55)
+    end
+
+    local wordmark = label({
+        Position = UDim2.fromOffset(70, 14),
+        Size = UDim2.new(1, -260, 0, 26),
+        Text = tostring(self.Title),
+        TextSize = 20,
+        FontFace = Fonts.Bold,
+        TextColor3 = Color3.new(1, 1, 1),
+        ZIndex = 2,
+        Parent = hero,
+    })
+    local wordmarkGradient = Library._homeGradient(wordmark, Library._silverShine, 0)
+    local gameText = label({
+        Position = UDim2.fromOffset(70, 40),
+        Size = UDim2.new(1, -260, 0, 14),
+        Text = "…",
+        TextSize = 11,
+        FontFace = Fonts.Regular,
+        TextColor3 = Theme.Muted,
+        ZIndex = 2,
+        Parent = hero,
+    })
+    task.spawn(function()
+        local info = fetchGameInfo()
+        gameText.Text = info and info.Name or detectGameName()
+    end)
+
+    -- A glass chip: icon and text on a faint fill with a silver rim.
     local function glassChip(parent, order_, icon, text)
         local chip = create("Frame", {
-            Size = UDim2.fromOffset(0, 24),
+            Size = UDim2.fromOffset(0, 26),
             AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundColor3 = Theme.Text,
-            BackgroundTransparency = 0.9,
+            BackgroundColor3 = Theme.Surface3,
+            BackgroundTransparency = 0.25,
             BorderSizePixel = 0,
             LayoutOrder = order_,
             ZIndex = 2,
             Parent = parent,
         })
         corner(chip, UDim.new(1, 0))
-        padding(chip, 9, 10)
+        local chipRim = stroke(chip, Color3.new(1, 1, 1), 0.82)
+        Library._homeGradient(chipRim, Library._silver, 125)
+        padding(chip, 10, 11)
         create("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
             VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -17244,15 +17461,18 @@ function Window:_homeBanner(list, opts, order)
         local image = create("ImageLabel", {
             Size = UDim2.fromOffset(12, 12),
             BackgroundTransparency = 1,
-            ImageColor3 = Theme.Text,
+            ImageColor3 = Color3.new(1, 1, 1),
             ScaleType = Enum.ScaleType.Fit,
             LayoutOrder = 1,
             ZIndex = 2,
             Parent = chip,
         })
         applyIcon(image, icon)
+        if not image:GetAttribute("CustomIcon") then
+            Library._homeGradient(image, Library._silver, 55)
+        end
         local text_ = label({
-            Size = UDim2.fromOffset(0, 24),
+            Size = UDim2.fromOffset(0, 26),
             AutomaticSize = Enum.AutomaticSize.X,
             Text = text,
             TextSize = 12,
@@ -17264,28 +17484,24 @@ function Window:_homeBanner(list, opts, order)
         })
         return chip, text_, image
     end
-    local function row(position, anchor)
-        local frame = create("Frame", {
-            AnchorPoint = anchor or Vector2.zero,
-            Position = position,
-            Size = UDim2.fromOffset(0, 24),
-            AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundTransparency = 1,
-            ZIndex = 2,
-            Parent = banner,
-        })
-        create("UIListLayout", {
-            FillDirection = Enum.FillDirection.Horizontal,
-            VerticalAlignment = Enum.VerticalAlignment.Center,
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            Padding = UDim.new(0, 6),
-            Parent = frame,
-        })
-        return frame
-    end
 
-    -- Top left: the script's tier and expiry, when the script gives them.
-    local badges = row(UDim2.fromOffset(16, 14))
+    -- Bottom right: the script's tier and expiry, when the script gives them.
+    local badges = create("Frame", {
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -16, 1, -18),
+        Size = UDim2.fromOffset(0, 26),
+        AutomaticSize = Enum.AutomaticSize.X,
+        BackgroundTransparency = 1,
+        ZIndex = 2,
+        Parent = hero,
+    })
+    create("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 6),
+        Parent = badges,
+    })
     if opts.Tier then
         local _, tierText = glassChip(badges, 1, opts.TierIcon or "sparkles", tostring(opts.Tier))
         self.TierLabel = tierText
@@ -17297,18 +17513,19 @@ function Window:_homeBanner(list, opts, order)
     -- the sidebar and the island, and is remembered for next time.
     local privacy = create("Frame", {
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -14, 0, 12),
-        Size = UDim2.fromOffset(0, 30),
+        Position = UDim2.new(1, -14, 0, 14),
+        Size = UDim2.fromOffset(0, 32),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.25,
+        BackgroundTransparency = 0.2,
         BorderSizePixel = 0,
         ZIndex = 2,
-        Parent = banner,
+        Parent = hero,
     })
     corner(privacy, UDim.new(1, 0))
-    stroke(privacy, Theme.Text, 0.92)
-    padding(privacy, 12, 3)
+    local privacyRim = stroke(privacy, Color3.new(1, 1, 1), 0.84)
+    Library._homeGradient(privacyRim, Library._silver, 125)
+    padding(privacy, 12, 4, 4, 4)
     create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -17317,7 +17534,7 @@ function Window:_homeBanner(list, opts, order)
         Parent = privacy,
     })
     label({
-        Size = UDim2.fromOffset(0, 30),
+        Size = UDim2.fromOffset(0, 24),
         AutomaticSize = Enum.AutomaticSize.X,
         Text = "Privacy  ",
         TextSize = 11,
@@ -17332,7 +17549,7 @@ function Window:_homeBanner(list, opts, order)
         local button = create("TextButton", {
             Size = UDim2.fromOffset(0, 24),
             AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundColor3 = Theme.Text,
+            BackgroundColor3 = Color3.new(1, 1, 1),
             BackgroundTransparency = 0.94,
             BorderSizePixel = 0,
             Text = "",
@@ -17342,7 +17559,7 @@ function Window:_homeBanner(list, opts, order)
             Parent = privacy,
         })
         corner(button, UDim.new(1, 0))
-        padding(button, 8, 10)
+        padding(button, 9, 10)
         create("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
             VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -17353,12 +17570,13 @@ function Window:_homeBanner(list, opts, order)
         local image = create("ImageLabel", {
             Size = UDim2.fromOffset(12, 12),
             BackgroundTransparency = 1,
-            ImageColor3 = Theme.Text,
+            ImageColor3 = Color3.new(1, 1, 1),
             ScaleType = Enum.ScaleType.Fit,
             LayoutOrder = 1,
             ZIndex = 2,
             Parent = button,
         })
+        Library._homeGradient(image, Library._silver, 55)
         label({
             Size = UDim2.fromOffset(0, 24),
             AutomaticSize = Enum.AutomaticSize.X,
@@ -17373,9 +17591,13 @@ function Window:_homeBanner(list, opts, order)
         local function paint()
             local hidden = get()
             applyIcon(image, hidden and "eye-off" or "eye")
-            tween(button, { BackgroundTransparency = hidden and 0.8 or 0.94 }, 0.15)
+            tween(button, { BackgroundTransparency = hidden and 0.78 or 0.94 }, 0.18)
         end
         paint()
+        button.MouseEnter:Connect(function()
+            tween(button, { BackgroundTransparency = get() and 0.7 or 0.86 }, 0.15)
+        end)
+        button.MouseLeave:Connect(paint)
         button.MouseButton1Click:Connect(function()
             set(not get())
             paint()
@@ -17395,83 +17617,78 @@ function Window:_homeBanner(list, opts, order)
         self:_writeConfigSettings({ HideAvatar = on })
     end)
 
-    -- Bottom left: you.
-    avatar(self, banner, {
+    -- Bottom left: you, inside a silver ring that turns slowly.
+    local ringHolder = create("Frame", {
         AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, 18, 1, -18),
-        Size = UDim2.fromOffset(66, 66),
+        Position = UDim2.new(0, 16, 1, -16),
+        Size = UDim2.fromOffset(78, 78),
+        BackgroundTransparency = 1,
         ZIndex = 2,
-    }, Theme.Text, 0.6, 2)
-    local textX = 98
+        Parent = hero,
+    })
+    local ring = create("UIStroke", {
+        Color = Color3.new(1, 1, 1),
+        Thickness = 2.5,
+        Transparency = 0.1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = ringHolder,
+    })
+    corner(ringHolder, UDim.new(1, 0))
+    local ringGradient = Library._homeGradient(ring, Library._silver, 0)
+    avatar(self, ringHolder, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(66, 66),
+        ZIndex = 3,
+    }, Theme.Text, 1, 1)
+
+    local textX = 108
     label({
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, textX, 1, -96),
+        Position = UDim2.new(0, textX, 0, 70),
         Size = UDim2.new(1, -textX - 16, 0, 14),
         Text = string.upper(opts.Welcome or "Welcome back"),
         TextSize = 11,
         FontFace = Fonts.Bold,
         TextColor3 = Theme.Muted,
         ZIndex = 2,
-        Parent = banner,
+        Parent = hero,
     })
     local nameLabel = label({
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, textX, 1, -66),
+        Position = UDim2.new(0, textX, 0, 84),
         Size = UDim2.new(1, -textX - 16, 0, 30),
-        TextSize = 26,
+        TextSize = 25,
         FontFace = Fonts.Bold,
+        TextColor3 = Color3.new(1, 1, 1),
         ZIndex = 2,
-        Parent = banner,
+        Parent = hero,
     })
+    Library._homeGradient(nameLabel, Library._silver, 8)
     self:_trackName(nameLabel, "Display")
     local userLabel = label({
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, textX, 1, -48),
+        Position = UDim2.new(0, textX, 0, 114),
         Size = UDim2.new(1, -textX - 16, 0, 16),
         TextSize = 12,
         FontFace = Fonts.Regular,
         TextColor3 = Theme.Muted,
         ZIndex = 2,
-        Parent = banner,
+        Parent = hero,
     })
     self:_trackName(userLabel, "User")
 
-    -- Live chips. Bottom: the game and the executor. Top left, in one row
-    -- after any tier and expiry chips: the server's players, your ping and
-    -- your frame rate.
-    local chips = row(UDim2.new(0, textX, 1, -16), Vector2.new(0, 1))
-    local _, gameText = glassChip(chips, 1, "globe", "…")
-    local _, playersText = glassChip(badges, 3, "users", "")
-    local _, pingText, pingIcon = glassChip(badges, 4, "wifi", "")
-    local _, fpsText, fpsIcon = glassChip(badges, 5, "gauge", "")
-    glassChip(chips, 5, "terminal", detectExecutor())
-    task.spawn(function()
-        local info = fetchGameInfo()
-        gameText.Text = info and info.Name or detectGameName()
-    end)
-    local frames, clock, fps = 0, os.clock(), 0
-    self:_listen("Render", function()
-        frames += 1
-        local now = os.clock()
-        if now - clock >= 1 then
-            fps = math.floor(frames / (now - clock) + 0.5)
-            frames, clock = 0, now
+    local nextSheen = 2
+    self:_homeAnimate(function(t)
+        ringGradient.Rotation = (t * 70) % 360
+        tileGradient.Rotation = (t * -45) % 360
+        glow.Position = UDim2.new(0.86 + 0.03 * math.sin(t * 0.6), 0, 0.12 + 0.05 * math.cos(t * 0.45), 0)
+        local phase = (t % 5) / 3
+        wordmarkGradient.Offset = Vector2.new(phase <= 1 and (-1 + 2 * phase) or 1, 0)
+        if t >= nextSheen then
+            nextSheen = t + 9
+            playSheen()
         end
     end)
 
     return function()
-        playersText.Text = #Players:GetPlayers() .. " in server"
-        local okPing, ping = pcall(function()
-            return math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
-        end)
-        pingText.Text = okPing and (ping .. " ms") or "-"
-        if okPing then
-            pingIcon.ImageColor3 = Library._healthColor(ping, 90, 180, true)
-        end
-        fpsText.Text = fps > 0 and (fps .. " fps") or "-"
-        if fps > 0 then
-            fpsIcon.ImageColor3 = Library._healthColor(fps, 50, 30)
-        end
         local value = opts.Expiry
         if type(value) == "function" then
             local ok, result = pcall(value)
@@ -17487,311 +17704,12 @@ function Window:_homeBanner(list, opts, order)
     end
 end
 
--- Big buttons into every other tab, with its icon and description. Rebuilt
--- whenever a tab is added, so tabs made after the window still show.
-function Window:_homeShortcuts(list, order)
-    local N = Library.Nav
+-- Four live tiles under the hero: players, ping, frame rate, executor. Ping
+-- and frame rate carry a small status dot. Returns a refresh.
+function Window:_homeMetrics(list, order)
     local grid = create("Frame", {
-        Name = "TabButtons",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        LayoutOrder = order,
-        Parent = list,
-    })
-    create("UIListLayout", {
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, 10),
-        Parent = grid,
-    })
-
-    -- Heading: a small caps title, a fading rule and the page count.
-    local heading = create("Frame", {
-        Name = "Heading",
-        Size = UDim2.new(1, 0, 0, 18),
-        BackgroundTransparency = 1,
-        LayoutOrder = 1,
-        Parent = grid,
-    })
-    local headingTitle = label({
-        Position = UDim2.fromOffset(2, 0),
-        Size = UDim2.fromOffset(0, 18),
-        AutomaticSize = Enum.AutomaticSize.X,
-        Text = "QUICK ACCESS",
-        TextSize = 10,
-        FontFace = Fonts.Bold,
-        TextColor3 = N.Idle,
-        TextTruncate = Enum.TextTruncate.None,
-        Parent = heading,
-    })
-    local headingCount = label({
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -2, 0, 0),
-        Size = UDim2.fromOffset(0, 18),
-        AutomaticSize = Enum.AutomaticSize.X,
-        Text = "",
-        TextSize = 11,
-        FontFace = Fonts.Regular,
-        TextColor3 = N.Dim,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        TextTruncate = Enum.TextTruncate.None,
-        Parent = heading,
-    })
-    local rule = create("Frame", {
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = N.White,
-        BackgroundTransparency = 0.88,
-        BorderSizePixel = 0,
-        Parent = heading,
-    })
-    create("UIGradient", { Transparency = NumberSequence.new(0, 1), Parent = rule })
-    local function placeRule()
-        local left = 2 + headingTitle.TextBounds.X + 10
-        local right = headingCount.TextBounds.X + 12
-        rule.Position = UDim2.new(0, left, 0.5, 0)
-        rule.Size = UDim2.new(1, -(left + right), 0, 1)
-    end
-    headingTitle:GetPropertyChangedSignal("TextBounds"):Connect(placeRule)
-    headingCount:GetPropertyChangedSignal("TextBounds"):Connect(placeRule)
-    placeRule()
-
-    -- Two columns of wide panels: the name and a short line on the left, a
-    -- round silver medallion with the page's icon on the right.
-    local holder = create("Frame", {
-        Name = "Panels",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        LayoutOrder = 2,
-        Parent = grid,
-    })
-    create("UIGridLayout", {
-        CellSize = UDim2.new(0.5, -5, 0, 84),
-        CellPadding = UDim2.fromOffset(10, 10),
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Parent = holder,
-    })
-    local cards = {}
-    local function build(tab, index)
-        local card = create("TextButton", {
-            Name = tab.Name,
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Text = "",
-            AutoButtonColor = false,
-            LayoutOrder = index,
-            Parent = holder,
-        })
-        card:SetAttribute("NoDrag", true)
-        -- The face holds everything so it can grow and squeeze about its centre.
-        local face = create("Frame", {
-            Name = "Face",
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromScale(1, 1),
-            BackgroundColor3 = Color3.fromRGB(26, 26, 26),
-            BorderSizePixel = 0,
-            ClipsDescendants = true,
-            Parent = card,
-        })
-        corner(face, UDim.new(0, 16))
-        create("UIGradient", {
-            Rotation = 125,
-            Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(85, 85, 85)),
-            Parent = face,
-        })
-        local faceStroke = stroke(face, N.White, 0.88)
-        create("UIGradient", {
-            Rotation = 125,
-            Color = ColorSequence.new(N.White, Color3.fromRGB(90, 90, 90)),
-            Transparency = NumberSequence.new(0, 0.55),
-            Parent = faceStroke,
-        })
-        local scale = create("UIScale", { Parent = face })
-
-        label({
-            Position = UDim2.fromOffset(18, 11),
-            Size = UDim2.fromOffset(40, 14),
-            Text = string.format("%02d", index),
-            TextSize = 11,
-            FontFace = Fonts.Bold,
-            TextColor3 = N.Dim,
-            Parent = face,
-        })
-        local hasDesc = tab.Desc ~= nil and tab.Desc ~= ""
-        local title = label({
-            Position = UDim2.fromOffset(18, hasDesc and 29 or 35),
-            Size = UDim2.new(1, -92, 0, 20),
-            Text = tab.Name,
-            TextSize = 15,
-            FontFace = Fonts.Bold,
-            TextColor3 = N.White,
-            Parent = face,
-        })
-        if hasDesc then
-            label({
-                Position = UDim2.fromOffset(18, 50),
-                Size = UDim2.new(1, -92, 0, 14),
-                Text = tab.Desc,
-                TextSize = 12,
-                FontFace = Fonts.Regular,
-                TextColor3 = N.Idle,
-                Parent = face,
-            })
-        end
-
-        local medal = create("Frame", {
-            Name = "Medallion",
-            AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.new(1, -16, 0.5, 0),
-            Size = UDim2.fromOffset(46, 46),
-            BackgroundColor3 = Color3.fromRGB(14, 14, 14),
-            BorderSizePixel = 0,
-            Parent = face,
-        })
-        corner(medal, UDim.new(1, 0))
-        local medalStroke = stroke(medal, N.White, 0.55)
-        create("UIGradient", {
-            Rotation = 45,
-            Color = ColorSequence.new(N.White, Color3.fromRGB(70, 70, 70)),
-            Parent = medalStroke,
-        })
-        local ring = create("Frame", {
-            Name = "Ring",
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(58, 58),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Parent = medal,
-        })
-        corner(ring, UDim.new(1, 0))
-        local ringStroke = stroke(ring, N.White, 0.94)
-        local image = create("ImageLabel", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(22, 22),
-            BackgroundTransparency = 1,
-            ImageColor3 = N.White,
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 2,
-            Parent = medal,
-        })
-        applyIcon(image, tab._iconName or "layout-grid")
-        local silver
-        if not image:GetAttribute("CustomIcon") then
-            silver = Library._navSilver(image)
-        end
-        local bloom = Library._iconBloom(image, false)
-
-        -- A line along the foot of the panel that draws itself on hover.
-        local underline = create("Frame", {
-            Name = "Underline",
-            AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(0, 18, 1, -9),
-            Size = UDim2.fromOffset(0, 2),
-            BackgroundColor3 = N.White,
-            BorderSizePixel = 0,
-            ZIndex = 3,
-            Parent = face,
-        })
-        corner(underline, UDim.new(1, 0))
-        create("UIGradient", {
-            Color = ColorSequence.new(N.White, Color3.fromRGB(110, 110, 110)),
-            Transparency = NumberSequence.new(0, 0.8),
-            Parent = underline,
-        })
-        -- A band of light that crosses the panel on hover.
-        local sheen = create("Frame", {
-            Name = "Sheen",
-            Size = UDim2.fromScale(1, 1),
-            BackgroundColor3 = N.White,
-            BorderSizePixel = 0,
-            Active = false,
-            ZIndex = 4,
-            Parent = face,
-        })
-        local sheenGradient = create("UIGradient", {
-            Rotation = 20,
-            Offset = Vector2.new(-1, 0),
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 1),
-                NumberSequenceKeypoint.new(0.42, 1),
-                NumberSequenceKeypoint.new(0.5, 0.9),
-                NumberSequenceKeypoint.new(0.58, 1),
-                NumberSequenceKeypoint.new(1, 1),
-            }),
-            Parent = sheen,
-        })
-
-        local hovered = false
-        local function hover(on)
-            hovered = on
-            tween(scale, { Scale = on and 1.02 or 1 }, 0.3, Enum.EasingStyle.Quint)
-            tween(faceStroke, { Transparency = on and 0.5 or 0.88 }, 0.2)
-            tween(medal, { BackgroundColor3 = on and Color3.fromRGB(40, 40, 40) or Color3.fromRGB(14, 14, 14) }, 0.2)
-            tween(medalStroke, { Transparency = on and 0.15 or 0.55 }, 0.2)
-            tween(ring, { Size = UDim2.fromOffset(on and 64 or 58, on and 64 or 58) }, 0.35, Enum.EasingStyle.Back)
-            tween(ringStroke, { Transparency = on and 0.8 or 0.94 }, 0.25)
-            tween(underline, { Size = on and UDim2.new(1, -36, 0, 2) or UDim2.fromOffset(0, 2) }, on and 0.5 or 0.25, Enum.EasingStyle.Quint)
-            tween(title, { Position = UDim2.fromOffset(on and 22 or 18, hasDesc and 29 or 35) }, 0.25, Enum.EasingStyle.Quint)
-            bloom:Set(on and 1 or 0, 0.25)
-            if on then
-                if silver then
-                    Library._navShimmer(silver)
-                end
-                sheenGradient.Offset = Vector2.new(-1, 0)
-                tween(sheenGradient, { Offset = Vector2.new(1, 0) }, 0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-            end
-        end
-        card.MouseEnter:Connect(function()
-            if not usingTouch() then
-                hover(true)
-            end
-        end)
-        card.MouseLeave:Connect(function()
-            hover(false)
-            tween(scale, { Scale = 1 }, 0.3, Enum.EasingStyle.Back)
-        end)
-        card.MouseButton1Down:Connect(function()
-            tween(scale, { Scale = 0.97 }, 0.08, Enum.EasingStyle.Quad)
-        end)
-        card.MouseButton1Up:Connect(function()
-            tween(scale, { Scale = hovered and 1.02 or 1 }, 0.3, Enum.EasingStyle.Back)
-        end)
-        card.MouseButton1Click:Connect(function()
-            ripple(face)
-            self:SelectTab(tab)
-        end)
-        return card
-    end
-    local function refresh()
-        if self._destroyed or not grid.Parent then
-            return
-        end
-        for _, card in ipairs(cards) do
-            card:Destroy()
-        end
-        table.clear(cards)
-        local index = 0
-        for _, tab in ipairs(self.Tabs) do
-            if tab ~= self.Home and index < 8 then
-                index += 1
-                table.insert(cards, build(tab, index))
-            end
-        end
-        headingCount.Text = index == 1 and "1 page" or (index .. " pages")
-        grid.Visible = index > 0
-    end
-    self._homeShortcutsRefresh = refresh
-    refresh()
-end
-
--- One row of the server actions; Rejoin is the filled one.
-function Window:_homeActionRow(list, order)
-    local bar = create("Frame", {
-        Name = "ServerActions",
-        Size = UDim2.new(1, 0, 0, 38),
+        Name = "Metrics",
+        Size = UDim2.new(1, 0, 0, 66),
         BackgroundTransparency = 1,
         LayoutOrder = order,
         Parent = list,
@@ -17800,10 +17718,112 @@ function Window:_homeActionRow(list, order)
         CellSize = UDim2.new(0.25, -6, 1, 0),
         CellPadding = UDim2.fromOffset(8, 0),
         SortOrder = Enum.SortOrder.LayoutOrder,
+        Parent = grid,
+    })
+    local function tile(index, icon, caption, withDot)
+        local slot = create("Frame", { BackgroundTransparency = 1, LayoutOrder = index, Parent = grid })
+        local card, rim = Library._homeCard("TextButton", { Size = UDim2.fromScale(1, 1), Parent = slot }, 14)
+        local playSheen = Library._homeSheen(card)
+        Library._homeMedallion(card, icon, 34, { Position = UDim2.fromOffset(12, 16) })
+        local value = label({
+            Position = UDim2.fromOffset(54, 12),
+            Size = UDim2.new(1, -62, 0, 22),
+            Text = "-",
+            TextSize = 17,
+            FontFace = Fonts.Bold,
+            ZIndex = 2,
+            Parent = card,
+        })
+        label({
+            Position = UDim2.fromOffset(54, 35),
+            Size = UDim2.new(1, -62, 0, 14),
+            Text = string.upper(caption),
+            TextSize = 10,
+            FontFace = Fonts.Bold,
+            TextColor3 = Theme.Muted,
+            ZIndex = 2,
+            Parent = card,
+        })
+        local dot = nil
+        if withDot then
+            dot = create("Frame", {
+                AnchorPoint = Vector2.new(1, 0),
+                Position = UDim2.new(1, -10, 0, 10),
+                Size = UDim2.fromOffset(6, 6),
+                BackgroundColor3 = Theme.Muted,
+                BorderSizePixel = 0,
+                ZIndex = 3,
+                Parent = card,
+            })
+            corner(dot, UDim.new(1, 0))
+        end
+        card.MouseEnter:Connect(function()
+            tween(card, { Position = UDim2.fromOffset(0, -3) }, 0.22, Enum.EasingStyle.Quint)
+            tween(rim, { Transparency = 0.5 }, 0.2)
+            playSheen()
+        end)
+        card.MouseLeave:Connect(function()
+            tween(card, { Position = UDim2.fromOffset(0, 0) }, 0.28, Enum.EasingStyle.Quint)
+            tween(rim, { Transparency = 0.86 }, 0.25)
+        end)
+        return value, dot
+    end
+    local playersValue = tile(1, "users", "Players", false)
+    local pingValue, pingDot = tile(2, "wifi", "Ping", true)
+    local fpsValue, fpsDot = tile(3, "gauge", "Frame rate", true)
+    local executorValue = tile(4, "terminal", "Executor", false)
+    executorValue.Text = detectExecutor()
+    executorValue.TextSize = 14
+
+    local frames, clock, fps = 0, os.clock(), 0
+    self:_listen("Render", function()
+        frames += 1
+        local now = os.clock()
+        if now - clock >= 1 then
+            fps = math.floor(frames / (now - clock) + 0.5)
+            frames, clock = 0, now
+        end
+    end)
+
+    return function()
+        playersValue.Text = #Players:GetPlayers() .. " / " .. Players.MaxPlayers
+        local okPing, ping = pcall(function()
+            return math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
+        end)
+        pingValue.Text = okPing and (ping .. " ms") or "-"
+        if okPing then
+            tween(pingDot, { BackgroundColor3 = Library._healthColor(ping, 90, 180, true) }, 0.3)
+        end
+        fpsValue.Text = fps > 0 and (fps .. " fps") or "-"
+        if fps > 0 then
+            tween(fpsDot, { BackgroundColor3 = Library._healthColor(fps, 50, 30) }, 0.3)
+        end
+    end
+end
+
+-- One capsule of server actions. Rejoin is the filled silver segment.
+function Window:_homeActionRow(list, order)
+    local slot = create("Frame", {
+        Name = "ServerActions",
+        Size = UDim2.new(1, 0, 0, 58),
+        BackgroundTransparency = 1,
+        LayoutOrder = order,
+        Parent = list,
+    })
+    local bar = Library._homeCard("Frame", { Size = UDim2.fromScale(1, 1), Parent = slot }, 18)
+    local inner = create("Frame", {
+        Position = UDim2.fromOffset(8, 8),
+        Size = UDim2.new(1, -16, 1, -16),
+        BackgroundTransparency = 1,
+        ZIndex = 2,
         Parent = bar,
     })
-    local _, _, accentValue = Theme.Accent:ToHSV()
-    local ink = accentValue >= 0.5 and Theme.Background or Theme.Text
+    create("UIGridLayout", {
+        CellSize = UDim2.new(0.25, -4.5, 1, 0),
+        CellPadding = UDim2.fromOffset(6, 0),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Parent = inner,
+    })
     for index, spec in ipairs({
         { "refresh-cw", "Rejoin", function() self:Rejoin() end },
         { "shuffle", "Server hop", function() self:ServerHop() end },
@@ -17812,18 +17832,20 @@ function Window:_homeActionRow(list, order)
     }) do
         local primary = index == 1
         local button = create("TextButton", {
-            BackgroundColor3 = primary and Theme.Accent or Theme.Surface3,
+            BackgroundColor3 = primary and Color3.new(1, 1, 1) or Theme.Surface3,
+            BackgroundTransparency = primary and 0 or 1,
             BorderSizePixel = 0,
             Text = "",
             AutoButtonColor = false,
             ClipsDescendants = true,
             LayoutOrder = index,
-            Parent = bar,
+            ZIndex = 3,
+            Parent = inner,
         })
-        corner(button, UDim.new(0, 10))
-        if not primary then
-            stroke(button, Theme.Text, 0.94)
-        end
+        button:SetAttribute("NoDrag", true)
+        corner(button, UDim.new(0, 12))
+        local fill = primary and Library._homeGradient(button, Library._silverFill, 20) or nil
+        local playSheen = Library._homeSheen(button)
         create("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
             HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -17833,30 +17855,46 @@ function Window:_homeActionRow(list, order)
             Parent = button,
         })
         local image = create("ImageLabel", {
-            Size = UDim2.fromOffset(15, 15),
+            Size = UDim2.fromOffset(16, 16),
             BackgroundTransparency = 1,
-            ImageColor3 = primary and ink or Theme.Text,
+            ImageColor3 = primary and Theme.AccentDark or Color3.new(1, 1, 1),
             ScaleType = Enum.ScaleType.Fit,
             LayoutOrder = 1,
+            ZIndex = 4,
             Parent = button,
         })
         applyIcon(image, spec[1])
+        if not primary then
+            Library._homeGradient(image, Library._silver, 55)
+        end
         label({
-            Size = UDim2.fromOffset(0, 38),
+            Size = UDim2.fromOffset(0, 42),
             AutomaticSize = Enum.AutomaticSize.X,
             Text = spec[2],
             TextSize = 12,
             FontFace = Fonts.Bold,
-            TextColor3 = primary and ink or Theme.Text,
+            TextColor3 = primary and Theme.AccentDark or Theme.Text,
             TextTruncate = Enum.TextTruncate.None,
             LayoutOrder = 2,
+            ZIndex = 4,
             Parent = button,
         })
         button.MouseEnter:Connect(function()
-            tween(button, { BackgroundTransparency = 0.15 }, 0.15)
+            if primary then
+                tween(fill, { Rotation = 60 }, 0.35, Enum.EasingStyle.Quint)
+            else
+                tween(button, { BackgroundTransparency = 0.45 }, 0.18)
+            end
+            tween(image, { Size = UDim2.fromOffset(19, 19) }, 0.2, Enum.EasingStyle.Back)
+            playSheen()
         end)
         button.MouseLeave:Connect(function()
-            tween(button, { BackgroundTransparency = 0 }, 0.2)
+            if primary then
+                tween(fill, { Rotation = 20 }, 0.35, Enum.EasingStyle.Quint)
+            else
+                tween(button, { BackgroundTransparency = 1 }, 0.25)
+            end
+            tween(image, { Size = UDim2.fromOffset(16, 16) }, 0.25, Enum.EasingStyle.Quint)
         end)
         button.MouseButton1Click:Connect(function()
             ripple(button)
@@ -17865,29 +17903,203 @@ function Window:_homeActionRow(list, order)
     end
 end
 
--- What's switched on: up to four running toggles by name, and a count.
-function Window:_homeRunning(parent, order)
-    local card = self:_homeCard(parent, order)
-    self:_homeCaption(card, "Switched on", 0)
-    local rows = create("Frame", {
+-- A rail of portrait cards, one per tab. Each opens its tab. Rebuilt whenever
+-- a tab is added, so tabs made after the window still show.
+function Window:_homeShortcuts(list, order)
+    local section = create("Frame", {
+        Name = "TabButtons",
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        LayoutOrder = order,
+        Parent = list,
+    })
+    create("UIListLayout", {
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 8),
+        Parent = section,
+    })
+    Library._homeHeading(section, "Explore", 1)
+    local rail = create("ScrollingFrame", {
+        Size = UDim2.new(1, 0, 0, 142),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = Theme.Accent,
+        ScrollBarImageTransparency = 0.4,
+        ScrollingDirection = Enum.ScrollingDirection.X,
+        AutomaticCanvasSize = Enum.AutomaticSize.X,
+        CanvasSize = UDim2.new(),
+        LayoutOrder = 2,
+        Parent = section,
+    })
+    rail:SetAttribute("NoDrag", true)
+    padding(rail, 0, 0, 6, 10)
+    create("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 10),
+        Parent = rail,
+    })
+    local slots = {}
+    local function build(tab, index)
+        local slot = create("Frame", {
+            Size = UDim2.fromOffset(150, 124),
+            BackgroundTransparency = 1,
+            LayoutOrder = index,
+            Parent = rail,
+        })
+        local card, rim = Library._homeCard("TextButton", { Size = UDim2.fromScale(1, 1), Parent = slot }, 16)
+        local playSheen = Library._homeSheen(card)
+        Library._homeMedallion(card, tab._iconName or "layout-grid", 44, { Position = UDim2.fromOffset(14, 14) })
+        local arrow = create("ImageLabel", {
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -14, 0, 16),
+            Size = UDim2.fromOffset(16, 16),
+            BackgroundTransparency = 1,
+            ImageColor3 = Theme.Muted,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 2,
+            Parent = card,
+        })
+        applyIcon(arrow, "arrow-up-right")
+        label({
+            Position = UDim2.fromOffset(14, 70),
+            Size = UDim2.new(1, -28, 0, 18),
+            Text = tab.Name,
+            TextSize = 14,
+            FontFace = Fonts.Bold,
+            ZIndex = 2,
+            Parent = card,
+        })
+        label({
+            Position = UDim2.fromOffset(14, 89),
+            Size = UDim2.new(1, -28, 0, 28),
+            Text = tab.Desc or "",
+            TextSize = 11,
+            FontFace = Fonts.Regular,
+            TextColor3 = Theme.Muted,
+            TextWrapped = true,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            ZIndex = 2,
+            Parent = card,
+        })
+        card.MouseEnter:Connect(function()
+            tween(card, { Position = UDim2.fromOffset(0, -4) }, 0.22, Enum.EasingStyle.Quint)
+            tween(rim, { Transparency = 0.45 }, 0.2)
+            tween(arrow, { Position = UDim2.new(1, -11, 0, 13), ImageColor3 = Theme.Text }, 0.22, Enum.EasingStyle.Quint)
+            playSheen()
+        end)
+        card.MouseLeave:Connect(function()
+            tween(card, { Position = UDim2.fromOffset(0, 0) }, 0.28, Enum.EasingStyle.Quint)
+            tween(rim, { Transparency = 0.86 }, 0.25)
+            tween(arrow, { Position = UDim2.new(1, -14, 0, 16), ImageColor3 = Theme.Muted }, 0.25, Enum.EasingStyle.Quint)
+        end)
+        card.MouseButton1Click:Connect(function()
+            ripple(card)
+            self:SelectTab(tab)
+        end)
+        return slot
+    end
+    local function refresh()
+        if self._destroyed or not section.Parent then
+            return
+        end
+        for _, slot in ipairs(slots) do
+            slot:Destroy()
+        end
+        table.clear(slots)
+        local index = 0
+        for _, tab in ipairs(self.Tabs) do
+            if tab ~= self.Home and index < 12 then
+                index += 1
+                table.insert(slots, build(tab, index))
+            end
+        end
+        section.Visible = index > 0
+    end
+    self._homeShortcutsRefresh = refresh
+    refresh()
+end
+
+-- What's switched on: up to five running toggles, each on a slim capsule with
+-- a pulsing silver dot, and a count. Returns a refresh.
+function Window:_homeRunning(parent, order)
+    local card = Library._homeCard("Frame", {
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        LayoutOrder = order,
+        Parent = parent,
+    }, 16)
+    padding(card, 16, 16, 14, 14)
+    create("UIListLayout", {
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 10),
+        Parent = card,
+    })
+    local header = create("Frame", {
+        Size = UDim2.new(1, 0, 0, 20),
         BackgroundTransparency = 1,
         LayoutOrder = 1,
         Parent = card,
     })
-    create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Parent = rows })
+    local title = label({
+        Size = UDim2.new(1, -40, 1, 0),
+        Text = "SWITCHED ON",
+        TextSize = 11,
+        FontFace = Fonts.Bold,
+        TextColor3 = Color3.new(1, 1, 1),
+        Parent = header,
+    })
+    Library._homeGradient(title, Library._silver, 0)
+    local countPill = create("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, 0, 0.5, 0),
+        Size = UDim2.fromOffset(28, 20),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        Parent = header,
+    })
+    corner(countPill, UDim.new(1, 0))
+    Library._homeGradient(countPill, Library._silverFill, 90)
+    local countLabel = label({
+        Size = UDim2.fromScale(1, 1),
+        Text = "0",
+        TextSize = 11,
+        FontFace = Fonts.Bold,
+        TextColor3 = Theme.AccentDark,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = countPill,
+    })
+    local rows = create("Frame", {
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        LayoutOrder = 2,
+        Parent = card,
+    })
+    create("UIListLayout", {
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 6),
+        Parent = rows,
+    })
     local footer = label({
-        Size = UDim2.new(1, 0, 0, 22),
+        Size = UDim2.new(1, 0, 0, 16),
         Text = "",
         TextSize = 12,
         FontFace = Fonts.Regular,
         TextColor3 = Theme.Muted,
-        TextYAlignment = Enum.TextYAlignment.Bottom,
-        LayoutOrder = 2,
+        LayoutOrder = 3,
         Parent = card,
     })
     local lines = {}
+    self:_homeAnimate(function(t)
+        for index, line in ipairs(lines) do
+            if line.Frame.Visible then
+                line.Dot.BackgroundTransparency = 0.05 + 0.45 * (0.5 + 0.5 * math.sin(t * 3 + index))
+            end
+        end
+    end)
     return function()
         local names = {}
         for _, element in pairs(self.Flags) do
@@ -17896,33 +18108,37 @@ function Window:_homeRunning(parent, order)
             end
         end
         table.sort(names)
-        for index = 1, math.max(#lines, math.min(#names, 4)) do
+        local shown = math.min(#names, 5)
+        for index = 1, math.max(#lines, shown) do
             local line = lines[index]
-            if index <= math.min(#names, 4) then
+            if index <= shown then
                 if not line then
                     local frame = create("Frame", {
-                        Size = UDim2.new(1, 0, 0, 28),
-                        BackgroundTransparency = 1,
+                        Size = UDim2.new(1, 0, 0, 30),
+                        BackgroundColor3 = Theme.Surface3,
+                        BackgroundTransparency = 0.55,
+                        BorderSizePixel = 0,
                         LayoutOrder = index,
                         Parent = rows,
                     })
+                    corner(frame, UDim.new(0, 10))
                     local dot = create("Frame", {
                         AnchorPoint = Vector2.new(0, 0.5),
-                        Position = UDim2.new(0, 0, 0.5, 0),
+                        Position = UDim2.new(0, 12, 0.5, 0),
                         Size = UDim2.fromOffset(7, 7),
-                        BackgroundColor3 = Theme.Success,
+                        BackgroundColor3 = Color3.new(1, 1, 1),
                         BorderSizePixel = 0,
                         Parent = frame,
                     })
                     corner(dot, UDim.new(1, 0))
                     local nameLabel = label({
-                        Position = UDim2.fromOffset(16, 0),
-                        Size = UDim2.new(1, -16, 1, 0),
+                        Position = UDim2.fromOffset(28, 0),
+                        Size = UDim2.new(1, -38, 1, 0),
                         TextSize = 13,
                         FontFace = Fonts.Bold,
                         Parent = frame,
                     })
-                    line = { Frame = frame, Label = nameLabel }
+                    line = { Frame = frame, Dot = dot, Label = nameLabel }
                     lines[index] = line
                 end
                 line.Frame.Visible = true
@@ -17931,10 +18147,11 @@ function Window:_homeRunning(parent, order)
                 line.Frame.Visible = false
             end
         end
+        countLabel.Text = tostring(#names)
         if #names == 0 then
             footer.Text = "Nothing on yet. Switch features on in your tabs."
-        elseif #names > 4 then
-            footer.Text = string.format("%d running  ·  %d more", #names, #names - 4)
+        elseif #names > 5 then
+            footer.Text = string.format("%d running  ·  %d more", #names, #names - 5)
         else
             footer.Text = #names == 1 and "1 running" or (#names .. " running")
         end
@@ -17975,15 +18192,16 @@ function Window:_buildHome(opts)
     local list = overview.List
 
     local refreshBanner = self:_homeBanner(list, opts, 1)
-    self:_homeShortcuts(list, 2)
+    local refreshMetrics = self:_homeMetrics(list, 2)
     self:_homeActionRow(list, 3)
+    self:_homeShortcuts(list, 4)
 
-    -- Server and links side by side, stacked when narrow.
+    -- What's running and the links side by side, stacked when narrow.
     local split = create("Frame", {
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
-        LayoutOrder = 4,
+        LayoutOrder = 5,
         Parent = list,
     })
     local splitLayout = create("UIListLayout", {
@@ -18027,12 +18245,14 @@ function Window:_buildHome(opts)
     end
 
     refreshBanner()
+    refreshMetrics()
     refreshRunning()
     task.spawn(function()
         while not self._destroyed and tab._page.Parent do
             task.wait(1)
             if self.Open and self.CurrentTab == tab then
                 refreshBanner()
+                refreshMetrics()
                 refreshRunning()
                 refreshFeatures()
             end
@@ -18041,624 +18261,7 @@ function Window:_buildHome(opts)
     return tab
 end
 
--- Nav sidebar ------------------------------------------------------------
-
-function Library._navHairline(parent, props)
-    props.BackgroundColor3 = Library.Nav.White
-    props.BackgroundTransparency = props.BackgroundTransparency or 0.9
-    props.BorderSizePixel = 0
-    props.Parent = parent
-    local line = create("Frame", props)
-    create("UIGradient", {
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-        Parent = line,
-    })
-    return line
-end
-
--- White-silver gradient laid over a tinted icon: grey at the edges, bright
--- in the middle. The icon's ImageColor3 multiplies it.
-function Library._navSilver(parent)
-    return create("UIGradient", {
-        Rotation = 35,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 150, 150)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 170, 170)),
-        }),
-        Parent = parent,
-    })
-end
-
--- A band of light that slides across the icon and settles.
-function Library._navShimmer(gradient)
-    gradient.Offset = Vector2.new(-1, 0)
-    tween(gradient, { Offset = Vector2.new(0, 0) }, 0.6, Enum.EasingStyle.Quint)
-end
-
-function Library._navHeader(window, header, opts)
-    local N = Library.Nav
-    local tile = create("Frame", {
-        Name = "LogoTile",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 14, 0.5, 1),
-        Size = UDim2.fromOffset(40, 40),
-        BackgroundColor3 = N.Chip,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = header,
-    })
-    corner(tile, UDim.new(0, 12))
-    local rim = stroke(tile, N.White, 0.5)
-    create("UIGradient", {
-        Rotation = 45,
-        Color = ColorSequence.new(N.White, Color3.fromRGB(80, 80, 80)),
-        Parent = rim,
-    })
-    local logo = create("ImageLabel", {
-        Name = "Logo",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(34, 34),
-        BackgroundTransparency = 1,
-        Image = "",
-        ImageColor3 = N.White,
-        ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 3,
-        Parent = tile,
-    })
-    applyIcon(logo, opts.Icon or Library._defaultLogo(), true)
-    if logo.Image == Assets.Logo then
-        -- The Roblox upload of the default logo carries its own black square.
-        logo.Size = UDim2.fromScale(1, 1)
-        logo.ScaleType = Enum.ScaleType.Crop
-        corner(logo, UDim.new(0, 12))
-    end
-    Library._iconBloom(logo)
-
-    local subtitle = opts.Subtitle or opts.Version
-    local title = label({
-        Name = "Title",
-        Position = UDim2.new(0, 64, 0.5, subtitle and -17 or -10),
-        Size = UDim2.new(1, -76, 0, 20),
-        Text = window.Title,
-        TextSize = 17,
-        FontFace = Fonts.Bold,
-        TextColor3 = N.White,
-        ZIndex = 2,
-        Parent = header,
-    })
-    create("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new(N.White, Color3.fromRGB(150, 150, 150)),
-        Parent = title,
-    })
-    if subtitle then
-        label({
-            Name = "Subtitle",
-            Position = UDim2.new(0, 64, 0.5, 4),
-            Size = UDim2.new(1, -76, 0, 14),
-            Text = tostring(subtitle),
-            TextSize = 11,
-            FontFace = Fonts.Regular,
-            TextColor3 = N.Idle,
-            ZIndex = 2,
-            Parent = header,
-        })
-    end
-    Library._navHairline(header, {
-        Name = "HeaderLine",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, -1),
-        Size = UDim2.new(1, -28, 0, 1),
-    })
-end
-
--- The one highlight behind the selected row. It glides between rows, carries
--- a glowing bar on its left edge and sends a band of light across itself
--- each time it lands.
-function Library._navHighlight(window, tabList, stack)
-    local N = Library.Nav
-    local highlight = create("Frame", {
-        Name = "NavHighlight",
-        Position = UDim2.fromOffset(10, 2),
-        Size = UDim2.new(1, -20, 0, N.Row),
-        BackgroundColor3 = N.White,
-        BackgroundTransparency = 0.9,
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 1,
-        Parent = tabList,
-    })
-    corner(highlight, UDim.new(0, 11))
-    create("UIGradient", {
-        Transparency = NumberSequence.new(0, 0.6),
-        Parent = highlight,
-    })
-    local edge = stroke(highlight, N.White, 0.7)
-    create("UIGradient", {
-        Color = ColorSequence.new(N.White, Color3.fromRGB(110, 110, 110)),
-        Transparency = NumberSequence.new(0, 0.7),
-        Parent = edge,
-    })
-    local sheen = create("Frame", {
-        Name = "Sheen",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = N.White,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = highlight,
-    })
-    corner(sheen, UDim.new(0, 11))
-    local sheenGradient = create("UIGradient", {
-        Rotation = 20,
-        Offset = Vector2.new(-1, 0),
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.42, 1),
-            NumberSequenceKeypoint.new(0.5, 0.82),
-            NumberSequenceKeypoint.new(0.58, 1),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-        Parent = sheen,
-    })
-    local halo = create("ImageLabel", {
-        Name = "BarGlow",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0, -5, 0.5, 0),
-        Size = UDim2.fromOffset(34, 44),
-        BackgroundTransparency = 1,
-        Image = Assets.Glow,
-        ImageColor3 = N.White,
-        ImageTransparency = 0.72,
-        ZIndex = 1,
-        Parent = highlight,
-    })
-    local bar = create("Frame", {
-        Name = "Bar",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0, -5, 0.5, 0),
-        Size = UDim2.fromOffset(3, 18),
-        BackgroundColor3 = N.White,
-        BorderSizePixel = 0,
-        ZIndex = 3,
-        Parent = highlight,
-    })
-    corner(bar, UDim.new(1, 0))
-    create("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new(N.White, Color3.fromRGB(150, 150, 150)),
-        Parent = bar,
-    })
-    window._navHighlight = highlight
-    window._railHighlight = highlight
-    window._navBar = bar
-    window._navHalo = halo
-    window._navSheen = sheenGradient
-    -- Rows shift when pages are added or the UI rescales: follow them.
-    stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        if window.CurrentTab then
-            window:_moveRailHighlight(window.CurrentTab, true)
-        end
-    end)
-    return highlight
-end
-
--- Played when the highlight lands on a new row: the bar stretches and
--- settles, and a band of light crosses the highlight.
-function Library._navAccent(window)
-    local bar, sheen = window._navBar, window._navSheen
-    if bar then
-        bar.Size = UDim2.fromOffset(3, 28)
-        tween(bar, { Size = UDim2.fromOffset(3, 18) }, 0.5, Enum.EasingStyle.Back)
-    end
-    if sheen then
-        sheen.Offset = Vector2.new(-1, 0)
-        tween(sheen, { Offset = Vector2.new(1, 0) }, 0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-    end
-end
-
--- A heading that groups the pages created after it:
---   Window:Section("Farming")
--- or Window:Tab({ Name = "General", Section = "Farming" }), which adds the
--- heading itself the first time a section name appears. Only the Nav
--- sidebar draws headings; on Rail and Wide this does nothing.
-function Window:Section(opts)
-    if self.SidebarStyle ~= "Nav" then
-        return nil
-    end
-    local name = type(opts) == "table" and (opts.Name or opts.Title or opts.Text) or opts
-    name = tostring(name or "")
-    local N = Library.Nav
-    local first = (self._navCounter or 0) == 0
-    self._navCounter = (self._navCounter or 0) + 1
-    self._navSection = name
-    local frame = create("Frame", {
-        Name = "Section_" .. name,
-        Size = UDim2.new(1, 0, 0, N.Section + (first and 0 or 10)),
-        BackgroundTransparency = 1,
-        LayoutOrder = self._navCounter,
-        Parent = self._tabStack,
-    })
-    frame:SetAttribute("NavSection", true)
-    local text = label({
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, 10, 1, -3),
-        Size = UDim2.fromOffset(0, 14),
-        AutomaticSize = Enum.AutomaticSize.X,
-        Text = string.upper(name),
-        TextSize = 10,
-        FontFace = Fonts.Bold,
-        TextColor3 = N.Dim,
-        TextTruncate = Enum.TextTruncate.None,
-        Parent = frame,
-    })
-    local line = create("Frame", {
-        AnchorPoint = Vector2.new(0, 1),
-        BackgroundColor3 = N.White,
-        BackgroundTransparency = 0.88,
-        BorderSizePixel = 0,
-        Parent = frame,
-    })
-    create("UIGradient", {
-        Transparency = NumberSequence.new(0, 1),
-        Parent = line,
-    })
-    local function place()
-        local x = 10 + text.TextBounds.X + 8
-        line.Position = UDim2.new(0, x, 1, -10)
-        line.Size = UDim2.new(1, -(x + 10), 0, 1)
-    end
-    text:GetPropertyChangedSignal("TextBounds"):Connect(place)
-    place()
-    return frame
-end
-
-Window.CreateSection = Window.Section
-Window.AddSection = Window.Section
-
--- One row of the Nav sidebar. Returns the button and fills in the fields the
--- rest of Window:Tab and Window:_paintTab expect on the tab.
-function Library._navTab(window, tab, opts, order)
-    local N = Library.Nav
-    local button = create("TextButton", {
-        Name = tab.Name,
-        Size = UDim2.new(1, 0, 0, N.Row),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Selectable = true,
-        Text = "",
-        AutoButtonColor = false,
-        LayoutOrder = order,
-        Parent = window._tabStack,
-    })
-    -- The face holds everything and scales about its centre when pressed.
-    local face = create("Frame", {
-        Name = "Face",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = N.White,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = button,
-    })
-    corner(face, UDim.new(0, 11))
-    local press = create("UIScale", { Parent = face })
-
-    local chipSize = N.Row - 9
-    local chip = create("Frame", {
-        Name = "Chip",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 6, 0.5, 0),
-        Size = UDim2.fromOffset(chipSize, chipSize),
-        BackgroundColor3 = N.Chip,
-        BorderSizePixel = 0,
-        ZIndex = 3,
-        Parent = face,
-    })
-    corner(chip, UDim.new(0, 9))
-    create("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150)),
-        Parent = chip,
-    })
-    local chipStroke = stroke(chip, N.White, 0.92)
-    create("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new(N.White, Color3.fromRGB(120, 120, 120)),
-        Parent = chipStroke,
-    })
-
-    local icon
-    if opts.Icon ~= nil then
-        local iconSize = TOUCH and 18 or 16
-        icon = create("ImageLabel", {
-            Name = "Icon",
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(iconSize, iconSize),
-            BackgroundTransparency = 1,
-            ImageColor3 = N.Idle,
-            ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 4,
-            Parent = chip,
-        })
-        applyIcon(icon, opts.Icon)
-        if icon:GetAttribute("CustomIcon") then
-            -- Coloured artwork keeps its own colours and only dims.
-            icon.ImageTransparency = 0.4
-        else
-            tab._navGradient = Library._navSilver(icon)
-        end
-        tab._bloom = Library._iconBloom(icon, false)
-    end
-
-    local labelX = chipSize + 16
-    tab._label = label({
-        Name = "Label",
-        Position = UDim2.new(0, labelX, 0, 0),
-        Size = UDim2.new(1, -(labelX + 8), 1, 0),
-        Text = tab.Name,
-        TextSize = 13,
-        TextColor3 = N.Idle,
-        ZIndex = 3,
-        Parent = face,
-    })
-    tab._navLabelX = labelX
-    tab._button = button
-    tab._face = face
-    tab._chip = chip
-    tab._chipStroke = chipStroke
-    tab._stroke = chipStroke
-    tab._icon = icon
-
-    -- Press: the row squeezes in, then springs back.
-    button.MouseButton1Down:Connect(function()
-        tween(press, { Scale = 0.96 }, 0.08, Enum.EasingStyle.Quad)
-    end)
-    local function release()
-        tween(press, { Scale = 1 }, 0.3, Enum.EasingStyle.Back)
-    end
-    button.MouseButton1Up:Connect(release)
-    button.MouseLeave:Connect(release)
-    return button
-end
-
-function Library._navPaint(window, tab, instant)
-    local face = tab._face
-    if not face then
-        return
-    end
-    local N = Library.Nav
-    local selected = window.CurrentTab == tab
-    local hot = (tab._tabHovered or tab._tabFocused) == true
-    local duration = instant and 0 or 0.16
-    -- The selected row is drawn by the gliding highlight, not by its face.
-    tween(face, { BackgroundTransparency = (hot and not selected) and 0.93 or 1 }, duration)
-    tab._label.FontFace = selected and Fonts.Bold or Fonts.Medium
-    tween(tab._label, {
-        TextColor3 = (selected or hot) and N.White or N.Idle,
-        Position = UDim2.new(0, tab._navLabelX + ((hot and not selected) and 3 or 0), 0, 0),
-    }, duration, Enum.EasingStyle.Quint)
-    tween(tab._chip, {
-        BackgroundColor3 = selected and N.ChipSelected or (hot and N.ChipHover or N.Chip),
-    }, duration)
-    tween(tab._chipStroke, {
-        Transparency = selected and 0.4 or (hot and 0.72 or 0.92),
-    }, duration)
-    local icon = tab._icon
-    if icon then
-        if icon:GetAttribute("CustomIcon") then
-            tintIcon(icon, N.White, selected or hot, duration)
-        else
-            tween(icon, {
-                ImageColor3 = selected and N.White or (hot and N.Soft or N.Idle),
-            }, duration)
-        end
-        local lit = selected and "selected" or (hot and "hot" or nil)
-        if tab._navGradient and lit and tab._navLit ~= lit and not instant then
-            Library._navShimmer(tab._navGradient)
-        end
-        tab._navLit = lit
-    end
-    if tab._bloom then
-        tab._bloom:Set(selected and 1 or 0, instant and 0 or 0.25)
-    end
-end
-
-function Library._navProfile(window, sidebar)
-    local N = Library.Nav
-    Library._navHairline(sidebar, {
-        Name = "ProfileLine",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, -PROFILE_HEIGHT),
-        Size = UDim2.new(1, -28, 0, 1),
-    })
-    local card = create("TextButton", {
-        Name = "Profile",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, -8),
-        Size = UDim2.new(1, -20, 0, PROFILE_HEIGHT - 16),
-        BackgroundColor3 = N.Chip,
-        Text = "",
-        AutoButtonColor = false,
-        Parent = sidebar,
-    })
-    corner(card, UDim.new(0, 12))
-    local rim = stroke(card, N.White, 0.9)
-    local head = avatar(window, card, {
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 8, 0.5, 0),
-        Size = UDim2.fromOffset(32, 32),
-    }, N.White, 0.7, 1)
-    local online = create("Frame", {
-        AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, 1, 1, 1),
-        Size = UDim2.fromOffset(9, 9),
-        BackgroundColor3 = N.White,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = head,
-    })
-    corner(online, UDim.new(1, 0))
-    stroke(online, N.Chip, 0, 2)
-    local name = label({
-        Position = UDim2.new(0, 48, 0.5, -15),
-        Size = UDim2.new(1, -74, 0, 15),
-        TextSize = 12,
-        FontFace = Fonts.Bold,
-        TextColor3 = N.White,
-        Parent = card,
-    })
-    window:_trackName(name, "Display")
-    local gameLabel = label({
-        Position = UDim2.new(0, 48, 0.5, 1),
-        Size = UDim2.new(1, -74, 0, 13),
-        Text = "…",
-        TextSize = 12,
-        FontFace = Fonts.Regular,
-        TextColor3 = N.Idle,
-        Parent = card,
-    })
-    local chevron = create("ImageLabel", {
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -8, 0.5, 0),
-        Size = UDim2.fromOffset(14, 14),
-        BackgroundTransparency = 1,
-        ImageColor3 = N.Dim,
-        ScaleType = Enum.ScaleType.Fit,
-        Parent = card,
-    })
-    applyIcon(chevron, "chevron-right")
-    task.spawn(function()
-        gameLabel.Text = detectGameName()
-    end)
-    card.MouseEnter:Connect(function()
-        if usingTouch() then
-            return
-        end
-        tween(card, { BackgroundColor3 = N.ChipHover }, 0.14)
-        tween(rim, { Transparency = 0.7 }, 0.14)
-        tween(chevron, { ImageColor3 = N.White, Position = UDim2.new(1, -6, 0.5, 0) }, 0.16)
-    end)
-    card.MouseLeave:Connect(function()
-        tween(card, { BackgroundColor3 = N.Chip }, 0.2)
-        tween(rim, { Transparency = 0.9 }, 0.2)
-        tween(chevron, { ImageColor3 = N.Dim, Position = UDim2.new(1, -8, 0.5, 0) }, 0.2)
-    end)
-    card.MouseButton1Click:Connect(function()
-        if window.Home then
-            window:SelectTab(window.Home)
-        end
-    end)
-    window.Profile = card
-end
-
--- Mono Waves background ----------------------------------------------------
-
--- Black base with a few wide, soft bands of white and silver light that drift
--- and tilt slowly. Nothing coloured, no image assets.
-function Library._buildWaves(window, body)
-    local layer = create("CanvasGroup", {
-        Name = "MonoWaves",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        GroupTransparency = 1,
-        Visible = false,
-        ZIndex = 0,
-        Parent = body,
-    })
-    corner(layer, UDim.new(0, 10))
-    local base = create("Frame", {
-        Name = "Base",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BorderSizePixel = 0,
-        ZIndex = 0,
-        Parent = layer,
-    })
-    create("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(3, 3, 3)),
-            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(21, 21, 21)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(4, 4, 4)),
-        }),
-        Parent = base,
-    })
-    local specs = {
-        { y = 0.10, h = 0.38, w = 1.7, rot = 6, alpha = 0.93, speed = 0.14, phase = 5.5, amp = 0.04, spin = 6, tone = 255 },
-        { y = 0.26, h = 0.55, w = 1.9, rot = -12, alpha = 0.88, speed = 0.21, phase = 0.0, amp = 0.05, spin = 4, tone = 255 },
-        { y = 0.46, h = 0.45, w = 2.1, rot = 9, alpha = 0.90, speed = 0.17, phase = 1.7, amp = 0.06, spin = 5, tone = 190 },
-        { y = 0.68, h = 0.60, w = 1.8, rot = -7, alpha = 0.86, speed = 0.25, phase = 3.1, amp = 0.05, spin = 3, tone = 255 },
-        { y = 0.90, h = 0.50, w = 2.0, rot = 13, alpha = 0.90, speed = 0.19, phase = 4.4, amp = 0.05, spin = 4, tone = 190 },
-    }
-    local bands = {}
-    for index, spec in ipairs(specs) do
-        bands[index] = {
-            Spec = spec,
-            Image = create("ImageLabel", {
-                Name = "Band" .. index,
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.fromScale(0.5, spec.y),
-                Size = UDim2.fromScale(spec.w, spec.h),
-                BackgroundTransparency = 1,
-                Image = Assets.Glow,
-                ImageColor3 = Color3.fromRGB(spec.tone, spec.tone, spec.tone),
-                ImageTransparency = spec.alpha,
-                Rotation = spec.rot,
-                ZIndex = 1,
-                Parent = layer,
-            }),
-        }
-    end
-    window:_listen("Render", function()
-        if not layer.Visible or not window.Open or window.Minimized then
-            return
-        end
-        local now = os.clock()
-        for _, band in ipairs(bands) do
-            local spec = band.Spec
-            local angle = now * spec.speed + spec.phase
-            band.Image.Position = UDim2.fromScale(0.5 + math.cos(angle * 0.6) * 0.06, spec.y + math.sin(angle) * spec.amp)
-            band.Image.Rotation = spec.rot + math.sin(angle * 0.8 + spec.phase) * spec.spin
-        end
-    end)
-    return layer
-end
-
-function Window:_showWaves(on)
-    local layer = self._waveLayer
-    if not layer then
-        return
-    end
-    self._waveGeneration = (self._waveGeneration or 0) + 1
-    local generation = self._waveGeneration
-    if on then
-        layer.Visible = true
-        tween(layer, { GroupTransparency = 0 }, 0.4)
-    elseif layer.Visible then
-        tween(layer, { GroupTransparency = 1 }, 0.25)
-        task.delay(0.26, function()
-            if self._waveGeneration == generation and not self._destroyed then
-                layer.Visible = false
-            end
-        end)
-    end
-end
-
 function Window:_paintTab(tab, instant)
-    if self.SidebarStyle == "Nav" then
-        Library._navPaint(self, tab, instant)
-        return
-    end
     local selected = self.CurrentTab == tab
     local focused, hovered = tab._tabFocused, tab._tabHovered
     local duration = instant and 0 or 0.14
@@ -18696,21 +18299,7 @@ function Window:Tab(opts, icon)
     }, Tab)
 
     local rail = self.SidebarStyle == "Rail"
-    local nav = self.SidebarStyle == "Nav"
-    local order = #self.Tabs + 1
-    if nav then
-        if opts.Section and opts.Section ~= self._navSection then
-            self:Section(opts.Section)
-        end
-        self._navCounter = (self._navCounter or 0) + 1
-        order = self._navCounter
-    end
-    local hasIcon = opts.Icon ~= nil
-    local button
-    if nav then
-        button = Library._navTab(self, tab, opts, order)
-    else
-    button = create("TextButton", {
+    local button = create("TextButton", {
         Name = tab.Name,
         Size = UDim2.new(1, 0, 0, rail and Library.Rail.Tile or TAB_TILE_HEIGHT),
         BackgroundColor3 = Theme.Surface3,
@@ -18719,7 +18308,7 @@ function Window:Tab(opts, icon)
         Selectable = true,
         Text = "",
         AutoButtonColor = false,
-        LayoutOrder = order,
+        LayoutOrder = #self.Tabs + 1,
         Parent = self._tabStack,
     })
     corner(button, UDim.new(0, rail and 12 or 8))
@@ -18737,6 +18326,7 @@ function Window:Tab(opts, icon)
     })
     corner(tab._marker, UDim.new(1, 0))
 
+    local hasIcon = opts.Icon ~= nil
     if hasIcon then
         -- Rail: the icon sits centred above the label. Wide: it leads the row.
         local iconImage = create("ImageLabel", {
@@ -18777,7 +18367,6 @@ function Window:Tab(opts, icon)
             TextColor3 = Theme.Muted,
             Parent = button,
         })
-    end
     end
 
     local page = create("Frame", {
@@ -19321,7 +18910,7 @@ function Window:_overflowHint(host, scroller, items, vertical, fadeColor)
         local start = axis(scroller.AbsolutePosition)
         local before, after = 0, 0
         for _, item in ipairs(items:GetChildren()) do
-            if item:IsA("GuiObject") and item.Visible and axis(item.AbsoluteSize) > 0 and not item:GetAttribute("NavSection") then
+            if item:IsA("GuiObject") and item.Visible and axis(item.AbsoluteSize) > 0 then
                 local centre = axis(item.AbsolutePosition) + axis(item.AbsoluteSize) / 2 - start
                 if centre < 0 then
                     before += 1
@@ -19519,26 +19108,14 @@ function Window:_moveRailHighlight(tab, instant)
             return
         end
         local scale = math.max(self.Scale.Scale, 0.01)
-        local nav = self.SidebarStyle == "Nav"
         local y = (tab._button.AbsolutePosition.Y - self._tabStack.AbsolutePosition.Y) / scale + 2
-        local x = nav and 10 or 8
-        local height = Library.Rail.Tile
-        if nav then
-            height = tab._button.AbsoluteSize.Y / scale
-            if height <= 0 then
-                height = Library.Nav.Row
-            end
-        end
-        local target = { Position = UDim2.fromOffset(x, y), Size = UDim2.new(1, -(x * 2), 0, height) }
+        local target = { Position = UDim2.fromOffset(8, y), Size = UDim2.new(1, -16, 0, Library.Rail.Tile) }
         if instant or not highlight.Visible then
             highlight.Visible = true
             highlight.Position = target.Position
             highlight.Size = target.Size
         else
             tween(highlight, target, 0.38, Enum.EasingStyle.Quint)
-            if nav then
-                Library._navAccent(self)
-            end
         end
     end)
 end
@@ -19914,7 +19491,7 @@ function Window:_playOpenEffect()
     effect.Band.Offset = Vector2.new(-1, 0)
     tween(effect.Band, { Offset = Vector2.new(1, 0) }, 0.62, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
     -- Iris: light bursts out of the logo and fades.
-    local logoX = self.SidebarStyle == "Rail" and (self.SidebarWidth or 108) / 2 or (self.SidebarStyle == "Nav" and 34 or 30)
+    local logoX = self.SidebarStyle == "Rail" and (self.SidebarWidth or 108) / 2 or 30
     effect.Burst.Position = UDim2.fromOffset(logoX, 36)
     effect.Burst.Size = UDim2.fromOffset(20, 20)
     effect.Burst.ImageTransparency = 0.15
@@ -22786,3 +22363,5 @@ installAquaHub(Library)
 
 return Library
 end)()
+
+return Library
