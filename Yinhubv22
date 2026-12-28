@@ -504,65 +504,25 @@ Library.Touch = TOUCH
 local SIDEBAR_WIDTH = 164
 local HEADER_HEIGHT = 62
 local TAB_TILE_HEIGHT = TOUCH and 44 or 38
--- SidebarStyle picks the page list: "Dock" (default), "Index" (numbered
--- list), "Rail" (narrow tiles, icon over label) or "Wide" (classic sidebar).
+-- The default sidebar is a narrow rail of big tiles, icon over label.
+-- SidebarStyle = "Wide" keeps the classic wide sidebar.
 Library.Rail = {
     Width = 108,
     -- Shorter on phones, whose windows are short, so five tabs still fit.
     Tile = TOUCH and 70 or 80,
     Profile = 100,
 }
-
--- Index: a numbered page list, always black and white whatever the theme.
--- Each row reads  [01]  Label  (icon in a chrome ring). The selected page
--- gets a glass slab that glides between rows, a lit needle on the window
--- edge, a light sweep and a chrome-bright icon. Icons are silver gradients.
-Library.Index = {
-    Width = 192,
-    Row = TOUCH and 48 or 44,
-    Gap = 6,
-    Inset = 10,
-    Profile = 64,
-    Fill = Color3.fromRGB(7, 7, 8),
-    White = Color3.fromRGB(247, 248, 250),
-    Dim = Color3.fromRGB(121, 123, 131),
-    Chip = Color3.fromRGB(15, 15, 17),
-    ChipOn = Color3.fromRGB(27, 27, 30),
-    Chrome = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-        ColorSequenceKeypoint.new(0.32, Color3.fromRGB(176, 180, 190)),
-        ColorSequenceKeypoint.new(0.52, Color3.fromRGB(252, 252, 255)),
-        ColorSequenceKeypoint.new(0.78, Color3.fromRGB(128, 132, 142)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(226, 228, 234)),
-    }),
+-- The default sidebar: pages hang off a silver arc (see Window:_dialStyle).
+Library.Dial = {
+    Width = 184,
+    Radius = 240,
+    ArcX = 12,
+    Active = TOUCH and 60 or 56,
+    Rest = TOUCH and 48 or 44,
+    Gap = 4,
+    -- How visible a page is by its distance from the open one.
+    Fade = { 1, 0.78, 0.56, 0.38, 0.26 },
 }
-
--- Dock: a floating glass capsule of round, icon-only page orbs. Hover lifts
--- an orb and floats its name out to the right; the selected page becomes a
--- glossy lit orb that glides along the capsule with a small bounce. Always
--- black and white, whatever the theme.
-Library.Dock = {
-    Width = 76,
-    Row = 48,
-    Gap = 8,
-    Inset = 14,
-    Profile = 72,
-    Fill = Color3.fromRGB(5, 5, 6),
-    White = Color3.fromRGB(247, 248, 250),
-    Dim = Color3.fromRGB(121, 123, 131),
-    Face = Color3.fromRGB(12, 12, 14),
-    FaceHover = Color3.fromRGB(25, 25, 28),
-    Chrome = Library.Index.Chrome,
-}
-
--- Metric of the active sidebar style, or the fallback for Rail and Wide.
-function Library._navValue(style, key, fallback)
-    local metrics = (style == "Index" and Library.Index) or (style == "Dock" and Library.Dock) or nil
-    if metrics and metrics[key] ~= nil then
-        return metrics[key]
-    end
-    return fallback
-end
 local CARD_HEIGHT = TOUCH and 54 or 48
 local CARD_HEIGHT_DESC = TOUCH and 70 or 64
 local DROPDOWN_OPTION_HEIGHT = TOUCH and 40 or 34
@@ -4842,15 +4802,18 @@ function Library.Window(_, opts)
     self.BackgroundTransparency = math.clamp(tonumber(opts.BackgroundTransparency) or 0.35, 0, 1)
     self._backgroundGeneration = 0
 
-    -- The sidebar is a flush, solid column down the left edge, split from the
-    -- content by a single hairline. By default it is the floating Dock;
-    -- SidebarStyle = "Index" gives the numbered list, "Rail" narrow tiles
-    -- (icon over label) and "Wide" the classic sidebar with the title.
-    self.SidebarStyle = (opts.SidebarStyle == "Wide" or opts.SidebarStyle == "Rail" or opts.SidebarStyle == "Index") and opts.SidebarStyle or "Dock"
+    -- The sidebar is a flush, solid rail down the left edge, split from the
+    -- content by a single hairline. By default it is a narrow rail of big
+    -- tiles (icon over label); SidebarStyle = "Wide" keeps the classic wide
+    -- sidebar with the title beside the logo.
+    -- "Dial" (default): pages on a silver arc. "Rail" and "Wide" are the
+    -- older tile and classic sidebars.
+    self.SidebarStyle = (opts.SidebarStyle == "Wide" and "Wide") or (opts.SidebarStyle == "Rail" and "Rail") or "Dial"
     local rail = self.SidebarStyle == "Rail"
+    local dial = self.SidebarStyle == "Dial"
     local sidebar = create("Frame", {
         Name = "Sidebar",
-        Size = UDim2.new(0, rail and Library.Rail.Width or Library._navValue(self.SidebarStyle, "Width", SIDEBAR_WIDTH), 1, 0),
+        Size = UDim2.new(0, rail and Library.Rail.Width or (dial and Library.Dial.Width or SIDEBAR_WIDTH), 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ClipsDescendants = true,
@@ -4863,7 +4826,7 @@ function Library.Window(_, opts)
     local sidebarFill = create("Frame", {
         Name = "Fill",
         Size = UDim2.new(1, 24, 1, 0),
-        BackgroundColor3 = Library._navValue(self.SidebarStyle, "Fill", Theme.Surface),
+        BackgroundColor3 = Theme.Surface,
         BorderSizePixel = 0,
         ZIndex = 0,
         Parent = sidebar,
@@ -4887,11 +4850,7 @@ function Library.Window(_, opts)
         BackgroundTransparency = 1,
         Parent = sidebar,
     })
-    if self.SidebarStyle == "Index" then
-        self:_buildIndexHeader(sidebar, header, opts)
-    elseif self.SidebarStyle == "Dock" then
-        self:_buildDockHeader(sidebar, header, opts)
-    elseif rail then
+    if rail then
         -- The rail shows the bare logo, centred and glowing; the title moves
         -- under the avatar at the foot of the rail.
         local logo = create("ImageLabel", {
@@ -4963,7 +4922,7 @@ function Library.Window(_, opts)
         end
     end
 
-    if not rail and self.SidebarStyle ~= "Index" and self.SidebarStyle ~= "Dock" then
+    if not rail then
         create("Frame", {
             Position = UDim2.fromOffset(12, HEADER_HEIGHT - 1),
             Size = UDim2.new(1, -24, 0, 1),
@@ -4982,8 +4941,8 @@ function Library.Window(_, opts)
         })
     end
     local profileEnabled = opts.Profile ~= false
-    local tabTop = rail and HEADER_HEIGHT + 14 or ((self.SidebarStyle == "Index" or self.SidebarStyle == "Dock") and HEADER_HEIGHT + 8 or HEADER_HEIGHT + 30)
-    local profileRoom = rail and Library.Rail.Profile or Library._navValue(self.SidebarStyle, "Profile", PROFILE_HEIGHT)
+    local tabTop = rail and HEADER_HEIGHT + 14 or HEADER_HEIGHT + 30
+    local profileRoom = rail and Library.Rail.Profile or PROFILE_HEIGHT
     local tabList = create("ScrollingFrame", {
         Name = "Tabs",
         Position = UDim2.fromOffset(0, tabTop),
@@ -4999,8 +4958,8 @@ function Library.Window(_, opts)
     self.TabList = tabList
     local stack = create("Frame", {
         Name = "Stack",
-        Position = UDim2.fromOffset(Library._navValue(self.SidebarStyle, "Inset", 8), 2),
-        Size = UDim2.new(1, -2 * Library._navValue(self.SidebarStyle, "Inset", 8), 0, 0),
+        Position = UDim2.fromOffset(dial and 0 or 8, 2),
+        Size = UDim2.new(1, dial and 0 or -16, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
         ZIndex = 2,
@@ -5008,15 +4967,11 @@ function Library.Window(_, opts)
     })
     create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, Library._navValue(self.SidebarStyle, "Gap", 4)),
+        Padding = UDim.new(0, 4),
         Parent = stack,
     })
     self._tabStack = stack
-    if self.SidebarStyle == "Index" then
-        self._railHighlight = self:_buildIndexHighlight(tabList)
-    elseif self.SidebarStyle == "Dock" then
-        self._railHighlight = self:_buildDockHighlight(tabList)
-    elseif rail then
+    if rail then
         -- One highlight behind the tiles that glides to the selected tab.
         local highlight = create("Frame", {
             Name = "RailHighlight",
@@ -5031,8 +4986,6 @@ function Library.Window(_, opts)
         corner(highlight, UDim.new(0, 12))
         stroke(highlight, Theme.Text, 0.93)
         self._railHighlight = highlight
-    end
-    if self._railHighlight then
         -- Tiles shift when tabs are added or the UI rescales: follow them.
         stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
             if self.CurrentTab then
@@ -5041,8 +4994,12 @@ function Library.Window(_, opts)
         end)
     end
 
+    if dial then
+        self:_dialBuildArc(sidebar, tabList)
+    end
+
     -- More tabs than fit: a fade and a small "more" chip at the hidden end.
-    self:_overflowHint(sidebar, tabList, stack, true, Library._navValue(self.SidebarStyle, "Fill", Theme.Surface))
+    self:_overflowHint(sidebar, tabList, stack, true, Theme.Surface)
 
     if profileEnabled then
         self:_buildProfile(sidebar)
@@ -5880,8 +5837,8 @@ end
 function Window:_sidebarResize(sidebar, width)
     -- The rail is a fixed width: its tiles are laid out for it, so there is
     -- no drag grip and SetSidebarWidth leaves it alone.
-    if self.SidebarStyle == "Rail" or self.SidebarStyle == "Index" or self.SidebarStyle == "Dock" then
-        local value = Library._navValue(self.SidebarStyle, "Width", Library.Rail.Width)
+    if self.SidebarStyle == "Rail" or self.SidebarStyle == "Dial" then
+        local value = self.SidebarStyle == "Dial" and Library.Dial.Width or Library.Rail.Width
         self.SidebarWidth = value
         sidebar.Size = UDim2.new(0, value, 1, 0)
         self.Content.Position = UDim2.fromOffset(value + 1, 0)
@@ -15176,11 +15133,6 @@ local function avatar(window, parent, props, ringColor, ringTransparency, ringTh
 end
 
 function Window:_buildProfile(sidebar)
-    if self.SidebarStyle == "Index" then
-        return self:_buildIndexProfile(sidebar)
-    elseif self.SidebarStyle == "Dock" then
-        return self:_buildDockProfile(sidebar)
-    end
     if self.SidebarStyle == "Rail" then
         -- The rail's foot: the avatar centred, the player's name and the
         -- script's title under it. Clicking opens Home.
@@ -18293,7 +18245,7 @@ function Window:_buildHome(opts)
         rightColumn:Destroy()
     end
     local function fitSplit()
-        local wide = linksCard ~= nil and split.AbsoluteSize.X / self.Scale.Scale >= 540
+        local wide = linksCard ~= nil and split.AbsoluteSize.X / self.Scale.Scale >= 500
         splitLayout.FillDirection = wide and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
         local size = wide and UDim2.new(0.5, -5, 0, 0) or UDim2.new(1, 0, 0, 0)
         leftColumn.Size = size
@@ -18327,961 +18279,434 @@ function Window:_buildHome(opts)
     return tab
 end
 
--- Index sidebar ---------------------------------------------------------
+-- ---------------------------------------------------------------------------
+-- Sidebar pages list, "Dial" style (the default; SidebarStyle = "Rail" or
+-- "Wide" bring back the older ones).
+--
+-- The pages hang off a silver arc. The open page is a full pill: a silver
+-- medallion, its name, its description and its number. Its neighbours sit
+-- on the arc, indented, smaller and fainter the further they are from it,
+-- and every row glides when the selection moves. Ticks follow the arc, and a
+-- lit node marks the open page.
+--
+-- Tabs are still the same objects: tab._button is the clickable row, and
+-- SelectTab, hover, gamepad focus, scroll-into-view and the overflow chips
+-- all work on it as before.
+-- ---------------------------------------------------------------------------
 
-function Window:_buildIndexHeader(sidebar, header, opts)
-    local I = Library.Index
-    -- The edge hairline fades out at both ends.
-    local divider = sidebar:FindFirstChild("Divider")
-    if divider then
-        create("UIGradient", {
-            Rotation = 90,
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 1),
-                NumberSequenceKeypoint.new(0.16, 0.1),
-                NumberSequenceKeypoint.new(0.84, 0.1),
-                NumberSequenceKeypoint.new(1, 1),
-            }),
-            Parent = divider,
-        })
-    end
-
-    local disc = create("Frame", {
-        Name = "LogoMark",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 16, 0.5, 0),
-        Size = UDim2.fromOffset(34, 34),
-        BackgroundColor3 = I.Chip,
-        BorderSizePixel = 0,
-        Parent = header,
-    })
-    corner(disc, UDim.new(1, 0))
-    local discRing = stroke(disc, Color3.new(1, 1, 1), 0.15, 1)
-    create("UIGradient", { Color = I.Chrome, Rotation = 45, Parent = discRing })
-    local logo = create("ImageLabel", {
-        Name = "Logo",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(20, 20),
-        BackgroundTransparency = 1,
-        Image = "",
-        ImageColor3 = Color3.new(1, 1, 1),
-        ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 2,
-        Parent = disc,
-    })
-    applyIcon(logo, opts.Icon or Library._defaultLogo(), true)
-    if logo.Image == Assets.Logo then
-        -- The uploaded logo carries its own black square: let it fill the disc.
-        logo.Size = UDim2.fromScale(1, 1)
-        logo.ScaleType = Enum.ScaleType.Crop
-        corner(logo, UDim.new(1, 0))
-    elseif not logo:GetAttribute("CustomIcon") then
-        create("UIGradient", { Color = I.Chrome, Rotation = 40, Parent = logo })
-    end
-
-    local title = label({
-        Name = "Title",
-        Position = UDim2.new(0, 60, 0.5, -16),
-        Size = UDim2.new(1, -72, 0, 17),
-        Text = string.upper(tostring(self.Title)),
-        TextSize = 13,
-        FontFace = Fonts.Bold,
-        TextColor3 = Color3.new(1, 1, 1),
-        Parent = header,
-    })
-    create("UIGradient", { Color = I.Chrome, Rotation = 0, Parent = title })
-
-    local subtitle = opts.Version or opts.Subtitle
-    self._indexSubtitle = subtitle and string.upper(tostring(subtitle)) or nil
-    self._indexCount = label({
-        Name = "PageCount",
-        Position = UDim2.new(0, 60, 0.5, 2),
-        Size = UDim2.new(1, -72, 0, 13),
-        Text = "",
-        TextSize = 10,
-        FontFace = Fonts.Medium,
-        TextColor3 = I.Dim,
-        Parent = header,
-    })
-    self:_refreshIndexCount()
-
-    local rule = create("Frame", {
-        Name = "HeaderRule",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, 0),
-        Size = UDim2.new(1, -32, 0, 1),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        Parent = header,
-    })
-    create("UIGradient", {
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0.8),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-        Parent = rule,
-    })
-end
-
-function Window:_refreshIndexCount()
-    local count = self._indexCount
-    if count then
-        local lead = self._indexSubtitle and (self._indexSubtitle .. "  ·  ") or ""
-        count.Text = lead .. string.format("%02d PAGES", #self.Tabs)
-    end
-end
-
--- The glass slab behind the selected row: a silver sheen that fades to the
--- right, a chrome rim lit from the top left, a needle on the window edge and
--- a band of light that sweeps across the row whenever it lands.
-function Window:_buildIndexHighlight(tabList)
-    local I = Library.Index
-    local slab = create("Frame", {
-        Name = "RailHighlight",
-        Position = UDim2.fromOffset(I.Inset, 2),
-        Size = UDim2.new(1, -I.Inset * 2, 0, I.Row),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 1,
-        Parent = tabList,
-    })
-    corner(slab, UDim.new(0, 12))
-    create("UIGradient", {
-        Rotation = 0,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.8),
-            NumberSequenceKeypoint.new(0.6, 0.92),
-            NumberSequenceKeypoint.new(1, 0.97),
-        }),
-        Parent = slab,
-    })
-    local rim = create("UIStroke", {
-        Color = Color3.new(1, 1, 1),
-        Thickness = 1,
-        Transparency = 0,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-        Parent = slab,
-    })
-    create("UIGradient", {
-        Color = I.Chrome,
-        Rotation = 35,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.15),
-            NumberSequenceKeypoint.new(0.5, 0.7),
-            NumberSequenceKeypoint.new(1, 0.9),
-        }),
-        Parent = rim,
-    })
-
-    -- Light sweep, clipped to the slab's rounded shape.
+-- The faint circle the pages hang on. It lives outside the scrolling list (a
+-- big circle inside it would stretch the canvas), in a clip that mirrors the
+-- list, and follows the list's scroll position.
+function Window:_dialBuildArc(sidebar, tabList)
+    local dial = Library.Dial
+    tabList.ZIndex = 2
     local clip = create("Frame", {
-        Name = "ShineClip",
-        Size = UDim2.fromScale(1, 1),
+        Name = "DialArc",
+        Position = tabList.Position,
+        Size = tabList.Size,
         BackgroundTransparency = 1,
         ClipsDescendants = true,
-        ZIndex = 2,
-        Parent = slab,
+        ZIndex = 1,
+        Parent = sidebar,
     })
-    corner(clip, UDim.new(0, 12))
-    local band = create("Frame", {
-        Name = "Shine",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(-0.3, 0.5),
-        Size = UDim2.fromScale(0.35, 1.8),
-        Rotation = 18,
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
+    for _, property in ipairs({ "Position", "Size", "Visible" }) do
+        tabList:GetPropertyChangedSignal(property):Connect(function()
+            clip[property] = tabList[property]
+        end)
+    end
+    local circle = create("Frame", {
+        Name = "Circle",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.fromOffset(dial.ArcX, 0),
+        Size = UDim2.fromOffset(dial.Radius * 2, dial.Radius * 2),
+        BackgroundTransparency = 1,
+        Visible = false,
         Parent = clip,
     })
-    create("UIGradient", {
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0.78),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-        Parent = band,
-    })
-    self._indexShine = function()
-        band.Position = UDim2.fromScale(-0.3, 0.5)
-        tween(band, { Position = UDim2.fromScale(1.3, 0.5) }, 0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-    end
-
-    -- Needle: sits on the window's left edge, level with the selected row.
-    create("ImageLabel", {
-        Name = "NeedleGlow",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0, -I.Inset + 1, 0.5, 0),
-        Size = UDim2.fromOffset(46, 66),
-        BackgroundTransparency = 1,
-        Image = Assets.Glow,
-        ImageColor3 = Color3.new(1, 1, 1),
-        ImageTransparency = 0.74,
-        ZIndex = 2,
-        Parent = slab,
-    })
-    local needle = create("Frame", {
-        Name = "Needle",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, -I.Inset, 0.5, 0),
-        Size = UDim2.fromOffset(3, 24),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        ZIndex = 3,
-        Parent = slab,
-    })
-    corner(needle, UDim.new(1, 0))
-    create("UIGradient", { Color = I.Chrome, Rotation = 90, Parent = needle })
-    return slab
-end
-
--- One row: number, label, and the page icon in a chrome ring on the right.
-function Window:_buildIndexTab(tab, button, opts, number)
-    local I = Library.Index
-    local hasIcon = opts.Icon ~= nil
-    local chipSize = TOUCH and 32 or 28
-    tab._num = label({
-        Name = "Number",
-        Position = UDim2.fromOffset(12, 0),
-        Size = UDim2.new(0, 20, 1, 0),
-        Text = string.format("%02d", number),
-        TextSize = 11,
-        FontFace = Fonts.Medium,
-        TextColor3 = I.Dim,
-        TextTransparency = 0.25,
-        ZIndex = 2,
-        Parent = button,
-    })
-    tab._label = label({
-        Name = "Label",
-        Position = UDim2.fromOffset(34, 0),
-        Size = UDim2.new(1, -(34 + (hasIcon and chipSize + 14 or 10)), 1, 0),
-        Text = tab.Name,
-        TextSize = 13,
-        TextColor3 = I.Dim,
-        ZIndex = 2,
-        Parent = button,
-    })
-    if not hasIcon then
-        return
-    end
-    local chip = create("Frame", {
-        Name = "Chip",
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -8, 0.5, 0),
-        Size = UDim2.fromOffset(chipSize, chipSize),
-        BackgroundColor3 = I.Chip,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = button,
-    })
-    corner(chip, UDim.new(1, 0))
-    local ring = stroke(chip, Color3.new(1, 1, 1), 0.78, 1)
-    create("UIGradient", { Color = I.Chrome, Rotation = 45, Parent = ring })
-    local halo = create("ImageLabel", {
-        Name = "Halo",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromScale(2.6, 2.6),
-        BackgroundTransparency = 1,
-        Image = Assets.Glow,
-        ImageColor3 = Color3.new(1, 1, 1),
-        ImageTransparency = 1,
-        ZIndex = 1,
-        Parent = chip,
-    })
-    local icon = create("ImageLabel", {
-        Name = "Icon",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(TOUCH and 17 or 16, TOUCH and 17 or 16),
-        BackgroundTransparency = 1,
-        ImageColor3 = Color3.fromRGB(150, 152, 160),
-        ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 3,
-        Parent = chip,
-    })
-    applyIcon(icon, opts.Icon)
-    if icon:GetAttribute("CustomIcon") then
-        -- Brand artwork keeps its own colours and just dims.
-        icon.ImageTransparency = 0.4
-    else
-        -- The silver: a chrome gradient multiplied over the icon's tint.
-        tab._iconGradient = create("UIGradient", { Color = I.Chrome, Rotation = 40, Parent = icon })
-    end
-    tab._icon = icon
-    tab._chip = chip
-    tab._ring = ring
-    tab._bloom = {
-        Set = function(_, amount, duration)
-            local strength = math.clamp(tonumber(Library.IconGlow) or 1, 0, 1)
-            tween(halo, { ImageTransparency = 1 - 0.3 * amount * strength }, duration or 0)
-        end,
-    }
-end
-
-function Window:_paintIndexTab(tab, instant)
-    local I = Library.Index
-    local selected = self.CurrentTab == tab
-    local focused, hovered = tab._tabFocused, tab._tabHovered
-    local lit = selected or focused or hovered
-    local duration = instant and 0 or 0.16
-    tab._marker.Visible = false
-    tab._label.FontFace = selected and Fonts.Bold or Fonts.Medium
-    -- The selected row is lit by the slab; only hover and focus fill the row.
-    tween(tab._button, {
-        BackgroundColor3 = I.White,
-        BackgroundTransparency = selected and 1 or ((focused or hovered) and 0.94 or 1),
-    }, duration)
-    tween(tab._stroke, {
-        Color = I.White,
-        Transparency = focused and 0.35 or 1,
-    }, duration)
-    tween(tab._label, {
-        TextColor3 = selected and I.White or (lit and Color3.fromRGB(205, 207, 213) or I.Dim),
-    }, duration)
-    tween(tab._num, {
-        TextColor3 = selected and I.White or I.Dim,
-        TextTransparency = selected and 0 or 0.25,
-    }, duration)
-    if tab._icon then
-        if tab._icon:GetAttribute("CustomIcon") then
-            tween(tab._icon, { ImageTransparency = lit and 0 or 0.4 }, duration)
-        else
-            tween(tab._icon, {
-                ImageColor3 = selected and Color3.new(1, 1, 1) or (lit and Color3.fromRGB(214, 217, 224) or Color3.fromRGB(150, 152, 160)),
-            }, duration, nil, nil, true)
-        end
-        tween(tab._chip, { BackgroundColor3 = selected and I.ChipOn or I.Chip }, duration, nil, nil, true)
-        tween(tab._ring, { Transparency = selected and 0.05 or (lit and 0.45 or 0.78) }, duration)
-        tab._bloom:Set(selected and 1 or 0, instant and 0 or 0.25)
-        -- A glint runs across the icon when its page is picked, once.
-        if selected and not tab._indexSelected and not instant and tab._iconGradient then
-            tab._iconGradient.Offset = Vector2.new(-0.9, 0)
-            tween(tab._iconGradient, { Offset = Vector2.new(0.9, 0) }, 0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-        end
-    end
-    tab._indexSelected = selected
-end
-
--- The foot of the list: avatar, name and the game, no card behind them.
-function Window:_buildIndexProfile(sidebar)
-    local I = Library.Index
-    local rule = create("Frame", {
-        Name = "ProfileRule",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, -I.Profile),
-        Size = UDim2.new(1, -32, 0, 1),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        Parent = sidebar,
-    })
-    create("UIGradient", {
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0.8),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-        Parent = rule,
-    })
-    local card = create("TextButton", {
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, -8),
-        Size = UDim2.new(1, -20, 0, I.Profile - 18),
-        BackgroundColor3 = I.White,
-        BackgroundTransparency = 1,
-        Text = "",
-        AutoButtonColor = false,
-        Parent = sidebar,
-    })
-    corner(card, UDim.new(0, 12))
-    local head = avatar(self, card, {
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 8, 0.5, 0),
-        Size = UDim2.fromOffset(32, 32),
-    }, I.White, 0.55, 1)
-    local online = create("Frame", {
-        AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, 1, 1, 1),
-        Size = UDim2.fromOffset(9, 9),
-        BackgroundColor3 = I.White,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = head,
-    })
-    corner(online, UDim.new(1, 0))
-    stroke(online, I.Fill, 0, 2)
-    local name = label({
-        Position = UDim2.new(0, 50, 0.5, -15),
-        Size = UDim2.new(1, -58, 0, 15),
-        TextSize = 12,
-        FontFace = Fonts.Bold,
-        TextColor3 = I.White,
-        Parent = card,
-    })
-    self:_trackName(name, "Display")
-    local gameLabel = label({
-        Position = UDim2.new(0, 50, 0.5, 1),
-        Size = UDim2.new(1, -58, 0, 13),
-        Text = "…",
-        TextSize = 11,
-        FontFace = Fonts.Regular,
-        TextColor3 = I.Dim,
-        Parent = card,
-    })
-    task.spawn(function()
-        gameLabel.Text = detectGameName()
-    end)
-    card.MouseEnter:Connect(function()
-        if not usingTouch() then
-            tween(card, { BackgroundTransparency = 0.94 }, 0.12)
-        end
-    end)
-    card.MouseLeave:Connect(function()
-        tween(card, { BackgroundTransparency = 1 }, 0.2)
-    end)
-    card.MouseButton1Click:Connect(function()
-        if self.Home then
-            self:SelectTab(self.Home)
-        end
-    end)
-    self.Profile = card
-end
-
--- Dock sidebar ----------------------------------------------------------
-
-function Window:_buildDockHeader(sidebar, header, opts)
-    local D = Library.Dock
-    local divider = sidebar:FindFirstChild("Divider")
-    if divider then
-        create("UIGradient", {
-            Rotation = 90,
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 1),
-                NumberSequenceKeypoint.new(0.16, 0.1),
-                NumberSequenceKeypoint.new(0.84, 0.1),
-                NumberSequenceKeypoint.new(1, 1),
-            }),
-            Parent = divider,
-        })
-    end
-    local disc = create("Frame", {
-        Name = "LogoMark",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0.5, 2),
-        Size = UDim2.fromOffset(40, 40),
-        BackgroundColor3 = D.Face,
-        BorderSizePixel = 0,
-        Parent = header,
-    })
-    corner(disc, UDim.new(1, 0))
-    local ring = stroke(disc, Color3.new(1, 1, 1), 0.1, 1)
-    create("UIGradient", { Color = D.Chrome, Rotation = 90, Parent = ring })
-    local logo = create("ImageLabel", {
-        Name = "Logo",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(22, 22),
-        BackgroundTransparency = 1,
-        Image = "",
-        ImageColor3 = Color3.new(1, 1, 1),
-        ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 2,
-        Parent = disc,
-    })
-    applyIcon(logo, opts.Icon or Library._defaultLogo(), true)
-    if logo.Image == Assets.Logo then
-        logo.Size = UDim2.fromScale(1, 1)
-        logo.ScaleType = Enum.ScaleType.Crop
-        corner(logo, UDim.new(1, 0))
-    elseif not logo:GetAttribute("CustomIcon") then
-        create("UIGradient", { Color = D.Chrome, Rotation = 40, Parent = logo })
-    end
-    -- The window title lives in the logo's hover label.
-    disc.MouseEnter:Connect(function()
-        if not usingTouch() then
-            self:_dockFlyoutShow(disc, tostring(self.Title), nil)
-        end
-    end)
-    disc.MouseLeave:Connect(function()
-        self:_dockFlyoutHide()
-    end)
-end
-
--- The capsule behind the orbs, and the lit orb that glides along it.
-function Window:_buildDockHighlight(tabList)
-    local D = Library.Dock
-    local sidebar = tabList.Parent
-    local stack = self._tabStack
-    local capsule = create("Frame", {
-        Name = "DockCapsule",
-        Position = UDim2.new(0, 8, 0, tabList.Position.Y.Offset - 6),
-        Size = UDim2.new(1, -16, 0, 0),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        ZIndex = 0,
-        Parent = sidebar,
-    })
-    corner(capsule, UDim.new(0, 30))
-    create("UIGradient", {
-        Rotation = 90,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.93),
-            NumberSequenceKeypoint.new(0.5, 0.97),
-            NumberSequenceKeypoint.new(1, 0.94),
-        }),
-        Parent = capsule,
-    })
-    local capsuleRim = create("UIStroke", {
-        Color = Color3.new(1, 1, 1),
-        Thickness = 1,
-        Transparency = 0,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-        Parent = capsule,
-    })
-    create("UIGradient", {
-        Color = D.Chrome,
-        Rotation = 90,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.45),
-            NumberSequenceKeypoint.new(0.5, 0.88),
-            NumberSequenceKeypoint.new(1, 0.6),
-        }),
-        Parent = capsuleRim,
-    })
-    -- The capsule hugs its orbs, up to the room the list has.
-    local function fit(instant)
-        local scale = self.Scale and math.max(self.Scale.Scale, 0.01) or 1
-        local content = stack.AbsoluteSize.Y / scale
-        local area = tabList.AbsoluteSize.Y / scale
-        local want = math.max(math.min(content + 16, area + 12), 0)
-        tween(capsule, { Size = UDim2.new(1, -16, 0, want) }, instant == true and 0 or 0.25, Enum.EasingStyle.Quint)
-    end
-    stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-    tabList:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-    task.defer(fit, true)
-
-    local orb = create("Frame", {
-        Name = "RailHighlight",
-        Position = UDim2.fromOffset(D.Inset, 2),
-        Size = UDim2.new(1, -D.Inset * 2, 0, D.Row),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 1,
-        Parent = tabList,
-    })
-    corner(orb, UDim.new(1, 0))
-    create("UIGradient", {
-        Rotation = 90,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.62),
-            NumberSequenceKeypoint.new(0.55, 0.86),
-            NumberSequenceKeypoint.new(1, 0.93),
-        }),
-        Parent = orb,
-    })
-    local orbRim = create("UIStroke", {
+    corner(circle, UDim.new(1, 0))
+    local line = create("UIStroke", {
         Color = Color3.new(1, 1, 1),
         Thickness = 1.5,
-        Transparency = 0,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-        Parent = orb,
+        Parent = circle,
     })
+    -- Only the circle's left edge is wanted: the line is solid at the open
+    -- page and fades out before it could reach the content.
     create("UIGradient", {
-        Color = D.Chrome,
-        Rotation = 90,
+        Color = Library._silver,
+        Rotation = 0,
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.05),
-            NumberSequenceKeypoint.new(0.5, 0.5),
-            NumberSequenceKeypoint.new(1, 0.8),
+            NumberSequenceKeypoint.new(0, 0.2),
+            NumberSequenceKeypoint.new(0.1, 0.72),
+            NumberSequenceKeypoint.new(0.2, 1),
+            NumberSequenceKeypoint.new(1, 1),
         }),
-        Parent = orbRim,
+        Parent = line,
     })
-    -- Soft glow around the orb, and a specular highlight across its top.
+    -- Tweening this invisible frame moves the circle; the list's scroll
+    -- position is folded in whenever either one changes.
+    local anchor = create("Frame", {
+        Name = "Anchor",
+        Size = UDim2.fromOffset(0, 0),
+        BackgroundTransparency = 1,
+        Parent = clip,
+    })
+    local function place()
+        circle.Position = UDim2.fromOffset(dial.ArcX, anchor.Position.Y.Offset - tabList.CanvasPosition.Y)
+    end
+    anchor:GetPropertyChangedSignal("Position"):Connect(place)
+    tabList:GetPropertyChangedSignal("CanvasPosition"):Connect(place)
+    self._dialArc = { Circle = circle, Anchor = anchor }
+end
+
+-- One page row. Returns the transparent button over it, which the caller
+-- wires up as tab._button.
+function Window:_dialBuildTab(tab, opts)
+    local dial = Library.Dial
+    local index = #self.Tabs + 1
+    local white = Color3.new(1, 1, 1)
+    local slot = create("Frame", {
+        Name = tab.Name,
+        Size = UDim2.new(1, 0, 0, dial.Rest),
+        BackgroundTransparency = 1,
+        LayoutOrder = index,
+        Parent = self._tabStack,
+    })
+
+    -- The arc's mark for this row: a short dash, or a lit node when open.
+    local tick = create("Frame", {
+        Name = "Tick",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, dial.ArcX, 0.5, 0),
+        Size = UDim2.fromOffset(8, 2),
+        BackgroundColor3 = white,
+        BackgroundTransparency = 0.5,
+        BorderSizePixel = 0,
+        Parent = slot,
+    })
+    corner(tick, UDim.new(1, 0))
+    Library._homeGradient(tick, Library._silver, 0)
     local halo = create("ImageLabel", {
         Name = "Halo",
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromScale(2.4, 2.4),
+        Position = UDim2.new(0, dial.ArcX, 0.5, 0),
+        Size = UDim2.fromOffset(36, 36),
         BackgroundTransparency = 1,
         Image = Assets.Glow,
-        ImageColor3 = Color3.new(1, 1, 1),
-        ImageTransparency = 0.86,
-        ZIndex = 0,
-        Parent = orb,
+        ImageColor3 = white,
+        ImageTransparency = 1,
+        Parent = slot,
     })
-    local gloss = create("Frame", {
-        Name = "Gloss",
-        AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.fromScale(0.5, 0.07),
-        Size = UDim2.fromScale(0.62, 0.34),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = orb,
-    })
-    corner(gloss, UDim.new(1, 0))
-    create("UIGradient", {
-        Rotation = 90,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.55),
-            NumberSequenceKeypoint.new(1, 1),
-        }),
-        Parent = gloss,
-    })
-    -- A small lit bead on the capsule's outer edge, level with the orb.
-    local bead = create("Frame", {
-        Name = "Bead",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(1, 2, 0.5, 0),
-        Size = UDim2.fromOffset(3, 16),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+    local node = create("Frame", {
+        Name = "Node",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, dial.ArcX, 0.5, 0),
+        Size = UDim2.fromOffset(0, 0),
+        BackgroundColor3 = white,
         BorderSizePixel = 0,
         ZIndex = 3,
-        Parent = orb,
+        Parent = slot,
     })
-    corner(bead, UDim.new(1, 0))
-    create("UIGradient", { Color = D.Chrome, Rotation = 90, Parent = bead })
-    self._dockPulse = function()
-        halo.ImageTransparency = 0.55
-        tween(halo, { ImageTransparency = 0.86 }, 0.6, Enum.EasingStyle.Quint)
-    end
-    return orb
-end
+    corner(node, UDim.new(1, 0))
+    Library._homeGradient(node, Library._silverFill, 45)
 
--- One page: a round, icon-only orb. Hover lifts it, a press squeezes it and
--- it springs back; the name floats out in the shared flyout.
-function Window:_buildDockTab(tab, button, opts, number)
-    local D = Library.Dock
-    tab._navNumber = number
-    local face = create("Frame", {
-        Name = "Face",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(1, -4, 1, -4),
-        BackgroundColor3 = D.Face,
-        BackgroundTransparency = 0.3,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = button,
-    })
-    corner(face, UDim.new(1, 0))
-    tab._face = face
-    tab._faceScale = create("UIScale", { Parent = face })
-    local ring = stroke(face, Color3.new(1, 1, 1), 0.5, 1)
-    create("UIGradient", {
-        Color = D.Chrome,
-        Rotation = 90,
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.1),
-            NumberSequenceKeypoint.new(0.5, 0.7),
-            NumberSequenceKeypoint.new(1, 0.92),
-        }),
-        Parent = ring,
-    })
-    tab._ring = ring
-    tab._halo = create("ImageLabel", {
-        Name = "Halo",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromScale(2.2, 2.2),
+    local left = dial.ArcX + 18
+    local card = create("Frame", {
+        Name = "Card",
+        Position = UDim2.fromOffset(left, 0),
+        Size = UDim2.new(1, -(left + 8), 1, 0),
+        BackgroundColor3 = white,
         BackgroundTransparency = 1,
-        Image = Assets.Glow,
-        ImageColor3 = Color3.new(1, 1, 1),
-        ImageTransparency = 1,
-        ZIndex = 1,
-        Parent = face,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = 2,
+        Parent = slot,
     })
-    local sweep
+    corner(card, UDim.new(1, 0))
+    Library._homeFace(card)
+    local rim = create("UIStroke", {
+        Color = white,
+        Transparency = 1,
+        Thickness = 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = card,
+    })
+    Library._homeGradient(rim, Library._silver, 125)
+    local playSheen = Library._homeSheen(card)
+
+    -- The medallion: dark glass with a silver ring, filled with silver when open.
+    local bubble = create("Frame", {
+        Name = "Medallion",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 10, 0.5, 0),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundColor3 = white,
+        BorderSizePixel = 0,
+        ZIndex = 3,
+        Parent = card,
+    })
+    corner(bubble, UDim.new(1, 0))
+    local bubbleFace = create("UIGradient", { Rotation = 90, Parent = bubble })
+    onTheme(bubbleFace, function()
+        bubbleFace.Color = ColorSequence.new(Theme.Surface3, Theme.Background)
+    end)
+    local bubbleRing = create("UIStroke", {
+        Color = white,
+        Thickness = 1.5,
+        Transparency = 0.3,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = bubble,
+    })
+    Library._homeGradient(bubbleRing, Library._silver, 45)
+    local fill = create("Frame", {
+        Name = "Fill",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = white,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+        Parent = bubble,
+    })
+    corner(fill, UDim.new(1, 0))
+    Library._homeGradient(fill, Library._silverFill, 45)
+
+    local icon, letter, custom = nil, nil, false
     if opts.Icon ~= nil then
-        local icon = create("ImageLabel", {
-            Name = "Icon",
+        icon = create("ImageLabel", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(20, 20),
+            Size = UDim2.fromOffset(16, 16),
             BackgroundTransparency = 1,
-            ImageColor3 = Color3.fromRGB(150, 152, 160),
+            ImageColor3 = white,
             ScaleType = Enum.ScaleType.Fit,
-            ZIndex = 3,
-            Parent = face,
+            ZIndex = 5,
+            Parent = bubble,
         })
         applyIcon(icon, opts.Icon)
-        if icon:GetAttribute("CustomIcon") then
-            icon.ImageTransparency = 0.4
-        else
-            sweep = create("UIGradient", { Color = D.Chrome, Rotation = 40, Parent = icon })
+        custom = icon:GetAttribute("CustomIcon") == true
+        if not custom then
+            Library._homeGradient(icon, Library._silver, 55)
         end
         tab._icon = icon
     else
-        -- A page without an icon gets its first letter.
-        local glyph = label({
-            Name = "Glyph",
+        letter = label({
             Size = UDim2.fromScale(1, 1),
             Text = string.upper(string.sub(tab.Name, 1, 1)),
-            TextSize = 17,
+            TextSize = 14,
             FontFace = Fonts.Bold,
-            TextColor3 = Color3.fromRGB(150, 152, 160),
+            TextColor3 = white,
             TextXAlignment = Enum.TextXAlignment.Center,
-            ZIndex = 3,
-            Parent = face,
+            ZIndex = 5,
+            Parent = bubble,
         })
-        sweep = create("UIGradient", { Color = D.Chrome, Rotation = 40, Parent = glyph })
-        tab._glyph = glyph
+        Library._homeGradient(letter, Library._silver, 55)
     end
-    tab._navGlint = function()
-        if sweep then
-            sweep.Offset = Vector2.new(-0.9, 0)
-            tween(sweep, { Offset = Vector2.new(0.9, 0) }, 0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-        end
-    end
-    button.InputBegan:Connect(function(input)
-        if isPress(input) then
-            tab._pressed = true
-            tween(tab._faceScale, { Scale = 0.86 }, 0.08, Enum.EasingStyle.Quad)
-        end
-    end)
-    button.InputEnded:Connect(function(input)
-        if isPress(input) and tab._pressed then
-            tab._pressed = false
-            self:_paintTab(tab)
-        end
-    end)
-    -- Touch has no hover: a tap names the page for a moment instead.
-    button.Activated:Connect(function()
-        if usingTouch() then
-            self:_dockFlyoutShow(button, tab.Name, number)
-            self:_dockFlyoutHide(1.4)
-        end
-    end)
-end
 
-function Window:_paintDockTab(tab, instant)
-    local D = Library.Dock
-    local selected = self.CurrentTab == tab
-    local focused = tab._tabFocused == true
-    local hovered = tab._tabHovered == true
-    local lit = selected or focused or hovered
-    local duration = instant and 0 or 0.18
-    tab._marker.Visible = false
-    tween(tab._stroke, { Color = D.White, Transparency = focused and 0.3 or 1 }, duration)
-    -- The selected orb is drawn by the gliding highlight, so its face clears.
-    tween(tab._face, {
-        BackgroundColor3 = (hovered and not selected) and D.FaceHover or D.Face,
-        BackgroundTransparency = selected and 1 or (hovered and 0.05 or 0.3),
-    }, duration, nil, nil, true)
-    tween(tab._ring, { Transparency = selected and 1 or (lit and 0.1 or 0.5) }, duration)
-    local tint = selected and Color3.new(1, 1, 1) or (lit and Color3.fromRGB(214, 217, 224) or Color3.fromRGB(150, 152, 160))
-    if tab._icon then
-        if tab._icon:GetAttribute("CustomIcon") then
-            tween(tab._icon, { ImageTransparency = lit and 0 or 0.4 }, duration)
-        else
-            tween(tab._icon, { ImageColor3 = tint }, duration, nil, nil, true)
-        end
-    end
-    if tab._glyph then
-        tween(tab._glyph, { TextColor3 = tint }, duration, nil, nil, true)
-    end
-    local strength = math.clamp(tonumber(Library.IconGlow) or 1, 0, 1)
-    tween(tab._halo, { ImageTransparency = 1 - (selected and 0.3 or (hovered and 0.14 or 0)) * strength }, instant and 0 or 0.25)
-    if not tab._pressed then
-        tween(tab._faceScale, { Scale = (hovered and not selected) and 1.08 or 1 }, instant and 0 or 0.3, Enum.EasingStyle.Back)
-    end
-    if not instant and ((selected and not tab._navSelected) or (hovered and not tab._navHovered)) then
-        tab._navGlint()
-    end
-    if hovered ~= (tab._navHovered == true) then
-        if hovered then
-            self:_dockFlyoutShow(tab._button, tab.Name, tab._navNumber)
-        else
-            self:_dockFlyoutHide()
-        end
-    end
-    tab._navSelected = selected
-    tab._navHovered = hovered
-end
-
--- The shared name flyout: a black pill with a chrome rim that floats out to
--- the right of whatever is hovered. Lives on the window body so the sidebar
--- does not clip it.
-function Window:_dockFlyout()
-    local fly = self._dockFly
-    if fly then
-        return fly
-    end
-    local D = Library.Dock
-    local frame = create("Frame", {
-        Name = "DockFlyout",
+    local name = label({
         AnchorPoint = Vector2.new(0, 0.5),
-        Size = UDim2.fromOffset(0, 32),
-        AutomaticSize = Enum.AutomaticSize.X,
-        BackgroundColor3 = D.Fill,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 12,
-        Parent = self.Body,
+        Position = UDim2.new(0, 52, 0.5, 0),
+        Size = UDim2.new(1, -86, 0, 18),
+        Text = tab.Name,
+        TextSize = 13,
+        TextColor3 = Theme.Muted,
+        ZIndex = 3,
+        Parent = card,
     })
-    corner(frame, UDim.new(1, 0))
-    local rim = stroke(frame, Color3.new(1, 1, 1), 1, 1)
-    create("UIGradient", { Color = D.Chrome, Rotation = 60, Parent = rim })
-    padding(frame, 14, 16, 0, 0)
-    create("UIListLayout", {
-        FillDirection = Enum.FillDirection.Horizontal,
-        VerticalAlignment = Enum.VerticalAlignment.Center,
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, 8),
-        Parent = frame,
+    tab._label = name
+    local desc = label({
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 52, 0.5, 4),
+        Size = UDim2.new(1, -74, 0, 14),
+        Text = opts.Desc or "",
+        TextSize = 11,
+        FontFace = Fonts.Regular,
+        TextColor3 = Theme.Muted,
+        TextTransparency = 1,
+        ZIndex = 3,
+        Parent = card,
     })
     local number = label({
-        Name = "Number",
-        LayoutOrder = 1,
-        Size = UDim2.fromOffset(0, 32),
-        AutomaticSize = Enum.AutomaticSize.X,
-        Text = "",
-        TextSize = 11,
-        TextColor3 = D.Dim,
-        TextTransparency = 1,
-        TextTruncate = Enum.TextTruncate.None,
-        ZIndex = 13,
-        Parent = frame,
-    })
-    local name = label({
-        Name = "Name",
-        LayoutOrder = 2,
-        Size = UDim2.fromOffset(0, 32),
-        AutomaticSize = Enum.AutomaticSize.X,
-        Text = "",
-        TextSize = 13,
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -18, 0.5, 0),
+        Size = UDim2.fromOffset(22, 12),
+        Text = string.format("%02d", index),
+        TextSize = 10,
         FontFace = Fonts.Bold,
-        TextColor3 = D.White,
-        TextTransparency = 1,
-        TextTruncate = Enum.TextTruncate.None,
-        ZIndex = 13,
-        Parent = frame,
+        TextColor3 = Theme.Muted,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = 3,
+        Parent = card,
     })
-    fly = { Frame = frame, Rim = rim, Number = number, Name = name, Shown = false }
-    self._dockFly = fly
-    return fly
-end
 
-function Window:_dockFlyoutFade(on, duration)
-    local fly = self._dockFly
-    tween(fly.Frame, { BackgroundTransparency = on and 0.06 or 1 }, duration, nil, nil, true)
-    tween(fly.Rim, { Transparency = on and 0.15 or 1 }, duration)
-    tween(fly.Name, { TextTransparency = on and 0 or 1 }, duration)
-    tween(fly.Number, { TextTransparency = on and 0.1 or 1 }, duration)
-end
-
-function Window:_dockFlyoutShow(anchor, text, number)
-    local fly = self:_dockFlyout()
-    self._dockFlyToken = (self._dockFlyToken or 0) + 1
-    fly.Name.Text = text
-    fly.Number.Text = number and string.format("%02d", number) or ""
-    fly.Number.Visible = number ~= nil
-    local scale = math.max(self.Scale.Scale, 0.01)
-    local x = (self.SidebarWidth or Library.Dock.Width) + 4
-    local y = (anchor.AbsolutePosition.Y + anchor.AbsoluteSize.Y / 2 - self.Body.AbsolutePosition.Y) / scale
-    if not fly.Shown then
-        fly.Shown = true
-        fly.Frame.Position = UDim2.fromOffset(x - 8, y)
-        fly.Frame.Visible = true
-        self:_dockFlyoutFade(true, 0.16)
-        tween(fly.Frame, { Position = UDim2.fromOffset(x, y) }, 0.22, Enum.EasingStyle.Quint)
-    else
-        tween(fly.Frame, { Position = UDim2.fromOffset(x, y) }, 0.16, Enum.EasingStyle.Quint)
-    end
-end
-
--- A short delay lets the flyout glide to the next orb instead of blinking.
-function Window:_dockFlyoutHide(delaySeconds)
-    local fly = self._dockFly
-    if not fly or not fly.Shown then
-        return
-    end
-    self._dockFlyToken = (self._dockFlyToken or 0) + 1
-    local token = self._dockFlyToken
-    task.delay(delaySeconds or 0.06, function()
-        if self._destroyed or token ~= self._dockFlyToken or not fly.Shown then
-            return
-        end
-        fly.Shown = false
-        self:_dockFlyoutFade(false, 0.14)
-        task.delay(0.16, function()
-            if token == self._dockFlyToken and not fly.Shown then
-                fly.Frame.Visible = false
-            end
-        end)
-    end)
-end
-
--- The foot of the dock: the avatar in a chrome ring; click opens Home.
-function Window:_buildDockProfile(sidebar)
-    local D = Library.Dock
-    local card = create("TextButton", {
-        Name = "Profile",
-        AnchorPoint = Vector2.new(0.5, 1),
-        Position = UDim2.new(0.5, 0, 1, -12),
-        Size = UDim2.fromOffset(48, 48),
-        BackgroundColor3 = D.White,
+    local button = create("TextButton", {
+        Name = "Hit",
+        Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Text = "",
         AutoButtonColor = false,
-        Parent = sidebar,
+        Selectable = true,
+        ZIndex = 6,
+        Parent = slot,
     })
-    corner(card, UDim.new(1, 0))
-    local head = avatar(self, card, {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(38, 38),
-    }, D.White, 0.4, 1)
-    local headScale = create("UIScale", { Parent = head })
-    local online = create("Frame", {
-        AnchorPoint = Vector2.new(1, 1),
-        Position = UDim2.new(1, 1, 1, 1),
-        Size = UDim2.fromOffset(9, 9),
-        BackgroundColor3 = D.White,
-        BorderSizePixel = 0,
-        ZIndex = 2,
-        Parent = head,
-    })
-    corner(online, UDim.new(1, 0))
-    stroke(online, D.Fill, 0, 2)
-    card.MouseEnter:Connect(function()
-        if not usingTouch() then
-            tween(headScale, { Scale = 1.08 }, 0.25, Enum.EasingStyle.Back)
-            self:_dockFlyoutShow(card, "Home", nil)
+    tab._stroke = rim
+    tab._marker = tick
+    tab._dial = {
+        Slot = slot, Card = card, Rim = rim, Bubble = bubble, Ring = bubbleRing, Fill = fill,
+        Icon = icon, Letter = letter, Custom = custom, Name = name, Desc = desc, Number = number,
+        Tick = tick, Node = node, Halo = halo, Sheen = playSheen, HasDesc = (opts.Desc or "") ~= "",
+    }
+    return button
+end
+
+-- Paints one page row from its distance to the open page, the arc, and its
+-- hover and focus state.
+function Window:_dialStyle(tab, instant)
+    local parts = tab._dial
+    if not parts then
+        return
+    end
+    local dial = Library.Dial
+    local selected = self.CurrentTab == tab
+    local hovered, focused = tab._tabHovered == true, tab._tabFocused == true
+    local lit = selected or hovered or focused
+    local distance = math.min(math.abs(tab._dialD or 1), #dial.Fade - 1)
+    local opacity = selected and 1 or dial.Fade[distance + 1]
+    if hovered or focused then
+        opacity = math.max(opacity, 0.95)
+    end
+    local raw = tab._dialRaw or 0
+    local indent = selected and 0 or math.min(raw * 0.8, 46)
+    if hovered and not selected then
+        indent = math.max(indent - 4, 0)
+    end
+    local left = dial.ArcX + 18 + indent
+    local duration = instant and 0 or 0.34
+    local quint = Enum.EasingStyle.Quint
+    local quick = instant and 0 or 0.2
+
+    tween(parts.Card, {
+        Position = UDim2.fromOffset(left, 0),
+        Size = UDim2.new(1, -(left + 8), 1, 0),
+        BackgroundTransparency = selected and 0 or (hovered and 0.72 or 1),
+    }, duration, quint)
+    tween(parts.Rim, {
+        Transparency = focused and 0.15 or (selected and 0.35 or (hovered and 0.7 or 1)),
+    }, quick)
+
+    local size = selected and 36 or 30
+    tween(parts.Bubble, {
+        Size = UDim2.fromOffset(size, size),
+        BackgroundTransparency = 0.1 + (1 - opacity) * 0.9,
+    }, duration, quint)
+    tween(parts.Ring, { Transparency = selected and 0.2 or (0.3 + (1 - opacity) * 0.7) }, quick)
+    tween(parts.Fill, { BackgroundTransparency = selected and 0 or 1 }, quick)
+
+    if parts.Icon then
+        local iconSize = selected and 18 or 16
+        local props = { Size = UDim2.fromOffset(iconSize, iconSize) }
+        if parts.Custom then
+            props.ImageTransparency = selected and 0 or math.clamp(1 - opacity * 0.7, 0.3, 1)
+        else
+            props.ImageColor3 = selected and Theme.AccentDark or Color3.new(1, 1, 1)
+            props.ImageTransparency = selected and 0 or (1 - opacity)
         end
-    end)
-    card.MouseLeave:Connect(function()
-        tween(headScale, { Scale = 1 }, 0.2, Enum.EasingStyle.Quint)
-        self:_dockFlyoutHide()
-    end)
-    card.InputBegan:Connect(function(input)
-        if isPress(input) then
-            tween(headScale, { Scale = 0.9 }, 0.08, Enum.EasingStyle.Quad)
+        tween(parts.Icon, props, duration, quint)
+    end
+    if parts.Letter then
+        tween(parts.Letter, {
+            TextColor3 = selected and Theme.AccentDark or Color3.new(1, 1, 1),
+            TextTransparency = selected and 0 or (1 - opacity),
+        }, quick)
+    end
+
+    local stacked = selected and parts.HasDesc
+    parts.Name.FontFace = selected and Fonts.Bold or Fonts.Medium
+    tween(parts.Name, {
+        Position = UDim2.new(0, 52, 0.5, stacked and -9 or 0),
+        TextSize = selected and 14 or 13,
+        TextColor3 = lit and Theme.Text or Theme.Muted,
+        TextTransparency = 1 - opacity,
+    }, duration, quint)
+    tween(parts.Desc, {
+        Position = UDim2.new(0, 52, 0.5, stacked and 9 or 4),
+        TextTransparency = stacked and 0.1 or 1,
+    }, duration, quint)
+    tween(parts.Number, { TextTransparency = 1 - opacity * (selected and 0.55 or 0.4) }, quick)
+
+    local arcX = UDim2.new(0, dial.ArcX + raw, 0.5, 0)
+    tween(parts.Tick, {
+        Position = arcX,
+        BackgroundTransparency = selected and 1 or (1 - 0.55 * opacity),
+    }, duration, quint)
+    tween(parts.Node, {
+        Position = arcX,
+        Size = selected and UDim2.fromOffset(11, 11) or UDim2.fromOffset(0, 0),
+    }, duration, Enum.EasingStyle.Back)
+    tween(parts.Halo, {
+        Position = arcX,
+        ImageTransparency = selected and 0.55 or 1,
+    }, duration, quint)
+
+    if not instant and ((selected and not tab._dialSelected) or (hovered and not tab._dialHovered)) then
+        parts.Sheen()
+    end
+    tab._dialSelected, tab._dialHovered = selected, hovered
+end
+
+-- Lays every row out for the open page: heights (the open row is taller),
+-- indent along the arc, fade, and the arc itself.
+function Window:_dialArrange(instant)
+    local dial = Library.Dial
+    local tabs = self.Tabs
+    if #tabs == 0 then
+        return
+    end
+    local selected = table.find(tabs, self.CurrentTab) or 1
+    self._dialKey = selected * 1000 + #tabs
+    local centres = {}
+    local y = 2
+    for index = 1, #tabs do
+        local height = index == selected and dial.Active or dial.Rest
+        centres[index] = y + height / 2
+        y += height + dial.Gap
+    end
+    local duration = instant and 0 or 0.34
+    local radius = dial.Radius
+    for index, tab in ipairs(tabs) do
+        local parts = tab._dial
+        if parts then
+            local dy = math.min(math.abs(centres[index] - centres[selected]), radius - 1)
+            tab._dialD = index - selected
+            tab._dialRaw = radius - math.sqrt(radius * radius - dy * dy)
+            tween(parts.Slot, {
+                Size = UDim2.new(1, 0, 0, index == selected and dial.Active or dial.Rest),
+            }, duration, Enum.EasingStyle.Quint)
+            self:_dialStyle(tab, instant)
         end
-    end)
-    card.InputEnded:Connect(function(input)
-        if isPress(input) then
-            tween(headScale, { Scale = 1 }, 0.25, Enum.EasingStyle.Back)
+    end
+    local arc = self._dialArc
+    if arc then
+        arc.Circle.Visible = true
+        tween(arc.Anchor, { Position = UDim2.fromOffset(0, centres[selected]) }, duration, Enum.EasingStyle.Quint)
+    end
+end
+
+-- Called in place of the old tab painting. A change of the open page
+-- re-lays every row out; hover and focus only touch the one row.
+function Window:_dialPaint(tab, instant)
+    if self.CurrentTab == tab then
+        local key = (table.find(self.Tabs, tab) or 0) * 1000 + #self.Tabs
+        if self._dialKey ~= key then
+            self:_dialArrange(instant)
+            return
         end
-    end)
-    card.MouseButton1Click:Connect(function()
-        if self.Home then
-            self:SelectTab(self.Home)
-        end
-    end)
-    self.Profile = card
+    end
+    self:_dialStyle(tab, instant)
 end
 
 function Window:_paintTab(tab, instant)
-    if self.SidebarStyle == "Index" then
-        return self:_paintIndexTab(tab, instant)
-    elseif self.SidebarStyle == "Dock" then
-        return self:_paintDockTab(tab, instant)
+    if self.SidebarStyle == "Dial" then
+        return self:_dialPaint(tab, instant)
     end
     local selected = self.CurrentTab == tab
     local focused, hovered = tab._tabFocused, tab._tabHovered
@@ -19320,9 +18745,14 @@ function Window:Tab(opts, icon)
     }, Tab)
 
     local rail = self.SidebarStyle == "Rail"
-    local button = create("TextButton", {
+    local button, hasIcon
+    if self.SidebarStyle == "Dial" then
+        button = self:_dialBuildTab(tab, opts)
+        hasIcon = opts.Icon ~= nil
+    else
+    button = create("TextButton", {
         Name = tab.Name,
-        Size = UDim2.new(1, 0, 0, Library._navValue(self.SidebarStyle, "Row", rail and Library.Rail.Tile or TAB_TILE_HEIGHT)),
+        Size = UDim2.new(1, 0, 0, rail and Library.Rail.Tile or TAB_TILE_HEIGHT),
         BackgroundColor3 = Theme.Surface3,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -19332,7 +18762,7 @@ function Window:Tab(opts, icon)
         LayoutOrder = #self.Tabs + 1,
         Parent = self._tabStack,
     })
-    corner(button, self.SidebarStyle == "Dock" and UDim.new(1, 0) or UDim.new(0, (rail or self.SidebarStyle == "Index") and 12 or 8))
+    corner(button, UDim.new(0, rail and 12 or 8))
     tab._button = button
     tab._stroke = stroke(button, Theme.Stroke, 1)
     tab._marker = create("Frame", {
@@ -19347,13 +18777,8 @@ function Window:Tab(opts, icon)
     })
     corner(tab._marker, UDim.new(1, 0))
 
-    local hasIcon = opts.Icon ~= nil
-    if self.SidebarStyle == "Index" then
-        self:_buildIndexTab(tab, button, opts, #self.Tabs + 1)
-    elseif self.SidebarStyle == "Dock" then
-        self:_buildDockTab(tab, button, opts, #self.Tabs + 1)
-    end
-    if hasIcon and self.SidebarStyle ~= "Index" and self.SidebarStyle ~= "Dock" then
+    hasIcon = opts.Icon ~= nil
+    if hasIcon then
         -- Rail: the icon sits centred above the label. Wide: it leads the row.
         local iconImage = create("ImageLabel", {
             AnchorPoint = Vector2.new(0.5, 0.5),
@@ -19373,9 +18798,7 @@ function Window:Tab(opts, icon)
         -- The selected tab's icon glows; _paintTab fades it in and out.
         tab._bloom = Library._iconBloom(iconImage, false)
     end
-    if self.SidebarStyle == "Index" or self.SidebarStyle == "Dock" then
-        -- The Index or Dock row was built above.
-    elseif rail then
+    if rail then
         tab._label = label({
             AnchorPoint = Vector2.new(0, hasIcon and 1 or 0),
             Position = hasIcon and UDim2.new(0, 4, 1, -9) or UDim2.fromOffset(4, 0),
@@ -19395,6 +18818,7 @@ function Window:Tab(opts, icon)
             TextColor3 = Theme.Muted,
             Parent = button,
         })
+    end
     end
 
     local page = create("Frame", {
@@ -19490,10 +18914,16 @@ function Window:Tab(opts, icon)
     tab.Desc = opts.Desc
 
     table.insert(self.Tabs, tab)
-    self:_refreshIndexCount()
     -- Home's tab buttons list every other tab; let it catch up.
     if self._homeShortcutsRefresh then
         task.defer(self._homeShortcutsRefresh)
+    end
+    if self.SidebarStyle == "Dial" then
+        task.defer(function()
+            if not self._destroyed then
+                self:_dialArrange(self.CurrentTab == nil)
+            end
+        end)
     end
     if #self.Tabs == 1 then
         task.defer(function()
@@ -20138,22 +19568,13 @@ function Window:_moveRailHighlight(tab, instant)
         end
         local scale = math.max(self.Scale.Scale, 0.01)
         local y = (tab._button.AbsolutePosition.Y - self._tabStack.AbsolutePosition.Y) / scale + 2
-        local style = self.SidebarStyle
-        local inset = Library._navValue(style, "Inset", 8)
-        local height = Library._navValue(style, "Row", Library.Rail.Tile)
-        local target = { Position = UDim2.fromOffset(inset, y), Size = UDim2.new(1, -inset * 2, 0, height) }
+        local target = { Position = UDim2.fromOffset(8, y), Size = UDim2.new(1, -16, 0, Library.Rail.Tile) }
         if instant or not highlight.Visible then
             highlight.Visible = true
             highlight.Position = target.Position
             highlight.Size = target.Size
         else
-            -- The Dock orb overshoots a touch and settles; the others glide.
-            tween(highlight, target, 0.38, style == "Dock" and Enum.EasingStyle.Back or Enum.EasingStyle.Quint)
-            if style == "Index" and self._indexShine then
-                self._indexShine()
-            elseif style == "Dock" and self._dockPulse then
-                self._dockPulse()
-            end
+            tween(highlight, target, 0.38, Enum.EasingStyle.Quint)
         end
     end)
 end
@@ -20529,7 +19950,7 @@ function Window:_playOpenEffect()
     effect.Band.Offset = Vector2.new(-1, 0)
     tween(effect.Band, { Offset = Vector2.new(1, 0) }, 0.62, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
     -- Iris: light bursts out of the logo and fades.
-    local logoX = self.SidebarStyle == "Rail" and (self.SidebarWidth or 108) / 2 or (self.SidebarStyle == "Index" and 33 or (self.SidebarStyle == "Dock" and Library.Dock.Width / 2 or 30))
+    local logoX = self.SidebarStyle == "Rail" and (self.SidebarWidth or 108) / 2 or 30
     effect.Burst.Position = UDim2.fromOffset(logoX, 36)
     effect.Burst.Size = UDim2.fromOffset(20, 20)
     effect.Burst.ImageTransparency = 0.15
