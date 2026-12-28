@@ -8,7 +8,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Lighting = game:GetService("Lighting")
 
 --[[
-    Yin Hub UI library - "Orbit" redesign
+    Yin Hub UI library - "Orbit" redesign, monochrome chrome theme
     Layout: game banner (game icon, game name, live chips, player capsule, window controls)
             -> scrolling nav strip (Dashboard + your tabs) + search + settings
             -> content area (collapsible section cards, two columns)
@@ -28,19 +28,19 @@ local NightZSettings = {
     Background = "rbxassetid://115220596100552", -- image behind the game banner ("" = no image)
     BackgroundOpacity = 0.35,
     Size = Vector2.new(900, 520),
-    Accent = Color3.fromRGB(139, 108, 255),
-    Accent2 = Color3.fromRGB(58, 224, 206),
-    OnAccent = Color3.fromRGB(255, 255, 255),
-    Ink = Color3.fromRGB(10, 11, 17),
-    Surface = Color3.fromRGB(21, 23, 35),
-    Surface2 = Color3.fromRGB(30, 32, 48),
-    Black = Color3.fromRGB(10, 11, 17),
-    White = Color3.fromRGB(242, 243, 250),
-    Muted = Color3.fromRGB(150, 154, 174),
-    Off = Color3.fromRGB(50, 52, 70),
-    Good = Color3.fromRGB(80, 220, 150),
-    Warn = Color3.fromRGB(255, 184, 77),
-    Bad = Color3.fromRGB(255, 92, 108),
+    Accent = Color3.fromRGB(244, 244, 248),  -- white
+    Accent2 = Color3.fromRGB(168, 171, 182), -- silver
+    OnAccent = Color3.fromRGB(8, 8, 10),     -- text that sits on a white/chrome fill
+    Ink = Color3.fromRGB(8, 8, 10),
+    Surface = Color3.fromRGB(20, 20, 24),
+    Surface2 = Color3.fromRGB(30, 30, 35),
+    Black = Color3.fromRGB(8, 8, 10),
+    White = Color3.fromRGB(246, 246, 248),
+    Muted = Color3.fromRGB(152, 152, 160),
+    Off = Color3.fromRGB(50, 50, 56),
+    Good = Color3.fromRGB(236, 238, 244),    -- status shades are monochrome too
+    Warn = Color3.fromRGB(186, 190, 202),
+    Bad = Color3.fromRGB(128, 132, 146),
     NoGethui = false,
     Folder = "YinZ",
     ToggleKey = Enum.KeyCode.RightControl,
@@ -70,6 +70,14 @@ local NightZSettings = {
 }
 
 local T = NightZSettings
+
+-- smooth chrome: white -> light silver -> white -> deeper silver
+T.Chrome = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(196, 198, 208)),
+    ColorSequenceKeypoint.new(0.7, Color3.fromRGB(250, 250, 252)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(172, 175, 186)),
+})
 
 local NightZ = {}
 local InstanceUtility = {}
@@ -161,7 +169,7 @@ end
 InstanceUtility.Gradient = function(Parent: Instance, Rotation: number?, A: Color3?, B: Color3?)
     return InstanceUtility.Create("UIGradient", {
         Rotation = Rotation or 0,
-        Color = ColorSequence.new(A or T.Accent, B or T.Accent2),
+        Color = (A or B) and ColorSequence.new(A or T.Accent, B or T.Accent2) or T.Chrome,
     }, Parent)
 end
 
@@ -326,7 +334,7 @@ ControlUtility.AddToggle = function(Tab: { [string]: any }, Config: { [string]: 
         Toggle.Value = Value
 
         InstanceUtility.Tween(Fill, 0.22, { BackgroundTransparency = Value and 0 or 1 })
-        InstanceUtility.Tween(Knob, 0.22, { Position = UDim2.fromOffset(Value and 23 or 3, 3) })
+        InstanceUtility.Tween(Knob, 0.22, { Position = UDim2.fromOffset(Value and 23 or 3, 3), BackgroundColor3 = Value and T.Ink or Color3.new(1, 1, 1) })
         InstanceUtility.Tween(Glow, 0.22, { Transparency = Value and 0.6 or 1 })
         InstanceUtility.Tween(Bar, 0.22, { BackgroundTransparency = Value and 0 or 1 })
 
@@ -366,7 +374,7 @@ ControlUtility.AddButton = function(Tab: { [string]: any }, Config: { [string]: 
 
     Row.MouseEnter:Connect(function()
         InstanceUtility.Tween(Chip, 0.15, { BackgroundTransparency = 0.1 })
-        InstanceUtility.Tween(Arrow, 0.15, { ImageColor3 = Color3.new(1, 1, 1) })
+        InstanceUtility.Tween(Arrow, 0.15, { ImageColor3 = T.Ink })
     end)
 
     Row.MouseLeave:Connect(function()
@@ -519,7 +527,7 @@ ControlUtility.AddSlider = function(Tab: { [string]: any }, Config: { [string]: 
     }, Track)
 
     InstanceUtility.Corner(Knob, 8)
-    InstanceUtility.Stroke(Knob, T.Accent, 0.1, 2.5)
+    InstanceUtility.Stroke(Knob, T.Ink, 0, 2.5)
 
     Slider.Set = function(Value: number)
         local v = math.clamp(Min + math.floor((Value - Min) / Step + 0.5) * Step, Min, Max)
@@ -755,7 +763,7 @@ ControlUtility.AddInput = function(Tab: { [string]: any }, Config: { [string]: a
         FontFace = T.Fonts.Medium,
         Text = Input.Value,
         PlaceholderText = Config.Placeholder or "Type here",
-        PlaceholderColor3 = Color3.fromRGB(118, 122, 142),
+        PlaceholderColor3 = Color3.fromRGB(122, 122, 130),
         TextSize = 13,
         TextColor3 = T.White,
         ClearTextOnFocus = false,
@@ -1189,7 +1197,7 @@ end
 TabUtility.PaintPill = function(Pill: TextButton, On: boolean)
     InstanceUtility.Tween(Pill, 0.2, {
         BackgroundTransparency = On and 0.1 or 1,
-        TextColor3 = On and Color3.new(1, 1, 1) or T.Muted,
+        TextColor3 = On and T.Ink or T.Muted,
     })
 end
 
@@ -1267,8 +1275,8 @@ TabUtility.PaintSide = function(Window: { [string]: any }, Tab: { [string]: any 
     local Active = Window.Current == Tab.PageName
 
     InstanceUtility.Tween(Tab.SideItem, 0.2, { BackgroundTransparency = Active and 0.08 or (Hover and 0.9 or 1) })
-    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = (Active or Hover) and Color3.new(1, 1, 1) or T.Muted })
-    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = (Active or Hover) and Color3.new(1, 1, 1) or T.Muted })
+    InstanceUtility.Tween(Tab.SideIcon, 0.2, { ImageColor3 = Active and T.Ink or (Hover and Color3.new(1, 1, 1) or T.Muted) })
+    InstanceUtility.Tween(Tab.SideName, 0.2, { TextColor3 = Active and T.Ink or (Hover and Color3.new(1, 1, 1) or T.Muted) })
 end
 
 TabUtility.AddChip = function(Window: { [string]: any }, Tab: { [string]: any }, Order: number)
@@ -1822,7 +1830,7 @@ DashboardUtility.Build = function(Window: { [string]: any }, Config: { [string]:
         InstanceUtility.Corner(Tag, 11)
         InstanceUtility.Gradient(Tag, 45)
 
-        local Glyph = InstanceUtility.Icon(Tag, Tab.Icon, 18, UDim2.fromOffset(9, 9), Color3.new(1, 1, 1))
+        local Glyph = InstanceUtility.Icon(Tag, Tab.Icon, 18, UDim2.fromOffset(9, 9), T.Ink)
 
         if Glyph.Image == "" then
             Glyph.Image = T.Icons["settings"]
@@ -2067,16 +2075,16 @@ AboutUtility.Build = function(Window: { [string]: any }, Config: { [string]: any
     end
 
     LinkCard(1, "YouTube", YouTube, function(Holder)
-        local Red = Box(Holder, Color3.fromRGB(255, 0, 0), UDim2.fromOffset(0, 3), UDim2.fromOffset(22, 16))
+        local Red = Box(Holder, Color3.fromRGB(240, 240, 244), UDim2.fromOffset(0, 3), UDim2.fromOffset(22, 16))
         InstanceUtility.Corner(Red, 5)
-        Box(Red, Color3.new(1, 1, 1), UDim2.fromOffset(7, 4), UDim2.fromOffset(8, 8), false, 45)
-        Box(Red, Color3.fromRGB(255, 0, 0), UDim2.fromOffset(2, 0), UDim2.fromOffset(7, 16))
+        Box(Red, T.Ink, UDim2.fromOffset(7, 4), UDim2.fromOffset(8, 8), false, 45)
+        Box(Red, Color3.fromRGB(240, 240, 244), UDim2.fromOffset(2, 0), UDim2.fromOffset(7, 16))
     end)
 
     LinkCard(2, "TikTok", TikTok, function(Holder)
         for _, Layer in ipairs({
-            { Color3.fromRGB(37, 244, 238), -1.5, 1 },
-            { Color3.fromRGB(254, 44, 85), 1.5, -1 },
+            { Color3.fromRGB(150, 154, 166), -1.5, 1 },
+            { Color3.fromRGB(96, 98, 110), 1.5, -1 },
             { Color3.new(1, 1, 1), 0, 0 },
         }) do
             local dx, dy = Layer[2], Layer[3]
@@ -2087,7 +2095,7 @@ AboutUtility.Build = function(Window: { [string]: any }, Config: { [string]: any
     end)
 
     LinkCard(3, "Discord", Discord, function(Holder)
-        InstanceUtility.Icon(Holder, "message-circle", 22, UDim2.fromOffset(0, 0), Color3.fromRGB(110, 124, 255))
+        InstanceUtility.Icon(Holder, "message-circle", 22, UDim2.fromOffset(0, 0), Color3.new(1, 1, 1))
     end)
 
     -- creator strip
@@ -2786,13 +2794,13 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     InstanceUtility.Corner(Window.Main, 22)
     InstanceUtility.Create("UIGradient", {
         Rotation = 90,
-        Color = ColorSequence.new(Color3.fromRGB(15, 16, 26), Color3.fromRGB(8, 9, 14)),
+        Color = ColorSequence.new(Color3.fromRGB(17, 17, 20), Color3.fromRGB(5, 5, 7)),
     }, Window.Main)
 
     -- rim: accent-to-mint gradient that slowly rotates
     local EdgeStroke = InstanceUtility.Stroke(Window.Main, Color3.new(1, 1, 1), 0.2, 1.5)
     local EdgeGradient = InstanceUtility.Create("UIGradient", {
-        Color = ColorSequence.new(T.Accent, T.Accent2),
+        Color = T.Chrome,
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.2),
             NumberSequenceKeypoint.new(0.5, 0.88),
@@ -2817,8 +2825,8 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         return Frame
     end
 
-    local BlobA = Blob(T.Accent, 420, 0.9)
-    local BlobB = Blob(T.Accent2, 460, 0.93)
+    local BlobA = Blob(T.Accent, 420, 0.95)
+    local BlobB = Blob(T.Accent2, 460, 0.96)
 
     table.insert(Window.Connections, RunService.Heartbeat:Connect(function()
         local t = os.clock()
@@ -2902,6 +2910,33 @@ NightZ.CreateWindow = function(Config: { [string]: any })
             NumberSequenceKeypoint.new(1, 0.86),
         }),
     }, BannerWash)
+
+    -- slow chrome shine that sweeps across the banner
+    local Shine = InstanceUtility.Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(-0.3, 0.5),
+        Size = UDim2.fromOffset(110, 240),
+        Rotation = 20,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 2,
+    }, Banner)
+
+    InstanceUtility.Create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0.9),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, Shine)
+
+    task.spawn(function()
+        while Window.Gui and Window.Gui.Parent do
+            Shine.Position = UDim2.fromScale(-0.3, 0.5)
+            TweenService:Create(Shine, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.fromScale(1.3, 0.5) }):Play()
+            task.wait(8)
+        end
+    end)
 
     -- game icon (falls back to the hub logo for unpublished places)
     local IconFrame = InstanceUtility.Create("ImageLabel", {
@@ -3046,11 +3081,11 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         InstanceUtility.Corner(Button, 9)
 
         Button.MouseEnter:Connect(function()
-            InstanceUtility.Tween(Button, 0.12, { BackgroundColor3 = Hot, BackgroundTransparency = 0.35 })
+            InstanceUtility.Tween(Button, 0.12, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, TextColor3 = T.Ink })
         end)
 
         Button.MouseLeave:Connect(function()
-            InstanceUtility.Tween(Button, 0.15, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.9 })
+            InstanceUtility.Tween(Button, 0.15, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.9, TextColor3 = T.White })
         end)
 
         Button.MouseButton1Click:Connect(Click)
@@ -3107,7 +3142,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
         BackgroundTransparency = 0.05,
         FontFace = Fonts.Medium,
         PlaceholderText = "Search...",
-        PlaceholderColor3 = Color3.fromRGB(128, 132, 152),
+        PlaceholderColor3 = Color3.fromRGB(126, 126, 134),
         Text = "",
         TextSize = 13,
         TextColor3 = White,
@@ -3136,13 +3171,13 @@ NightZ.CreateWindow = function(Config: { [string]: any })
     }, Window.SearchBox)
 
     InstanceUtility.Corner(Lens, 6)
-    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(205, 208, 222), Thickness = 1.6 }, Lens)
+    InstanceUtility.Create("UIStroke", { Color = Color3.fromRGB(206, 206, 212), Thickness = 1.6 }, Lens)
 
     InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(-14, 24),
         Size = UDim2.fromOffset(1.6, 6),
         Rotation = -45,
-        BackgroundColor3 = Color3.fromRGB(205, 208, 222),
+        BackgroundColor3 = Color3.fromRGB(206, 206, 212),
         BorderSizePixel = 0,
     }, Window.SearchBox)
 
@@ -3171,11 +3206,11 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     InstanceUtility.Corner(Window.Gear, 19)
     InstanceUtility.Gradient(Window.Gear, 45)
-    InstanceUtility.Icon(Window.Gear, "settings", 18, UDim2.new(0.5, -9, 0.5, -9), Color3.new(1, 1, 1))
+    Window.GearIcon = InstanceUtility.Icon(Window.Gear, "settings", 18, UDim2.new(0.5, -9, 0.5, -9), Color3.new(1, 1, 1))
 
     Window.Gear.MouseEnter:Connect(function()
         if Window.Current ~= "Settings" then
-            InstanceUtility.Tween(Window.Gear, 0.15, { BackgroundTransparency = 0.6 })
+            InstanceUtility.Tween(Window.Gear, 0.15, { BackgroundTransparency = 0.75 })
         end
     end)
 
@@ -3191,6 +3226,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
 
     Window.PaintNav = function()
         InstanceUtility.Tween(Window.Gear, 0.2, { BackgroundTransparency = Window.Current == "Settings" and 0.1 or 0.9 })
+        InstanceUtility.Tween(Window.GearIcon, 0.2, { ImageColor3 = Window.Current == "Settings" and T.Ink or Color3.new(1, 1, 1) })
 
         local OnAbout = Window.Current == "About"
 
