@@ -6,9 +6,9 @@ local CoreGui: CoreGui = game:GetService("CoreGui")
 local HttpService: HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 
--- Kitsune Hub UI library: compact black/white glow dashboard (docked sidebar, search bar, flat rows, white accent)
+-- Yin Hub UI library: compact black/white glow dashboard (docked sidebar, search bar, flat rows, white accent)
 local NightZSettings = {
-    Logo = "rbxassetid://131370453317519",
+    Logo = "rbxassetid://112912821686427",
     Background = "rbxassetid://115220596100552", -- image behind the gradient waves ("" = no image)
     BackgroundOpacity = 0.35,
     Size = Vector2.new(870, 440),
@@ -178,11 +178,35 @@ local CardStyle = {
         ColorSequenceKeypoint.new(0.55, Color3.fromRGB(172, 176, 186)),
         ColorSequenceKeypoint.new(1, Color3.fromRGB(238, 240, 244)),
     }),
+    Shine = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(0.28, Color3.fromRGB(188, 192, 204)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(0.74, Color3.fromRGB(148, 153, 166)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(246, 247, 250)),
+    }),
+    Black = Color3.fromRGB(0, 0, 0),
     Beam = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(116, 120, 130)),
         ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
     }),
 }
+
+-- slow glint: the gradient drifts back and forth so the white icon catches the light
+CardStyle.Animate = function(Gradient: UIGradient, Seconds: number?)
+    Gradient.Color = CardStyle.Shine
+    Gradient.Offset = Vector2.new(-0.5, 0)
+
+    TweenService:Create(Gradient, TweenInfo.new(Seconds or 3.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+        Offset = Vector2.new(0.5, 0),
+    }):Play()
+
+    return Gradient
+end
+
+CardStyle.Gleam = function(Target: Instance, Rotation: number?, Seconds: number?)
+    return CardStyle.Animate(InstanceUtility.Create("UIGradient", { Rotation = Rotation or 45 }, Target), Seconds)
+end
 
 ------------------------------------------------------------------ rows and controls
 
@@ -227,7 +251,7 @@ ControlUtility.Row = function(Tab: { [string]: any }, Name: string, Desc: string
 
     if Icon then
         local Mark = InstanceUtility.Icon(Row, Icon, 16, UDim2.fromOffset(16, h / 2 - 8), White)
-        InstanceUtility.Create("UIGradient", { Color = CardStyle.Silver, Rotation = 45 }, Mark)
+        CardStyle.Gleam(Mark, 45, 3.8)
     end
 
     local Title = InstanceUtility.Text(Row, Name, 14, NightZSettings.Fonts.Bold, White, UDim2.fromOffset(x, Desc and 9 or h / 2 - 9))
@@ -1054,21 +1078,27 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
     local Badge = InstanceUtility.Create("Frame", {
         Position = UDim2.fromOffset(14, HeadH / 2 - 17),
         Size = UDim2.fromOffset(34, 34),
-        BackgroundColor3 = CardStyle.Raised,
+        BackgroundColor3 = CardStyle.Black,
     }, Head)
 
     InstanceUtility.Corner(Badge, 11)
-    InstanceUtility.Stroke(Badge, White, 0.86, 1)
+
+    local BadgeRim = InstanceUtility.Stroke(Badge, White, 0.45, 1.2)
+    CardStyle.Gleam(BadgeRim, 45, 4.2)
 
     local BadgeScale = InstanceUtility.Create("UIScale", { Scale = 1 }, Badge)
 
     if Config.Glyph and TabUtility.Glyphs[Config.Glyph] then
-        TabUtility.DrawGlyph(Badge, Config.Glyph, UDim2.new(0.5, -10, 0.5, -10))
+        local _, _, Shines = TabUtility.DrawGlyph(Badge, Config.Glyph, UDim2.new(0.5, -10, 0.5, -10))
+
+        for _, Shine in ipairs(Shines) do
+            CardStyle.Animate(Shine, 3.6)
+        end
     else
         local IconName = NightZSettings.Icons[Config.Icon or ""] and Config.Icon or "sliders-horizontal"
         local Mark = InstanceUtility.Icon(Badge, IconName, 16, UDim2.new(0.5, -8, 0.5, -8), White)
 
-        InstanceUtility.Create("UIGradient", { Color = CardStyle.Silver, Rotation = 45 }, Mark)
+        CardStyle.Gleam(Mark, 45, 3.6)
     end
 
     local Name = InstanceUtility.Text(Head, Config.Name, 14, Fonts.Bold, NightZSettings.White, UDim2.fromOffset(60, HasDesc and 13 or HeadH / 2 - 9))
@@ -1090,9 +1120,10 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
     InstanceUtility.Corner(Chev, 15)
     InstanceUtility.Stroke(Chev, White, 0.88, 1)
 
-    local Arrow = InstanceUtility.Icon(Chev, "chevron-right", 14, UDim2.fromScale(0.5, 0.5), Color3.fromRGB(214, 216, 222))
+    local Arrow = InstanceUtility.Icon(Chev, "chevron-right", 14, UDim2.fromScale(0.5, 0.5), Color3.new(1, 1, 1))
     Arrow.AnchorPoint = Vector2.new(0.5, 0.5)
     Arrow.Rotation = 90
+    CardStyle.Gleam(Arrow, 45, 3.6)
 
     -- foldable part: hairline rule + body
     local Fold = InstanceUtility.Create("Frame", {
@@ -1199,7 +1230,7 @@ SectionUtility.AddSection = function(Tab: { [string]: any }, Config: { [string]:
 
     Head.MouseLeave:Connect(function()
         InstanceUtility.Tween(Rim, 0.25, { Transparency = 0.88 })
-        InstanceUtility.Tween(Badge, 0.25, { BackgroundColor3 = CardStyle.Raised })
+        InstanceUtility.Tween(Badge, 0.25, { BackgroundColor3 = CardStyle.Black })
         InstanceUtility.Tween(Chev, 0.25, { BackgroundColor3 = CardStyle.Raised })
         InstanceUtility.Tween(BadgeScale, 0.2, { Scale = 1 })
     end)
@@ -1960,7 +1991,7 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
     local LogoRing = InstanceUtility.Stroke(Logo, White, 0.3, 1.2)
     Create("UIGradient", { Color = TabUtility.Sweep, Rotation = 45 }, LogoRing)
 
-    local Brand = InstanceUtility.Text(Window.Sidebar, "KITSUNE HUB", 14, Fonts.Heavy, White, UDim2.fromOffset(60, 14))
+    local Brand = InstanceUtility.Text(Window.Sidebar, "YIN HUB", 14, Fonts.Heavy, White, UDim2.fromOffset(60, 14))
     Create("UIGradient", { Color = TabUtility.Sweep }, Brand)
     InstanceUtility.Text(Window.Sidebar, "Control center", 10, Fonts.Medium, Color3.fromRGB(128, 130, 140), UDim2.fromOffset(60, 32))
 
@@ -2567,7 +2598,7 @@ SidebarUtility.BuildTopBar = function(Window: { [string]: any }, RW: number)
 
     Control(1, true, { 45, -45 }, function()
         Window.Dialog({
-            Title = "CLOSE KITSUNE HUB",
+            Title = "CLOSE YIN HUB",
             Content = "This closes the hub completely.\nRun the script again to reopen it.",
             Buttons = {
                 { Name = "Cancel" },
@@ -2822,7 +2853,7 @@ AboutUtility.Build = function(Window: { [string]: any }, Config: { [string]: any
 
     InstanceUtility.Text(Page, "OWNER", 11, Fonts.Bold, NightZSettings.Accent, UDim2.fromOffset(16, 8))
 
-    local Owner = InstanceUtility.Text(Page, Config.Owner or "Kitsune Hub", 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(16, 24))
+    local Owner = InstanceUtility.Text(Page, Config.Owner or "Yin Hub", 30, Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(16, 24))
     Owner.AutomaticSize = Enum.AutomaticSize.None
     Owner.Size = UDim2.fromOffset(420, 38)
     Owner.TextTruncate = Enum.TextTruncate.AtEnd
@@ -3144,7 +3175,7 @@ HomeUtility.Build = function(Window: { [string]: any }, Config: { [string]: any 
     Corner(Shade, 18)
     Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.7, 0.08) }, Shade)
 
-    local Welcome = Text(Banner, "WELCOME TO KITSUNE HUB", 12, Fonts.Heavy, White, UDim2.fromOffset(16, 14), UDim2.new(1, -100, 0, 16))
+    local Welcome = Text(Banner, "WELCOME TO YIN HUB", 12, Fonts.Heavy, White, UDim2.fromOffset(16, 14), UDim2.new(1, -100, 0, 16))
     table.insert(Shines, Gradient(Welcome, ShineSweep))
 
     local GameName = Text(Banner, "Loading game...", 20, Fonts.Heavy, White, UDim2.fromOffset(16, 126), UDim2.new(1, -32, 0, 24))
@@ -3422,7 +3453,7 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
     InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Card)
     InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22), PaddingTop = UDim.new(0, 20), PaddingBottom = UDim.new(0, 18) }, Card)
 
-    local title = Config.Title or "KITSUNE HUB"
+    local title = Config.Title or "YIN HUB"
     local Heading = InstanceUtility.Text(Card, if string.find(title, "[\128-\255]") then title else string.upper(title), 17, Fonts.Heavy, NightZSettings.White, UDim2.new())
     Heading.ZIndex = 42
 
@@ -3512,7 +3543,7 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
         BorderSizePixel = 0,
     }, Card), 2)
 
-    InstanceUtility.Text(Card, string.upper(Config.Title or "KITSUNE HUB"), 13, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(26, 10))
+    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 13, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(26, 10))
 
     local Content = InstanceUtility.Text(Card, Config.Content or "", 12, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(26, 30))
     Content.AutomaticSize = Enum.AutomaticSize.None
@@ -3778,7 +3809,7 @@ LanguageUtility.Eligible = function(Text: string)
     -- never translate the brand or the player's own names
     local Me = game:GetService("Players").LocalPlayer
 
-    if string.lower(Text) == "kitsune hub" or Text == Me.Name or Text == Me.DisplayName then return false end
+    if string.lower(Text) == "yin hub" or Text == Me.Name or Text == Me.DisplayName then return false end
     if not string.find(Text, "%a") and not string.find(Text, "[\128-\255]") then return false end
 
     return true
@@ -4830,7 +4861,7 @@ NightZ.CreateWindow = function(Config: { [string]: any })
                 Position = UDim2.fromOffset(16, 7),
                 Size = UDim2.new(1, -32, 0, 14),
                 FontFace = Fonts.Bold,
-                Text = Heading or "KITSUNE HUB  ·  ANNOUNCEMENT",
+                Text = Heading or "YIN HUB  ·  ANNOUNCEMENT",
                 TextSize = 11,
                 TextColor3 = Color3.fromRGB(160, 160, 168),
                 TextXAlignment = Enum.TextXAlignment.Left,
