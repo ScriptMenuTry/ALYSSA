@@ -208,6 +208,46 @@ CardStyle.Gleam = function(Target: Instance, Rotation: number?, Seconds: number?
     return CardStyle.Animate(InstanceUtility.Create("UIGradient", { Rotation = Rotation or 45 }, Target), Seconds)
 end
 
+-- black tile with a shiny rim and a shiny white glyph (toasts and dialogs)
+CardStyle.Tile = function(Parent: Instance, Position: UDim2, Size: number, Glyph: string, Layer: number)
+    local Tile = InstanceUtility.Create("Frame", {
+        Position = Position,
+        Size = UDim2.fromOffset(Size, Size),
+        BackgroundColor3 = CardStyle.Black,
+        ZIndex = Layer,
+    }, Parent)
+
+    InstanceUtility.Corner(Tile, math.floor(Size / 3))
+    CardStyle.Gleam(InstanceUtility.Stroke(Tile, Color3.new(1, 1, 1), 0.45, 1.2), 45, 4.2)
+
+    local _, _, Shines = TabUtility.DrawGlyph(Tile, Glyph, UDim2.new(0.5, -10, 0.5, -10))
+
+    for _, Shine in ipairs(Shines) do
+        CardStyle.Animate(Shine, 3.6)
+    end
+
+    for _, Item in ipairs(Tile:GetDescendants()) do
+        if Item:IsA("GuiObject") then
+            Item.ZIndex = Layer
+        end
+    end
+
+    return Tile
+end
+
+-- picks a glyph from an explicit Glyph, else from Type or the title text
+CardStyle.Kind = function(Config: { [string]: any })
+    if Config.Glyph then return Config.Glyph end
+
+    local Text = string.lower(tostring(Config.Type or Config.Title or ""))
+
+    if string.find(Text, "success", 1, true) then return "check" end
+    if string.find(Text, "error", 1, true) or string.find(Text, "fail", 1, true) then return "cross" end
+    if string.find(Text, "warn", 1, true) then return "warn" end
+
+    return "info"
+end
+
 ------------------------------------------------------------------ rows and controls
 
 -- keep text from running under the control on the right side of a row
@@ -1427,6 +1467,12 @@ TabUtility.Glyphs = {
     other = { { "C", 5, 5, 2.5, true }, { "C", 15, 5, 2.5 }, { "C", 5, 15, 2.5 }, { "C", 15, 15, 2.5, true } },
 }
 
+TabUtility.Glyphs.check = { { "L", 4, 10.5, 8.5, 15, 16, 5.5 } }
+TabUtility.Glyphs.cross = { { "L", 5, 5, 15, 15 }, { "L", 15, 5, 5, 15 } }
+TabUtility.Glyphs.info = { { "C", 10, 10, 7.5 }, { "L", 10, 9, 10, 14 }, { "C", 10, 6.3, 1, true } }
+TabUtility.Glyphs.warn = { { "L", 10, 2.5, 18, 16.5, 2, 16.5, 10, 2.5 }, { "L", 10, 7.5, 10, 11.5 }, { "C", 10, 14, 1, true } }
+TabUtility.Glyphs.power = { { "C", 10, 11, 6.5 }, { "L", 10, 2.5, 10, 10 } }
+
 TabUtility.Key = function(Name: string)
     return (string.gsub(string.gsub(string.lower(Name), "&", "and"), "[^%a]", ""))
 end
@@ -2599,6 +2645,7 @@ SidebarUtility.BuildTopBar = function(Window: { [string]: any }, RW: number)
     Control(1, true, { 45, -45 }, function()
         Window.Dialog({
             Title = "CLOSE YIN HUB",
+            Glyph = "power",
             Content = "This closes the hub completely.\nRun the script again to reopen it.",
             Buttons = {
                 { Name = "Cancel" },
@@ -3428,6 +3475,7 @@ end
 
 WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: any })
     local Fonts = NightZSettings.Fonts
+    local White = Color3.new(1, 1, 1)
     local Dialog = {}
 
     local Shade = InstanceUtility.Create("TextButton", {
@@ -3442,32 +3490,64 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
     local Card = InstanceUtility.Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 1.5),
-        Size = UDim2.fromOffset(380, 0),
+        Size = UDim2.new(1, -40, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Color3.fromRGB(30, 34, 36),
+        BackgroundColor3 = CardStyle.Card,
         ZIndex = 41,
     }, Shade)
 
-    InstanceUtility.Corner(Card, 16)
-    InstanceUtility.Stroke(Card, Color3.new(1, 1, 1), 0.86, 1)
-    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, Card)
-    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22), PaddingTop = UDim.new(0, 20), PaddingBottom = UDim.new(0, 18) }, Card)
+    InstanceUtility.Create("UISizeConstraint", { MaxSize = Vector2.new(400, math.huge) }, Card)
+    InstanceUtility.Corner(Card, 20)
+    CardStyle.Gleam(InstanceUtility.Stroke(Card, White, 0.7, 1), 90, 5)
+    InstanceUtility.Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, Card)
+    InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22), PaddingTop = UDim.new(0, 22), PaddingBottom = UDim.new(0, 20) }, Card)
+
+    -- header: glyph tile + title
+    local Header = InstanceUtility.Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 40),
+        BackgroundTransparency = 1,
+        LayoutOrder = 0,
+        ZIndex = 42,
+    }, Card)
+
+    CardStyle.Tile(Header, UDim2.fromOffset(0, 2), 36, CardStyle.Kind(Config), 43)
 
     local title = Config.Title or "YIN HUB"
-    local Heading = InstanceUtility.Text(Card, if string.find(title, "[\128-\255]") then title else string.upper(title), 17, Fonts.Heavy, NightZSettings.White, UDim2.new())
-    Heading.ZIndex = 42
+    local Heading = InstanceUtility.Text(Header, if string.find(title, "[\128-\255]") then title else string.upper(title), 17, Fonts.Heavy, White, UDim2.fromOffset(50, 0))
+    Heading.AutomaticSize = Enum.AutomaticSize.None
+    Heading.Size = UDim2.new(1, -50, 1, 0)
+    Heading.TextYAlignment = Enum.TextYAlignment.Center
+    Heading.TextTruncate = Enum.TextTruncate.AtEnd
+    Heading.ZIndex = 43
 
-    local Content = InstanceUtility.Text(Card, Config.Content or "", 13, Fonts.Medium, NightZSettings.Muted, UDim2.new())
+    local Rule = InstanceUtility.Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = White,
+        BorderSizePixel = 0,
+        LayoutOrder = 1,
+        ZIndex = 42,
+    }, Card)
+
+    InstanceUtility.Create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.2, 0.88),
+            NumberSequenceKeypoint.new(0.8, 0.88),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, Rule)
+
+    local Content = InstanceUtility.Text(Card, Config.Content or "", 13, Fonts.Medium, CardStyle.Dim, UDim2.new())
     Content.AutomaticSize = Enum.AutomaticSize.Y
     Content.Size = UDim2.new(1, 0, 0, 0)
     Content.TextWrapped = true
-    Content.LayoutOrder = 1
+    Content.LayoutOrder = 2
     Content.ZIndex = 42
 
     local Buttons = InstanceUtility.Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 44),
+        Size = UDim2.new(1, 0, 0, 40),
         BackgroundTransparency = 1,
-        LayoutOrder = 2,
+        LayoutOrder = 3,
         ZIndex = 42,
     }, Card)
 
@@ -3486,22 +3566,57 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
     end
 
     for Order, Info in ipairs(Config.Buttons or { { Name = "OK", Primary = true } }) do
+        local Primary = Info.Primary == true
+
         local Button = InstanceUtility.Create("TextButton", {
             AutomaticSize = Enum.AutomaticSize.X,
-            Size = UDim2.fromOffset(0, 36),
-            BackgroundColor3 = Info.Primary and NightZSettings.Accent or Color3.new(1, 1, 1),
-            BackgroundTransparency = Info.Primary and 0 or 0.9,
+            Size = UDim2.fromOffset(0, 38),
+            BackgroundColor3 = Primary and White or CardStyle.Raised,
             AutoButtonColor = false,
             FontFace = Fonts.Bold,
             Text = Info.Name,
             TextSize = 14,
-            TextColor3 = Info.Primary and NightZSettings.OnAccent or NightZSettings.White,
+            TextColor3 = Primary and CardStyle.Ink or White,
             LayoutOrder = Order,
             ZIndex = 43,
         }, Buttons)
 
-        InstanceUtility.Corner(Button, 18)
-        InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 20) }, Button)
+        InstanceUtility.Corner(Button, 19)
+        InstanceUtility.Create("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, Button)
+
+        local Press = InstanceUtility.Create("UIScale", { Scale = 1 }, Button)
+        local Edge = nil
+
+        if Primary then
+            InstanceUtility.Create("UIGradient", { Color = CardStyle.Silver, Rotation = 90 }, Button)
+        else
+            Edge = InstanceUtility.Stroke(Button, White, 0.86, 1)
+        end
+
+        Button.MouseEnter:Connect(function()
+            InstanceUtility.Tween(Button, 0.15, { BackgroundColor3 = Primary and Color3.fromRGB(226, 228, 233) or CardStyle.RaisedHover })
+
+            if Edge then
+                InstanceUtility.Tween(Edge, 0.15, { Transparency = 0.68 })
+            end
+        end)
+
+        Button.MouseLeave:Connect(function()
+            InstanceUtility.Tween(Button, 0.2, { BackgroundColor3 = Primary and White or CardStyle.Raised })
+            InstanceUtility.Tween(Press, 0.2, { Scale = 1 })
+
+            if Edge then
+                InstanceUtility.Tween(Edge, 0.2, { Transparency = 0.86 })
+            end
+        end)
+
+        Button.MouseButton1Down:Connect(function()
+            InstanceUtility.Tween(Press, 0.08, { Scale = 0.95 })
+        end)
+
+        Button.MouseButton1Up:Connect(function()
+            TweenService:Create(Press, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+        end)
 
         Button.MouseButton1Click:Connect(function()
             Dialog.Close()
@@ -3512,45 +3627,70 @@ WindowUtility.Dialog = function(Window: { [string]: any }, Config: { [string]: a
         end)
     end
 
-    InstanceUtility.Tween(Shade, 0.4, { BackgroundTransparency = 0.45 })
+    InstanceUtility.Tween(Shade, 0.4, { BackgroundTransparency = 0.4 })
     InstanceUtility.Slide(Card, { Position = UDim2.fromScale(0.5, 0.5) })
 
     return Dialog
 end
 
 WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: any })
+    local Fonts = NightZSettings.Fonts
+    local White = Color3.new(1, 1, 1)
+    local Time = Config.Time or 4
+
     local Slot = InstanceUtility.Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 66),
+        Size = UDim2.new(1, 0, 0, 72),
         BackgroundTransparency = 1,
     }, Window.Toasts)
 
     local Card = InstanceUtility.Create("TextButton", {
         Size = UDim2.fromScale(1, 1),
         Position = UDim2.fromScale(1.3, 0),
-        BackgroundColor3 = Color3.fromRGB(28, 32, 34),
-        BackgroundTransparency = 0.04,
+        BackgroundColor3 = CardStyle.Card,
+        BackgroundTransparency = 0.02,
         AutoButtonColor = false,
         Text = "",
     }, Slot)
 
-    InstanceUtility.Corner(Card, 12)
-    InstanceUtility.Stroke(Card, Color3.new(1, 1, 1), 0.86, 1)
+    InstanceUtility.Corner(Card, 16)
 
-    InstanceUtility.Corner(InstanceUtility.Create("Frame", {
-        Position = UDim2.fromOffset(10, 14),
-        Size = UDim2.fromOffset(3, 38),
-        BackgroundColor3 = NightZSettings.Accent,
-        BorderSizePixel = 0,
-    }, Card), 2)
+    local Rim = InstanceUtility.Stroke(Card, White, 0.75, 1)
+    CardStyle.Gleam(Rim, 90, 5)
 
-    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 13, NightZSettings.Fonts.Heavy, NightZSettings.White, UDim2.fromOffset(26, 10))
+    CardStyle.Tile(Card, UDim2.fromOffset(14, 18), 36, CardStyle.Kind(Config), 2)
 
-    local Content = InstanceUtility.Text(Card, Config.Content or "", 12, NightZSettings.Fonts.Medium, NightZSettings.Muted, UDim2.fromOffset(26, 30))
+    InstanceUtility.Text(Card, string.upper(Config.Title or "YIN HUB"), 13, Fonts.Heavy, White, UDim2.fromOffset(62, 13))
+
+    local Content = InstanceUtility.Text(Card, Config.Content or "", 12, Fonts.Medium, CardStyle.Dim, UDim2.fromOffset(62, 32))
     Content.AutomaticSize = Enum.AutomaticSize.None
-    Content.Size = UDim2.new(1, -40, 0, 28)
+    Content.Size = UDim2.new(1, -78, 0, 28)
     Content.TextWrapped = true
     Content.TextYAlignment = Enum.TextYAlignment.Top
     Content.TextTruncate = Enum.TextTruncate.AtEnd
+
+    -- time bar: a thin silver line that drains while the toast is up
+    local Bar = InstanceUtility.Create("Frame", {
+        Position = UDim2.new(0, 14, 1, -7),
+        Size = UDim2.new(1, -28, 0, 2),
+        BackgroundColor3 = White,
+        BackgroundTransparency = 0.15,
+        BorderSizePixel = 0,
+    }, Card)
+
+    InstanceUtility.Corner(Bar, 1)
+    InstanceUtility.Create("UIGradient", { Color = CardStyle.Beam }, Bar)
+
+    Card.MouseEnter:Connect(function()
+        InstanceUtility.Tween(Rim, 0.2, { Transparency = 0.55 })
+    end)
+
+    Card.MouseLeave:Connect(function()
+        InstanceUtility.Tween(Rim, 0.25, { Transparency = 0.75 })
+    end)
+
+    Card.MouseButton1Down:Connect(function()
+        InstanceUtility.Tween(Rim, 0.08, { Transparency = 0.35 })
+    end)
 
     local Gone = false
     local Dismiss = function()
@@ -3562,7 +3702,8 @@ WindowUtility.Notify = function(Window: { [string]: any }, Config: { [string]: a
 
     Card.MouseButton1Click:Connect(Dismiss)
     InstanceUtility.Slide(Card, { Position = UDim2.new() })
-    task.delay(Config.Time or 4, Dismiss)
+    TweenService:Create(Bar, TweenInfo.new(Time, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, 2) }):Play()
+    task.delay(Time, Dismiss)
 end
 
 ConfigUtility.Pack = function(Control: { [string]: any })
@@ -4422,7 +4563,7 @@ LoaderUtility.Run = function(Config: { [string]: any })
 
     local Letters = {}
 
-    for Index, Character in ipairs({ "K", "i", "t", "s", "u", "n", "e", " ", "H", "u", "b" }) do
+    for Index, Character in ipairs({ "Y", "i", "n", " ", "H", "u", "b" }) do
         local Slot = Create("Frame", { Size = UDim2.fromOffset(Character == " " and 9 or 0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, LayoutOrder = Index }, Title)
 
         Letters[Index] = Create("TextLabel", {
