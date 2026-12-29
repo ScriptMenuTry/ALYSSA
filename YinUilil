@@ -1239,6 +1239,8 @@ SidebarUtility.Metrics = {
     TickGap = 18,
     LayerTop = 62,
     LayerHeight = 306,
+    HoldTime = 0.45, -- seconds to press before a row lifts
+    HoldSlop = 10,   -- pixels the pointer may wander before the press counts as a swipe
 }
 
 SidebarUtility.Bend = function(Dy: number)
@@ -1253,9 +1255,9 @@ SidebarUtility.Layout = function(Window: { [string]: any })
     local Dial = Window.Dial
     local Mid = Dial.Mid
 
-    for Index, Entry in ipairs(Dial.Entries) do
+    for _, Entry in ipairs(Dial.Entries) do
         local View = Entry.Nav
-        local D = Index - Dial.Pos
+        local D = Entry == Dial.Held and Dial.HeldD or (Entry.Slot - Dial.Pos)
         local A = math.abs(D)
 
         if A > M.Reach then
@@ -1297,6 +1299,95 @@ SidebarUtility.Layout = function(Window: { [string]: any })
     end
 end
 
+-- renumber after the order changed; rows ease into their new slots on their own
+SidebarUtility.Renumber = function(Window: { [string]: any })
+    for Index, Entry in ipairs(Window.Dial.Entries) do
+        Entry.DialIndex = Index
+        Entry.Nav.Num.Text = tostring(Index)
+    end
+
+    Window.Dial.Dirty = true
+end
+
+SidebarUtility.Move = function(Window: { [string]: any }, Entry: { [string]: any }, Want: number)
+    local Entries = Window.Dial.Entries
+
+    table.remove(Entries, Entry.DialIndex)
+    table.insert(Entries, Want, Entry)
+    SidebarUtility.Renumber(Window)
+end
+
+-- labels in dial order (Home included)
+SidebarUtility.GetOrder = function(Window: { [string]: any })
+    local Names = {}
+
+    for _, Entry in ipairs(Window.Dial.Entries) do
+        table.insert(Names, Entry.Label)
+    end
+
+    return Names
+end
+
+-- puts the named rows first in the given order; unknown names are skipped, unnamed rows keep their order after them
+SidebarUtility.SetOrder = function(Window: { [string]: any }, Names: { string })
+    local Dial = Window.Dial
+    local Sorted, Used = {}, {}
+
+    for _, Name in ipairs(Names) do
+        for _, Entry in ipairs(Dial.Entries) do
+            if Entry.Label == Name and not Used[Entry] then
+                Used[Entry] = true
+                table.insert(Sorted, Entry)
+                break
+            end
+        end
+    end
+
+    for _, Entry in ipairs(Dial.Entries) do
+        if not Used[Entry] then table.insert(Sorted, Entry) end
+    end
+
+    Dial.Entries = Sorted
+    SidebarUtility.Renumber(Window)
+
+    if Dial.Open then Dial.Target = Dial.Open.DialIndex end
+end
+
+SidebarUtility.BeginDrag = function(Window: { [string]: any }, Entry: { [string]: any })
+    local Dial = Window.Dial
+
+    Dial.Armed = false
+    Dial.Held = Entry
+    Dial.HeldStartD = Entry.Slot - Dial.Pos
+    Dial.HeldD = Dial.HeldStartD
+    Dial.Scroll = os.clock()
+    Entry.Nav.Holder.ZIndex = 5
+    Entry.SetLifted(true)
+    Dial.Dirty = true
+end
+
+SidebarUtility.EndDrag = function(Window: { [string]: any })
+    local Dial = Window.Dial
+    local Entry = Dial.Held
+
+    if not Entry then return end
+
+    -- start the drop from where the row is now, then let it ease into its slot
+    Entry.Slot = Dial.Pos + Dial.HeldD
+    Dial.Held = nil
+    Dial.DropTime = os.clock()
+    Entry.Nav.Holder.ZIndex = 1
+    Entry.SetLifted(false)
+
+    -- keep the open page beside the marker
+    Dial.Target = Dial.Open and Dial.Open.DialIndex or math.clamp(math.floor(Dial.Target + 0.5), 1, #Dial.Entries)
+    Dial.Dirty = true
+
+    if Window.OnReorder then
+        task.spawn(pcall, Window.OnReorder, SidebarUtility.GetOrder(Window))
+    end
+end
+
 -- one pill row on the dial. Entry needs PageName, Label, Sub and Glyph (IconGiven picks an asset icon instead)
 SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]: any })
     local Create = InstanceUtility.Create
@@ -1313,6 +1404,7 @@ SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]:
 
     table.insert(Dial.Entries, Entry)
     Entry.DialIndex = #Dial.Entries
+    Entry.Slot = Entry.DialIndex
     Dial.Dirty = true
 
     local Holder = Create("Frame", { Size = UDim2.fromOffset(M.Width, M.Height), BackgroundTransparency = 1, Visible = false }, Dial.Layer)
@@ -1395,11 +1487,14 @@ SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]:
         Dial.Dirty = true
     end)
 
-    local WasActive, WasLit = false, false
+    local WasActive, WasLit, WasLifted = false, false, false
+    local Lifted, Hovering = false, false
 
     Entry.Paint = function(Hover: boolean?)
         local Active = Window.Current == Entry.PageName
         local Lit = Hover == true
+
+        Hovering = Lit
 
         if Active and not WasActive then
             Dial.Target = Entry.DialIndex
@@ -1410,24 +1505,26 @@ SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]:
             HaloB.Size = UDim2.new(1, 32, 1, 32)
         end
 
-        if Active == WasActive and Lit == WasLit then return end
+        if Active == WasActive and Lit == WasLit and Lifted == WasLifted then return end
 
-        WasActive, WasLit = Active, Lit
+        WasActive, WasLit, WasLifted = Active, Lit, Lifted
+
+        local Glow = Active or Lifted
 
         Tween(Pill, 0.3, {
-            BackgroundColor3 = Active and Color3.fromRGB(16, 16, 19) or Color3.fromRGB(8, 8, 10),
-            BackgroundTransparency = Active and 0.08 or (Lit and 0.25 or 0.35),
+            BackgroundColor3 = Glow and Color3.fromRGB(16, 16, 19) or Color3.fromRGB(8, 8, 10),
+            BackgroundTransparency = Glow and 0.08 or (Lit and 0.25 or 0.35),
         })
-        Tween(Outline, 0.3, { Transparency = Active and 0.15 or (Lit and 0.7 or 0.9) })
-        Tween(CircleStroke, 0.3, { Transparency = Active and 0.05 or (Lit and 0.55 or 0.85) })
-        Tween(Circle, 0.3, { BackgroundColor3 = Active and Color3.fromRGB(26, 26, 30) or Color3.fromRGB(4, 4, 6) })
-        Tween(HaloA, 0.4, { BackgroundTransparency = Active and 0.92 or 1 })
-        Tween(HaloB, 0.5, { BackgroundTransparency = Active and 0.965 or 1 })
-        Tween(Title, 0.25, { TextColor3 = Active and White or (Lit and Color3.fromRGB(230, 232, 238) or Color3.fromRGB(196, 198, 206)) })
-        Tween(Sub, 0.25, { TextColor3 = Active and Color3.fromRGB(184, 186, 196) or Muted })
-        Fade(Active and 0 or (Lit and 0.1 or 0.4), 0.3)
+        Tween(Outline, 0.3, { Transparency = Glow and 0.15 or (Lit and 0.7 or 0.9) })
+        Tween(CircleStroke, 0.3, { Transparency = Glow and 0.05 or (Lit and 0.55 or 0.85) })
+        Tween(Circle, 0.3, { BackgroundColor3 = Glow and Color3.fromRGB(26, 26, 30) or Color3.fromRGB(4, 4, 6) })
+        Tween(HaloA, 0.4, { BackgroundTransparency = Glow and 0.92 or 1 })
+        Tween(HaloB, 0.5, { BackgroundTransparency = Glow and 0.965 or 1 })
+        Tween(Title, 0.25, { TextColor3 = Glow and White or (Lit and Color3.fromRGB(230, 232, 238) or Color3.fromRGB(196, 198, 206)) })
+        Tween(Sub, 0.25, { TextColor3 = Glow and Color3.fromRGB(184, 186, 196) or Muted })
+        Fade(Glow and 0 or (Lit and 0.1 or 0.4), 0.3)
 
-        if Lit and not Active then
+        if Lit and not Glow then
             for _, Shine in ipairs(Shines) do
                 Shine.Offset = Vector2.new(-1, 0)
                 Tween(Shine, 0.7, { Offset = Vector2.zero })
@@ -1435,24 +1532,53 @@ SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]:
         end
     end
 
+    -- lifted while it is being dragged: bigger, glowing, above its neighbours
+    Entry.SetLifted = function(On: boolean)
+        Lifted = On
+        Tween(Press, 0.2, { Scale = On and 1.06 or 1 })
+        Entry.Paint(Hovering)
+    end
+
     Hit.MouseEnter:Connect(function()
         Entry.Paint(true)
     end)
 
     Hit.MouseLeave:Connect(function()
-        Tween(Press, 0.2, { Scale = 1 })
+        if not Lifted then Tween(Press, 0.2, { Scale = 1 }) end
+
         Entry.Paint(false)
     end)
 
+    -- press and hold (finger or mouse) to pick the row up
+    Hit.InputBegan:Connect(function(Input: InputObject)
+        if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+        if Dial.Pointer then return end
+
+        Dial.Pointer = Input
+        Dial.PointerStart = Input.Position
+        Dial.Armed = true
+        Dial.Token += 1
+
+        local Token = Dial.Token
+
+        task.delay(M.HoldTime, function()
+            if Dial.Token ~= Token or not Dial.Armed or Dial.Pointer ~= Input then return end
+
+            SidebarUtility.BeginDrag(Window, Entry)
+        end)
+    end)
+
     Hit.MouseButton1Down:Connect(function()
-        Tween(Press, 0.1, { Scale = 0.96 })
+        if not Lifted then Tween(Press, 0.1, { Scale = 0.96 }) end
     end)
 
     Hit.MouseButton1Up:Connect(function()
-        Tween(Press, 0.2, { Scale = 1 })
+        if not Lifted then Tween(Press, 0.2, { Scale = 1 }) end
     end)
 
     Hit.MouseButton1Click:Connect(function()
+        if Dial.Held or os.clock() - Dial.DropTime < 0.3 then return end
+
         PageUtility.Show(Window, Entry.PageName)
     end)
 
@@ -1556,6 +1682,11 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
         Dirty = true,
         Mid = M.LayerHeight / 2,
         Last = 0,
+        Token = 0,
+        DropTime = 0,
+        Scroll = 0,
+        HeldD = 0,
+        HeldStartD = 0,
     }
 
     local Dial = Window.Dial
@@ -1627,6 +1758,42 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
     table.insert(Window.Connections, RunService.Heartbeat:Connect(function(Delta: number)
         if not Window.Main.Visible then return end
 
+        for _, Entry in ipairs(Dial.Entries) do
+            if Entry ~= Dial.Held then
+                local Off = Entry.DialIndex - Entry.Slot
+
+                if math.abs(Off) > 0.001 then
+                    Entry.Slot += Off * (1 - math.exp(-Delta * 14))
+                    Dial.Dirty = true
+                elseif Off ~= 0 then
+                    Entry.Slot = Entry.DialIndex
+                    Dial.Dirty = true
+                end
+            end
+        end
+
+        if Dial.Held then
+            local Count = #Dial.Entries
+            local Want = math.clamp(math.floor(Dial.Pos + Dial.HeldD + 0.5), 1, Count)
+
+            if Want ~= Dial.Held.DialIndex then
+                SidebarUtility.Move(Window, Dial.Held, Want)
+            end
+
+            -- near the top or bottom edge the dial turns by itself so the row can travel further
+            if os.clock() - Dial.Scroll > 0.28 then
+                if Dial.HeldD > 2.1 and Dial.Target < Count then
+                    Dial.Target += 1
+                    Dial.Scroll = os.clock()
+                elseif Dial.HeldD < -2.1 and Dial.Target > 1 then
+                    Dial.Target -= 1
+                    Dial.Scroll = os.clock()
+                end
+            end
+
+            Dial.Dirty = true
+        end
+
         local Gap = Dial.Target - Dial.Pos
 
         if math.abs(Gap) > 0.0008 then
@@ -1654,7 +1821,7 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
 
     table.insert(Window.Connections, UserInputService.InputChanged:Connect(function(Input: InputObject)
         if Input.UserInputType ~= Enum.UserInputType.MouseWheel then return end
-        if not Window.Open or not Window.Main.Visible then return end
+        if not Window.Open or not Window.Main.Visible or Dial.Held then return end
 
         local Mouse = UserInputService:GetMouseLocation()
         local Top, Size = Window.Sidebar.AbsolutePosition, Window.Sidebar.AbsoluteSize
@@ -1673,6 +1840,52 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
         Dial.Last = os.clock()
         PageUtility.Show(Window, Dial.Entries[Next].PageName)
     end))
+
+    -- one pointer drives the drag: follow it, and let go when it lifts
+    table.insert(Window.Connections, UserInputService.InputChanged:Connect(function(Input: InputObject)
+        local Pointer = Dial.Pointer
+
+        if not Pointer then return end
+
+        if Pointer.UserInputType == Enum.UserInputType.Touch then
+            if Input ~= Pointer then return end
+        elseif Input.UserInputType ~= Enum.UserInputType.MouseMovement then
+            return
+        end
+
+        local Delta = Input.Position - Dial.PointerStart
+
+        if Dial.Held then
+            Dial.HeldD = math.clamp(Dial.HeldStartD + Delta.Y / math.max(Window.Scale.Scale, 0.1) / M.Spacing, -2.6, 2.6)
+            Dial.Dirty = true
+        elseif Dial.Armed and Vector2.new(Delta.X, Delta.Y).Magnitude > M.HoldSlop then
+            Dial.Armed = false
+        end
+    end))
+
+    table.insert(Window.Connections, UserInputService.InputEnded:Connect(function(Input: InputObject)
+        local Pointer = Dial.Pointer
+
+        if not Pointer then return end
+
+        if Pointer.UserInputType == Enum.UserInputType.Touch then
+            if Input ~= Pointer then return end
+        elseif Input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+            return
+        end
+
+        Dial.Armed = false
+        SidebarUtility.EndDrag(Window)
+        Dial.Pointer = nil
+    end))
+
+    Window.OnReorder = Config.OnReorder
+    Window.GetOrder = function()
+        return SidebarUtility.GetOrder(Window)
+    end
+    Window.SetOrder = function(Names: { string })
+        SidebarUtility.SetOrder(Window, Names)
+    end
 
     -- profile pill pinned to the bottom: opens About
     local function Glow(Grow: number)
