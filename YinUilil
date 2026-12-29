@@ -1388,6 +1388,36 @@ SidebarUtility.EndDrag = function(Window: { [string]: any })
     end
 end
 
+-- a finger or mouse went down on the dial: Entry is the row under it (nil on empty dial space)
+SidebarUtility.Press = function(Window: { [string]: any }, Input: InputObject, Entry: { [string]: any }?)
+    local Dial = Window.Dial
+
+    if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+    if Dial.Pointer then return end
+
+    Dial.Pointer = Input
+    Dial.PointerStart = Input.Position
+    Dial.Armed = Entry ~= nil
+    Dial.Panning = false
+    Dial.Velocity = 0
+    Dial.PanClock = os.clock()
+    Dial.Token += 1
+
+    -- a touch stops any momentum still running
+    Dial.Target = Dial.Pos
+    Dial.PanOrigin = Dial.Pos
+
+    if not Entry then return end
+
+    local Token = Dial.Token
+
+    task.delay(SidebarUtility.Metrics.HoldTime, function()
+        if Dial.Token ~= Token or not Dial.Armed or Dial.Pointer ~= Input then return end
+
+        SidebarUtility.BeginDrag(Window, Entry)
+    end)
+end
+
 -- one pill row on the dial. Entry needs PageName, Label, Sub and Glyph (IconGiven picks an asset icon instead)
 SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]: any })
     local Create = InstanceUtility.Create
@@ -1549,23 +1579,9 @@ SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]:
         Entry.Paint(false)
     end)
 
-    -- press and hold (finger or mouse) to pick the row up
+    -- press and hold (finger or mouse) lifts the row; a quick drag scrolls the dial instead
     Hit.InputBegan:Connect(function(Input: InputObject)
-        if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
-        if Dial.Pointer then return end
-
-        Dial.Pointer = Input
-        Dial.PointerStart = Input.Position
-        Dial.Armed = true
-        Dial.Token += 1
-
-        local Token = Dial.Token
-
-        task.delay(M.HoldTime, function()
-            if Dial.Token ~= Token or not Dial.Armed or Dial.Pointer ~= Input then return end
-
-            SidebarUtility.BeginDrag(Window, Entry)
-        end)
+        SidebarUtility.Press(Window, Input, Entry)
     end)
 
     Hit.MouseButton1Down:Connect(function()
@@ -1578,6 +1594,8 @@ SidebarUtility.AddEntry = function(Window: { [string]: any }, Entry: { [string]:
 
     Hit.MouseButton1Click:Connect(function()
         if Dial.Held or os.clock() - Dial.DropTime < 0.3 then return end
+
+        if Window.Current == Entry.PageName then Dial.Target = Entry.DialIndex end
 
         PageUtility.Show(Window, Entry.PageName)
     end)
@@ -1683,6 +1701,10 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
         Mid = M.LayerHeight / 2,
         Last = 0,
         Token = 0,
+        Velocity = 0,
+        PanOrigin = 0,
+        PanClock = 0,
+        Panning = false,
         DropTime = 0,
         Scroll = 0,
         HeldD = 0,
@@ -1697,6 +1719,18 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
         BackgroundTransparency = 1,
         ClipsDescendants = true,
     }, Window.Sidebar)
+
+    -- invisible touch pad behind the rows so a swipe can start between pills
+    local Pad = Create("TextButton", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = "",
+        ZIndex = 0,
+    }, Dial.Layer)
+
+    Pad.InputBegan:Connect(function(Input: InputObject)
+        SidebarUtility.Press(Window, Input, nil)
+    end)
 
     -- faint arc drawn from short tangent segments
     for Dy = -170, 170, 5 do
@@ -1854,13 +1888,49 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
         end
 
         local Delta = Input.Position - Dial.PointerStart
+        local Scale = math.max(Window.Scale.Scale, 0.1)
 
         if Dial.Held then
-            Dial.HeldD = math.clamp(Dial.HeldStartD + Delta.Y / math.max(Window.Scale.Scale, 0.1) / M.Spacing, -2.6, 2.6)
+            Dial.HeldD = math.clamp(Dial.HeldStartD + Delta.Y / Scale / M.Spacing, -2.6, 2.6)
             Dial.Dirty = true
-        elseif Dial.Armed and Vector2.new(Delta.X, Delta.Y).Magnitude > M.HoldSlop then
-            Dial.Armed = false
+
+            return
         end
+
+        if not Dial.Panning then
+            if Vector2.new(Delta.X, Delta.Y).Magnitude <= M.HoldSlop then return end
+
+            -- moved before the hold finished: a mostly vertical move is a scroll, anything else cancels the press
+            Dial.Armed = false
+
+            if math.abs(Delta.Y) < math.abs(Delta.X) then return end
+
+            Dial.Panning = true
+            Dial.PanOrigin = Dial.Pos + Delta.Y / Scale / M.Spacing
+            Dial.PanClock = os.clock()
+        end
+
+        -- the dial follows the finger; past either end it stretches with resistance
+        local Low, High = 1, math.max(1, #Dial.Entries)
+        local Raw = Dial.PanOrigin - Delta.Y / Scale / M.Spacing
+
+        if Raw < Low then
+            Raw = Low - (Low - Raw) * 0.35
+        elseif Raw > High then
+            Raw = High + (Raw - High) * 0.35
+        end
+
+        local Now = os.clock()
+        local Step = Now - Dial.PanClock
+
+        if Step > 0 then
+            Dial.Velocity = Dial.Velocity * 0.6 + ((Raw - Dial.Pos) / Step) * 0.4
+        end
+
+        Dial.PanClock = Now
+        Dial.Pos = Raw
+        Dial.Target = Raw
+        Dial.Dirty = true
     end))
 
     table.insert(Window.Connections, UserInputService.InputEnded:Connect(function(Input: InputObject)
@@ -1875,7 +1945,23 @@ SidebarUtility.Build = function(Window: { [string]: any }, Config: { [string]: a
         end
 
         Dial.Armed = false
-        SidebarUtility.EndDrag(Window)
+
+        local Count = math.max(1, #Dial.Entries)
+
+        if Dial.Held then
+            SidebarUtility.EndDrag(Window)
+        elseif Dial.Panning then
+            Dial.Panning = false
+            Dial.DropTime = os.clock()
+
+            -- a finger that rested before lifting leaves no momentum
+            local Fling = os.clock() - Dial.PanClock > 0.08 and 0 or math.clamp(Dial.Velocity * 0.2, -3, 3)
+
+            Dial.Target = math.clamp(math.floor(Dial.Pos + Fling + 0.5), 1, Count)
+        else
+            Dial.Target = math.clamp(math.floor(Dial.Pos + 0.5), 1, Count)
+        end
+
         Dial.Pointer = nil
     end))
 
@@ -2043,7 +2129,8 @@ SidebarUtility.BuildTopBar = function(Window: { [string]: any }, RW: number)
     local Soft = Color3.fromRGB(215, 215, 220)
 
     local Left = RW + 22
-    local ControlsWidth = 3 * 28 + 2 * 4
+    local ButtonSize = UserInputService.TouchEnabled and 34 or 28
+    local ControlsWidth = 3 * ButtonSize + 2 * 4
     local SearchWidth = 630 - ControlsWidth - 12
 
     local Field = Create("Frame", {
@@ -2098,6 +2185,7 @@ SidebarUtility.BuildTopBar = function(Window: { [string]: any }, RW: number)
     }, Field)
 
     Corner(Chip, 6)
+    Chip.Visible = UserInputService.KeyboardEnabled
     InstanceUtility.Stroke(Chip, White, 0.88, 1)
 
     Create("TextLabel", {
@@ -2144,8 +2232,8 @@ SidebarUtility.BuildTopBar = function(Window: { [string]: any }, RW: number)
         local Hot = Color3.fromRGB(255, 120, 112)
 
         local Button = Create("TextButton", {
-            Position = UDim2.fromOffset(Left + SearchWidth + 12 + (Slot - 1) * 32, 17),
-            Size = UDim2.fromOffset(28, 28),
+            Position = UDim2.fromOffset(Left + SearchWidth + 12 + (Slot - 1) * (ButtonSize + 4), 31 - ButtonSize / 2),
+            Size = UDim2.fromOffset(ButtonSize, ButtonSize),
             BackgroundColor3 = Danger and Color3.fromRGB(255, 95, 87) or White,
             BackgroundTransparency = 1,
             AutoButtonColor = false,
