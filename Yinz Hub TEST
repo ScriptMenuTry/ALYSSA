@@ -22,6 +22,8 @@ local NightZSettings = {
     Glass = Color3.fromRGB(12, 12, 14),
     NoGethui = false,
     Folder = "YinZ",
+    DiscordInvite = "https://discord.gg/GnkvHsRjHk",
+    DiscordId = "1585595805979643907", -- keep as a string (too big for a Lua number)
     ToggleKey = Enum.KeyCode.RightControl,
     SlideTime = 0.45,
     Icons = {
@@ -61,6 +63,7 @@ local SearchUtility = {}
 local AboutUtility = {}
 local HomeUtility = {}
 local LoaderUtility = {}
+local DiscordUtility = {}
 
 InstanceUtility.Junk = function()
     local Chars = {}
@@ -1646,7 +1649,7 @@ AboutUtility.Build = function(Window: { [string]: any }, Config: { [string]: any
     -- social pills (copy link)
     local YouTube = Config.YouTube or "https://www.youtube.com/@SecretisAylaPH"
     local TikTok = Config.TikTok or "https://www.tiktok.com/@cunanan.carl067?_r=1&_t=ZS-9CNK22M83Zi"
-    local Discord = Config.Discord or "https://discord.gg/rkraCFBn4G"
+    local Discord = Config.Discord or NightZSettings.DiscordInvite
 
     if not string.find(Discord, "^https?://") then
         Discord = "https://" .. Discord
@@ -3253,11 +3256,224 @@ LoaderUtility.Run = function(Config: { [string]: any })
     Gui:Destroy()
 end
 
+------------------------------------------------------------------ discord prompt
+
+DiscordUtility.GetJson = function(Url: string)
+    local Http = (syn and syn.request) or http_request or request or (fluxus and fluxus.request)
+    local Raw
+
+    if Http then
+        local Ok, Result = pcall(Http, { Url = Url, Method = "GET" })
+
+        Raw = Ok and Result and Result.StatusCode == 200 and Result.Body or nil
+    else
+        local Ok, Result = pcall(game.HttpGet, game, Url)
+
+        Raw = Ok and Result or nil
+    end
+
+    if not Raw then return nil end
+
+    local Ok, Data = pcall(HttpService.JSONDecode, HttpService, Raw)
+
+    return Ok and type(Data) == "table" and Data or nil
+end
+
+-- returns members, online (either can be nil if Discord can't be reached)
+DiscordUtility.GetCounts = function(Link: string)
+    local Code = string.match(Link, "([%w%-]+)/?$")
+    local Members, Online
+
+    if Code then
+        local Invite = DiscordUtility.GetJson("https://discord.com/api/v9/invites/" .. Code .. "?with_counts=true")
+
+        if Invite and Invite.guild then
+            if Invite.guild.id == NightZSettings.DiscordId then
+                Members, Online = Invite.approximate_member_count, Invite.approximate_presence_count
+            else
+                warn("Discord invite belongs to server " .. tostring(Invite.guild.id) .. ", not " .. NightZSettings.DiscordId)
+            end
+        end
+    end
+
+    -- fallback: online count only (needs "Server Widget" enabled in Discord)
+    if not Online then
+        local Widget = DiscordUtility.GetJson("https://discord.com/api/guilds/" .. NightZSettings.DiscordId .. "/widget.json")
+
+        Online = Widget and Widget.presence_count
+    end
+
+    return Members, Online
+end
+
+-- yields until Continue is pressed
+DiscordUtility.Run = function(Config: { [string]: any })
+    local Fonts = NightZSettings.Fonts
+    local White = Color3.new(1, 1, 1)
+    local Black = Color3.new(0, 0, 0)
+    local Surface = Color3.fromRGB(12, 12, 15)
+    local Muted = Color3.fromRGB(152, 152, 162)
+    local Create = InstanceUtility.Create
+    local Corner = InstanceUtility.Corner
+    local Tween = InstanceUtility.Tween
+    local Width, Height = 360, 370
+
+    local Link = Config.Discord or NightZSettings.DiscordInvite
+
+    if not string.find(Link, "^https?://") then
+        Link = "https://" .. Link
+    end
+
+    local Gui = Create("ScreenGui", {
+        ResetOnSpawn = false,
+        IgnoreGuiInset = true,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+        DisplayOrder = 10000,
+    }, InstanceUtility.GetHost(Config.NoGethui))
+
+    -- Active so taps don't fall through to the game
+    local Shade = Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Black, BackgroundTransparency = 1, Active = true }, Gui)
+
+    local Card = Create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 1.6),
+        Size = UDim2.fromOffset(Width, Height),
+        BackgroundColor3 = Surface,
+        ClipsDescendants = true,
+    }, Gui)
+    Corner(Card, 20)
+    InstanceUtility.Stroke(Card, White, 0.8, 1.2)
+
+    local Viewport = workspace.CurrentCamera.ViewportSize
+    Create("UIScale", { Scale = math.min(1, (Viewport.X - 24) / Width, (Viewport.Y - 24) / Height) }, Card)
+
+    local function Text(Value: string, Size: number, FontFace: Font, Color: Color3, Y: number)
+        return Create("TextLabel", {
+            BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(16, Y),
+            Size = UDim2.new(1, -32, 0, Size + 4),
+            FontFace = FontFace,
+            Text = Value,
+            TextSize = Size,
+            TextColor3 = Color,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        }, Card)
+    end
+
+    ---------------------------------------------------------------- game banner
+    local Banner = Create("ImageLabel", {
+        Size = UDim2.new(1, 0, 0, 130),
+        BackgroundColor3 = Color3.fromRGB(24, 24, 28),
+        Image = "rbxthumb://type=Asset&id=" .. game.PlaceId .. "&w=768&h=432",
+        ScaleType = Enum.ScaleType.Crop,
+    }, Card)
+    Corner(Banner, 20)
+
+    local Fade = Create("Frame", { Size = UDim2.new(1, 0, 0, 131), BackgroundColor3 = Surface, BorderSizePixel = 0 }, Card)
+    Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.7, 0) }, Fade)
+
+    local GameName = Text("Loading game...", 13, Fonts.Bold, White, 12)
+    GameName.TextXAlignment = Enum.TextXAlignment.Left
+    GameName.TextStrokeTransparency = 0.4
+
+    task.spawn(function()
+        local Marketplace = game:GetService("MarketplaceService")
+        local ok, Info = pcall(Marketplace.GetProductInfo, Marketplace, game.PlaceId)
+
+        if GameName.Parent then
+            GameName.Text = ok and Info.Name or game.Name
+        end
+    end)
+
+    ---------------------------------------------------------------- logo and text
+    local Logo = Create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 86),
+        Size = UDim2.fromOffset(68, 68),
+        BackgroundColor3 = Black,
+        Image = NightZSettings.Logo,
+    }, Card)
+    Corner(Logo, 16)
+    InstanceUtility.Stroke(Logo, White, 0.6, 1.5)
+
+    Text("Kitsune Hub", 22, Fonts.Heavy, White, 162)
+    Text("Join our Discord to get updates & support", 12, Fonts.Medium, Muted, 191)
+    local MembersLabel = Text("Members: ...", 14, Fonts.Medium, White, 218)
+    local OnlineLabel = Text("Online: ...", 14, Fonts.Medium, Color3.fromRGB(110, 205, 145), 240)
+
+    task.spawn(function()
+        local Members, Online = DiscordUtility.GetCounts(Link)
+
+        if not MembersLabel.Parent then return end
+
+        MembersLabel.Text = "Members: " .. tostring(Members or "--")
+        OnlineLabel.Text = "Online: " .. tostring(Online or "--")
+    end)
+
+    ---------------------------------------------------------------- buttons
+    local function Button(Value: string, Y: number, Primary: boolean)
+        local Idle = Primary and 0 or 0.93
+        local Object = Create("TextButton", {
+            Position = UDim2.fromOffset(16, Y),
+            Size = UDim2.new(1, -32, 0, 40),
+            BackgroundColor3 = White,
+            BackgroundTransparency = Idle,
+            AutoButtonColor = false,
+            FontFace = Fonts.Bold,
+            Text = Value,
+            TextSize = 14,
+            TextColor3 = Primary and NightZSettings.OnAccent or White,
+        }, Card)
+        Corner(Object, 10)
+        InstanceUtility.Hover(Object, Idle, Primary and 0.15 or 0.88)
+
+        return Object
+    end
+
+    local Copy = Button("Copy Discord Invite", 270, true)
+    local Continue = Button("Continue", 318, false)
+
+    Copy.MouseButton1Click:Connect(function()
+        local ok = pcall(function()
+            (setclipboard or toclipboard)(Link)
+        end)
+
+        -- no clipboard support: show the link so it can be typed
+        Copy.Text = ok and "Invite copied!" or Link
+
+        task.delay(2, function()
+            if Copy.Parent then Copy.Text = "Copy Discord Invite" end
+        end)
+    end)
+
+    local Done = false
+
+    Continue.MouseButton1Click:Connect(function()
+        Done = true
+    end)
+
+    Tween(Shade, 0.4, { BackgroundTransparency = 0.35 })
+    InstanceUtility.Slide(Card, { Position = UDim2.fromScale(0.5, 0.5) })
+
+    while not Done and Gui.Parent do
+        task.wait()
+    end
+
+    InstanceUtility.Slide(Card, { Position = UDim2.fromScale(0.5, 1.6) })
+    Tween(Shade, 0.35, { BackgroundTransparency = 1 })
+    task.wait(0.4)
+    Gui:Destroy()
+end
+
 ------------------------------------------------------------------ window
 
 NightZ.CreateWindow = function(Config: { [string]: any })
     if Config.Loading ~= false then
         LoaderUtility.Run(Config)
+    end
+
+    if Config.DiscordPrompt ~= false then
+        DiscordUtility.Run(Config)
     end
 
     local Fonts = NightZSettings.Fonts
