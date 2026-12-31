@@ -1510,7 +1510,7 @@ function Controls.AddBanner(Tab, Config)
 		Size = UDim2.new(1, -(TextX + 18 + EstChip + 12), 0, 22),
 		BackgroundTransparency = 1,
 		FontFace = Settings.Fonts.Display,
-		Text = string.upper(Config.Title or Defaults.Title),
+		Text = string.upper((type(Config.GameName) == "string" and Config.GameName ~= "" and Config.GameName) or Config.Title or Defaults.Title),
 		TextSize = Compact and 15 or 18,
 		TextColor3 = C.White,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1795,6 +1795,19 @@ function Controls.AddBanner(Tab, Config)
 		AddSocial(Info, Order)
 	end
 
+	-- GameName = true: look the name up from the current place; the default text stays if the lookup fails
+	if Config.GameName == true then
+		task.spawn(function()
+			local ok, Info = pcall(function()
+				return MarketplaceService:GetProductInfo(game.PlaceId)
+			end)
+
+			if ok and type(Info) == "table" and type(Info.Name) == "string" and Info.Name ~= "" and TitleLabel.Parent then
+				TitleLabel.Text = string.upper(Info.Name)
+			end
+		end)
+	end
+
 	------------------------------------------------------------ intro (plays when the page is first shown)
 	local Played = false
 
@@ -1825,6 +1838,9 @@ function Controls.AddBanner(Tab, Config)
 	return {
 		Frame = Holder,
 		SetTitle = function(Value)
+			TitleLabel.Text = string.upper(Value)
+		end,
+		SetGameName = function(Value)
 			TitleLabel.Text = string.upper(Value)
 		end,
 		SetVersion = function(Value)
