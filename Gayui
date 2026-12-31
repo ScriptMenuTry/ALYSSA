@@ -24,6 +24,11 @@ local Library = {}
 local Settings = {
 	Anime = "rbxassetid://112912821686427",
 	Logo = nil, -- nil = use the anime art (cropped) as the round logo
+	Banner = {
+		Title = "Blox Fruits",
+		Version = "2.0-beta.1.1",
+		Description = "Script mạnh mẽ - Ổn định - Tối ưu",
+	},
 	Size = Vector2.new(940, 560),
 	CompactSize = Vector2.new(620, 400),
 	Folder = "SylPhin",
@@ -277,6 +282,9 @@ local Glyphs = {
 	power = { { "C", 10, 11, 6.5 }, { "L", 10, 2.5, 10, 10 } },
 	user = { { "C", 10, 6, 3.5 }, { "L", 3, 18, 3.5, 13, 10, 11, 16.5, 13, 17, 18 } },
 	link = { { "R", 2, 7, 9, 6, 3 }, { "R", 9, 7, 9, 6, 3 } },
+	discord = { { "R", 2, 4, 16, 11, 5 }, { "C", 7.3, 9.5, 1.3, true }, { "C", 12.7, 9.5, 1.3, true }, { "L", 6, 15, 5, 17.5 }, { "L", 14, 15, 15, 17.5 } },
+	youtube = { { "R", 1.5, 4, 17, 12, 4 }, { "L", 8.2, 7.2, 12.6, 10, 8.2, 12.8, 8.2, 7.2 } },
+	tiktok = { { "L", 11.5, 3, 11.5, 13.5 }, { "C", 8.3, 14, 3.2, true }, { "L", 11.5, 3, 12.5, 6, 16, 7.5 } },
 }
 
 -- draws a glyph into a 20 x 20 holder; returns holder, fade(alpha, time), list of gradients
@@ -1317,6 +1325,523 @@ function Controls.AddLabel(Tab, Text)
 	return Item
 end
 
+------------------------------------------------------------------ game banner
+-- Floating-medallion banner: a glass body, a round logo that breaks out of its top-left corner,
+-- and a social tray that hangs off the bottom-right edge. Added with Tab:AddBanner({ ... }).
+
+-- brushed-chrome bands, laid over glass at very low opacity
+local BannerMetal = ColorSequence.new({
+	KP(0, Color3.fromRGB(255, 255, 255)),
+	KP(0.22, Color3.fromRGB(104, 106, 112)),
+	KP(0.4, Color3.fromRGB(246, 247, 250)),
+	KP(0.58, Color3.fromRGB(88, 90, 96)),
+	KP(0.82, Color3.fromRGB(226, 228, 233)),
+	KP(1, Color3.fromRGB(120, 122, 128)),
+})
+
+local BannerLinks = {
+	{ Key = "Discord", Icon = "discord" },
+	{ Key = "YouTube", Icon = "youtube" },
+	{ Key = "TikTok", Icon = "tiktok" },
+}
+
+local function AssetOf(Value)
+	if type(Value) == "number" then
+		return "rbxassetid://" .. Value
+	end
+
+	return Value
+end
+
+-- nil for an unset link, so "no link" can never be mistaken for a real one
+local function CleanUrl(Url)
+	if Url == nil or Url == "" then
+		return nil
+	end
+
+	if not string.find(Url, "^https?://") then
+		return "https://" .. Url
+	end
+
+	return Url
+end
+
+local function CopyText(Text)
+	if typeof(setclipboard) == "function" then
+		return (pcall(setclipboard, Text))
+	end
+
+	if typeof(toclipboard) == "function" then
+		return (pcall(toclipboard, Text))
+	end
+
+	return false
+end
+
+function Controls.AddBanner(Tab, Config)
+	Config = Config or {}
+
+	local Window = Tab.Window
+	local Compact = Window.Compact
+	local Defaults = Settings.Banner
+	local Radius = 24
+	local Disc = Compact and 64 or 76 -- medallion diameter
+	local BodyTop = 12 -- how far the medallion rises above the body
+	local BodyH = Compact and 84 or 92
+	local TrayH = 38
+	local Overlap = 20 -- how far the tray reaches up into the body
+	local TrayY = BodyTop + BodyH - Overlap
+	local TextX = 14 + Disc + 16
+
+	local Version = Config.Version or Defaults.Version
+	local Logo = AssetOf(Config.Logo or Window.Config.Logo or Settings.Logo or Window.Config.Anime or Settings.Anime)
+	local Links = {}
+
+	for _, Info in ipairs(BannerLinks) do
+		Links[Info.Key] = CleanUrl(Config[Info.Key] or Window.Config[Info.Key])
+	end
+
+	local Holder = New("Frame", {
+		Name = "Banner",
+		Size = UDim2.new(1, 0, 0, TrayY + TrayH),
+		BackgroundTransparency = 1,
+		LayoutOrder = Config.Order or 0,
+	}, Tab.Container)
+
+	------------------------------------------------------------ glass body
+	local Body = New("Frame", {
+		Name = "Body",
+		Position = UDim2.fromOffset(0, BodyTop),
+		Size = UDim2.new(1, 0, 0, BodyH),
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.06,
+	}, Holder)
+
+	Corner(Body, Radius)
+	New("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(26, 26, 30), Color3.fromRGB(2, 2, 3)), Rotation = 100 }, Body)
+
+	local Rim = Stroke(Body, 0.04, 1.5)
+
+	New("UIGradient", { Color = Chrome, Rotation = 24 }, Rim)
+
+	-- second hairline just inside the silver border
+	local Inset = New("Frame", {
+		Position = UDim2.fromOffset(5, 5),
+		Size = UDim2.new(1, -10, 1, -10),
+		BackgroundTransparency = 1,
+	}, Body)
+
+	Corner(Inset, Radius - 5)
+	Stroke(Inset, 0.9, 1)
+
+	-- everything that must follow the rounded outline lives in a CanvasGroup
+	local Clip = New("CanvasGroup", {
+		Name = "Clip",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, Body)
+
+	Corner(Clip, Radius)
+
+	local Metal = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.935,
+		BorderSizePixel = 0,
+	}, Clip)
+
+	New("UIGradient", { Color = BannerMetal, Rotation = 20 }, Metal)
+
+	local Gloss = New("Frame", {
+		Size = UDim2.fromScale(1, 0.55),
+		BackgroundColor3 = C.White,
+		BorderSizePixel = 0,
+	}, Clip)
+
+	New("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NP(0, 0.88), NP(1, 1) }) }, Gloss)
+
+	local Specular = New("Frame", {
+		Position = UDim2.fromOffset(24, 1),
+		Size = UDim2.new(1, -48, 0, 1),
+		BackgroundColor3 = C.White,
+		BorderSizePixel = 0,
+	}, Clip)
+
+	New("UIGradient", { Transparency = NumberSequence.new({ NP(0, 1), NP(0.5, 0.45), NP(1, 1) }) }, Specular)
+
+	-- radar rings that spread out from the medallion
+	local MedalX, MedalY = 14 + Disc / 2, Disc / 2 - BodyTop
+
+	for Index, Size in ipairs({ Disc + 56, Disc + 126, Disc + 206 }) do
+		local Ring = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(MedalX, MedalY),
+			Size = UDim2.fromOffset(Size, Size),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		}, Clip)
+
+		Corner(Ring, 999)
+		Stroke(Ring, 0.88 + Index * 0.03, 1)
+	end
+
+	-- a soft reflection that drifts across the glass every few seconds
+	local Sweep = New("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(-0.15, 0, 0.5, 0),
+		Size = UDim2.fromOffset(70, 260),
+		Rotation = 18,
+		BackgroundColor3 = C.White,
+		BorderSizePixel = 0,
+	}, Clip)
+
+	New("UIGradient", { Transparency = NumberSequence.new({ NP(0, 1), NP(0.5, 0.9), NP(1, 1) }) }, Sweep)
+
+	TweenService:Create(Sweep, TweenInfo.new(5.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 3), {
+		Position = UDim2.new(1.15, 0, 0.5, 0),
+	}):Play()
+
+	------------------------------------------------------------ text
+	local EstChip = 58 + #Version * 6.4
+
+	local TitleLabel = New("TextLabel", {
+		Position = UDim2.fromOffset(TextX, 14),
+		Size = UDim2.new(1, -(TextX + 18 + EstChip + 12), 0, 22),
+		BackgroundTransparency = 1,
+		FontFace = Settings.Fonts.Display,
+		Text = string.upper(Config.Title or Defaults.Title),
+		TextSize = Compact and 15 or 18,
+		TextColor3 = C.White,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, Body)
+
+	New("UIGradient", { Color = TextMetal, Rotation = 90 }, TitleLabel)
+
+	local DescLabel = New("TextLabel", {
+		Position = UDim2.fromOffset(TextX, Compact and 44 or 46),
+		Size = UDim2.new(1, -(TextX + 18), 0, 16),
+		BackgroundTransparency = 1,
+		FontFace = Settings.Fonts.Medium,
+		Text = Config.Description or Defaults.Description,
+		TextSize = Compact and 11 or 12,
+		TextColor3 = C.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, Body)
+
+	local Chip = New("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 14),
+		Size = UDim2.fromOffset(0, 22),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.93,
+		BorderSizePixel = 0,
+	}, Body)
+
+	Corner(Chip, 7)
+
+	local ChipRim = Stroke(Chip, 0.55, 1)
+
+	New("UIGradient", { Color = Chrome, Rotation = 90 }, ChipRim)
+	List(Chip, 8, true).VerticalAlignment = Enum.VerticalAlignment.Center
+	Pad(Chip, 9, 0, 10, 0)
+
+	local VerTag = Label(Chip, "VER", 9, Settings.Fonts.Heavy, C.Dim)
+
+	VerTag.LayoutOrder = 1
+
+	New("Frame", {
+		Size = UDim2.fromOffset(1, 10),
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.75,
+		BorderSizePixel = 0,
+		LayoutOrder = 2,
+	}, Chip)
+
+	local VersionLabel = Label(Chip, Version, 11, Settings.Fonts.Bold, C.White)
+
+	VersionLabel.LayoutOrder = 3
+
+	------------------------------------------------------------ medallion (breaks out of the body)
+	local Medal = New("Frame", {
+		Name = "Medallion",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(14 + Disc / 2, Disc / 2),
+		Size = UDim2.fromOffset(Disc, Disc),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+	}, Holder)
+
+	local MedalScale = New("UIScale", { Scale = 0.7 }, Medal)
+
+	local function Round(Diameter, Parent)
+		local Piece = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(Diameter, Diameter),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		}, Parent)
+
+		Corner(Piece, 999)
+
+		return Piece
+	end
+
+	Stroke(Round(Disc + 18, Medal), 0.9, 5)
+
+	local Orbit = Round(Disc + 10, Medal)
+	local OrbitGrad = New("UIGradient", {
+		Transparency = NumberSequence.new({ NP(0, 0.05), NP(0.25, 0.9), NP(0.5, 1), NP(0.75, 0.9), NP(1, 0.05) }),
+	}, Stroke(Orbit, 0.1, 1.4))
+
+	local Face = New("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(Disc, Disc),
+		BackgroundColor3 = C.Ink,
+		Image = Logo or "",
+		ScaleType = Enum.ScaleType.Crop,
+	}, Medal)
+
+	Corner(Face, 999)
+
+	local FaceSpin = New("UIGradient", { Color = Chrome }, Stroke(Face, 0.05, 2.4))
+
+	local Dome = New("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 3),
+		Size = UDim2.fromScale(0.8, 0.42),
+		BackgroundColor3 = C.White,
+		BorderSizePixel = 0,
+	}, Face)
+
+	Corner(Dome, 999)
+	New("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NP(0, 0.72), NP(1, 1) }) }, Dome)
+	Stroke(Round(Disc - 10, Medal), 0.78, 1)
+
+	table.insert(Window.Connections, RunService.Heartbeat:Connect(function()
+		if not Window.Open or not Holder.Parent then
+			return
+		end
+
+		local t = os.clock()
+
+		OrbitGrad.Rotation = (t * 50) % 360
+		FaceSpin.Rotation = (t * 70) % 360
+	end))
+
+	------------------------------------------------------------ social tray (hangs off the lower right)
+	local TrayHome = UDim2.new(1, -18, 0, TrayY)
+
+	local Tray = New("Frame", {
+		Name = "Tray",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 18, 0, TrayY),
+		Size = UDim2.fromOffset(0, TrayH),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.04,
+		ZIndex = 3,
+	}, Holder)
+
+	Corner(Tray, 999)
+	New("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(24, 24, 28), Color3.fromRGB(4, 4, 6)), Rotation = 90 }, Tray)
+
+	local TrayRim = Stroke(Tray, 0.1, 1.3)
+
+	New("UIGradient", { Color = Chrome, Rotation = 160 }, TrayRim)
+	List(Tray, 8, true).VerticalAlignment = Enum.VerticalAlignment.Center
+	Pad(Tray, 6, 0, 6, 0)
+
+	local Socials = {}
+
+	local function AddSocial(Info, Order)
+		local Name = Info.Key
+		local AlwaysOpen = Compact or Config.Labels == true
+		local Opened = AlwaysOpen
+		local Hover = false
+
+		-- Btn is the layout cell and hit area; Face inside it is what scales and glows
+		local Btn = New("TextButton", {
+			Name = Name,
+			Size = UDim2.fromOffset(30, 30),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			LayoutOrder = Order,
+		}, Tray)
+
+		local Skin = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = C.White,
+			BackgroundTransparency = 0.93,
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+		}, Btn)
+
+		Corner(Skin, 999)
+		New("UIGradient", { Color = BannerMetal, Rotation = 60 }, Skin)
+
+		local SkinScale = New("UIScale", { Scale = 1 }, Skin)
+		local SkinRim = Stroke(Skin, 0.78, 1)
+
+		New("UIGradient", { Color = Chrome, Rotation = 45 }, SkinRim)
+
+		local _, Fade = DrawIcon(Skin, Info.Icon, Info.Icon, UDim2.fromOffset(5, 5), false)
+
+		local Caption = New("TextLabel", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 31, 0.5, 0),
+			Size = UDim2.fromOffset(0, 14),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			FontFace = Settings.Fonts.Bold,
+			Text = Name,
+			TextSize = 12,
+			TextColor3 = C.White,
+			TextTransparency = AlwaysOpen and 0 or 1,
+		}, Skin)
+
+		New("UIGradient", { Color = TextMetal, Rotation = 90 }, Caption)
+
+		local function OpenWidth()
+			local Bounds = Caption.TextBounds.X
+
+			if Bounds <= 0 then
+				Bounds = #Name * 7 -- text not measured yet (page hidden), refined once it is
+			end
+
+			return 31 + Bounds + 12
+		end
+
+		local function Paint(Time)
+			local Linked = Links[Name] ~= nil
+			local Lit = Hover and Linked
+
+			Tween(Btn, Time, { Size = UDim2.fromOffset(Opened and OpenWidth() or 30, 30) })
+			Tween(Caption, Time, { TextTransparency = Opened and (Linked and 0 or 0.5) or 1 })
+			Tween(Skin, Time, { BackgroundTransparency = Lit and 0.84 or 0.93 })
+			Tween(SkinRim, Time, { Transparency = Lit and 0.3 or (Hover and 0.6 or 0.78) })
+
+			Fade(Linked and (Hover and 0 or 0.2) or 0.6, Time)
+		end
+
+		Caption:GetPropertyChangedSignal("TextBounds"):Connect(function()
+			if Opened then
+				Paint(0.2)
+			end
+		end)
+
+		Btn.MouseEnter:Connect(function()
+			Hover = true
+			Opened = true
+			Paint(0.3)
+		end)
+
+		Btn.MouseLeave:Connect(function()
+			Hover = false
+			Opened = AlwaysOpen
+			Paint(0.3)
+			Tween(SkinScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		end)
+
+		Btn.MouseButton1Down:Connect(function(MX, MY)
+			Tween(SkinScale, 0.1, { Scale = 0.92 })
+			Ripple(Window, Skin, MX, MY)
+		end)
+
+		Btn.MouseButton1Up:Connect(function()
+			Tween(SkinScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+		end)
+
+		Btn.Activated:Connect(function()
+			local Url = Links[Name]
+
+			if not Url then
+				Window.Notify({ Title = Name, Content = "No link is set for this button.", Type = "info" })
+
+				return
+			end
+
+			-- quick flash so the click reads even when the toast is off-screen
+			Skin.BackgroundTransparency = 0.6
+			Tween(Skin, 0.45, { BackgroundTransparency = 0.84 })
+
+			local Copied = CopyText(Url)
+
+			Window.Notify({
+				Title = Name,
+				Content = Copied and "Link copied to clipboard" or Url,
+				Type = Copied and "success" or "info",
+			})
+		end)
+
+		Socials[Name] = { Paint = Paint }
+
+		if AlwaysOpen then
+			Btn.Size = UDim2.fromOffset(OpenWidth(), 30)
+		end
+
+		Paint(0)
+	end
+
+	for Order, Info in ipairs(BannerLinks) do
+		AddSocial(Info, Order)
+	end
+
+	------------------------------------------------------------ intro (plays when the page is first shown)
+	local Played = false
+
+	local function Intro()
+		if Played then
+			return
+		end
+
+		Played = true
+
+		Tween(MedalScale, 0.6, { Scale = 1 }, Enum.EasingStyle.Back)
+		Tween(Tray, 0.55, { Position = TrayHome })
+	end
+
+	if not Tab.Page or Tab.Page.Visible then
+		task.defer(Intro)
+	else
+		local Watch
+
+		Watch = Tab.Page:GetPropertyChangedSignal("Visible"):Connect(function()
+			if Tab.Page.Visible then
+				Watch:Disconnect()
+				Intro()
+			end
+		end)
+	end
+
+	return {
+		Frame = Holder,
+		SetTitle = function(Value)
+			TitleLabel.Text = string.upper(Value)
+		end,
+		SetVersion = function(Value)
+			VersionLabel.Text = Value
+		end,
+		SetDescription = function(Value)
+			DescLabel.Text = Value
+		end,
+		SetLink = function(Name, Url)
+			if Socials[Name] then
+				Links[Name] = CleanUrl(Url)
+				Socials[Name].Paint(0.2)
+			end
+		end,
+	}
+end
+
 local function Methods(Target)
 	Target.AddToggle = Controls.AddToggle
 	Target.AddButton = Controls.AddButton
@@ -1326,6 +1851,7 @@ local function Methods(Target)
 	Target.AddColor = Controls.AddColor
 	Target.AddKeybind = Controls.AddKeybind
 	Target.AddLabel = Controls.AddLabel
+	Target.AddBanner = Controls.AddBanner
 
 	return Target
 end
@@ -1694,118 +2220,539 @@ function Pages.Show(Window, Name)
 	end
 end
 
-local function ShowTip(Window, Text, Button)
-	local Tip = Window.Tip
-	local Scale = math.max(Window.Scale.Scale, 0.01)
-	local Y = (Button.AbsolutePosition.Y + Button.AbsoluteSize.Y / 2 - Window.Main.AbsolutePosition.Y) / Scale
+------------------------------------------------------------------ side rail (pill tabs, hold-and-drag reorder)
 
-	Window.TipText.Text = Text
-	Tip.Position = UDim2.fromOffset(Window.TipX - 8, Y)
-	Tip.Visible = true
+-- brighter than Chrome so the active outline reads as lit silver-white
+local RailRim = ColorSequence.new({
+	KP(0, Color3.fromRGB(255, 255, 255)),
+	KP(0.3, Color3.fromRGB(176, 179, 187)),
+	KP(0.5, Color3.fromRGB(255, 255, 255)),
+	KP(0.8, Color3.fromRGB(160, 163, 171)),
+	KP(1, Color3.fromRGB(255, 255, 255)),
+})
 
-	Tween(Tip, 0.2, { Position = UDim2.fromOffset(Window.TipX, Y), BackgroundTransparency = 0.05 })
-	Tween(Window.TipText, 0.2, { TextTransparency = 0 })
-	Tween(Window.TipRim, 0.2, { Transparency = 0.5 })
+-- brushed-metal bands laid over the pill body at low opacity
+local RailMetal = ColorSequence.new({
+	KP(0, Color3.fromRGB(255, 255, 255)),
+	KP(0.35, Color3.fromRGB(120, 122, 128)),
+	KP(0.62, Color3.fromRGB(238, 240, 244)),
+	KP(1, Color3.fromRGB(96, 98, 104)),
+})
+
+local Rail = {
+	Gap = 8, -- space between pills inside the list
+	DividerH = 9, -- height of a group divider row
+	PadTop = 8,
+	PadBottom = 8,
+	PadSide = 10, -- leaves room for the glow rings, which the list clips
+	HoldTime = 0.35, -- seconds of holding before a tab lifts
+	HoldSlop = 8, -- pixels the pointer may drift during the hold (more = it was a scroll)
+	EdgeZone = 22, -- distance from the list edge where dragging starts auto-scroll
+	EdgeSpeed = 320, -- auto-scroll pixels per second at full push
+}
+
+-- tween, or assign directly when Time is 0 (used for the instant first paint)
+local function Ease(Object, Time, Goal, Style)
+	if Time > 0 then
+		Tween(Object, Time, Goal, Style)
+
+		return
+	end
+
+	for Key, Value in pairs(Goal) do
+		Object[Key] = Value
+	end
 end
 
-local function HideTip(Window)
-	Tween(Window.Tip, 0.15, { BackgroundTransparency = 1 })
-	Tween(Window.TipText, 0.15, { TextTransparency = 1 })
-	Tween(Window.TipRim, 0.15, { Transparency = 1 })
+-- slot tops in list canvas coordinates, worked out from the order alone (no AbsolutePosition reads)
+function Rail.Tops(Window)
+	local Tops = {}
+	local Y, Count = Rail.PadTop, 0
+
+	local function Place(Height)
+		if Count > 0 then
+			Y = Y + Rail.Gap
+		end
+
+		local Top = Y
+
+		Y = Y + Height
+		Count = Count + 1
+
+		return Top
+	end
+
+	for _, Item in ipairs(Window.RailOrder) do
+		if Item.ShowDivider then
+			Place(Rail.DividerH)
+		end
+
+		Tops[Item] = Place(Window.SlotH)
+	end
+
+	return Tops, Y + Rail.PadBottom
+end
+
+-- applies the order to LayoutOrder and group dividers; other tabs glide to their new slot
+function Rail.Relayout(Window, Dragged)
+	local Before = Window.RailTops
+	local LastGroup
+
+	for Index, Item in ipairs(Window.RailOrder) do
+		Item.ShowDivider = Item.Group ~= nil and LastGroup ~= nil and Item.Group ~= LastGroup
+		LastGroup = Item.Group or LastGroup
+
+		Item.Divider.Visible = Item.ShowDivider
+		Item.Divider.LayoutOrder = Index * 2 - 1
+		Item.Slot.LayoutOrder = Index * 2
+	end
+
+	local After = Rail.Tops(Window)
+
+	Window.RailTops = After
+
+	for _, Item in ipairs(Window.RailOrder) do
+		local Old = Before[Item]
+
+		if Item ~= Dragged and Old and Old ~= After[Item] then
+			local Offset = Item.Body.Position.Y.Offset + (Old - After[Item])
+
+			Item.Body.Position = UDim2.new(0.5, 0, 0.5, Offset)
+			Tween(Item.Body, 0.28, { Position = UDim2.fromScale(0.5, 0.5) })
+		end
+	end
+end
+
+-- press on a tab: if the pointer stays put for HoldTime the tab lifts
+function Rail.Hold(Window, Item, Input)
+	Item.HoldToken = (Item.HoldToken or 0) + 1
+
+	local Token = Item.HoldToken
+	local Start = Input.Position
+	local Pointer = Start
+	local IsMouse = Input.UserInputType ~= Enum.UserInputType.Touch
+
+	local Moves = UserInputService.InputChanged:Connect(function(Changed)
+		if Changed == Input or (IsMouse and Changed.UserInputType == Enum.UserInputType.MouseMovement) then
+			Pointer = Changed.Position
+		end
+	end)
+
+	task.delay(Rail.HoldTime, function()
+		Moves:Disconnect()
+
+		if Item.HoldToken ~= Token or Window.RailDrag or not Window.Open then
+			return
+		end
+
+		if Input.UserInputState == Enum.UserInputState.End or Input.UserInputState == Enum.UserInputState.Cancel then
+			return
+		end
+
+		if (Pointer - Start).Magnitude > Rail.HoldSlop then
+			return
+		end
+
+		Rail.Lift(Window, Item, Input, Pointer)
+	end)
+end
+
+function Rail.Lift(Window, Item, Input, Pointer)
+	local List = Window.DockList
+	local StartTop = Window.RailTops[Item]
+
+	if not StartTop then
+		return
+	end
+
+	local Drag = {
+		Item = Item,
+		Input = Input,
+		Mouse = Input.UserInputType ~= Enum.UserInputType.Touch,
+		Y = Pointer.Y,
+		StartY = Pointer.Y,
+		StartTop = StartTop,
+		StartCanvas = List.CanvasPosition.Y,
+	}
+
+	Window.RailDrag = Drag
+
+	Item.Suppress = true
+	Item.Slot.ZIndex = 10
+	List.ScrollingEnabled = false
+	Item.SetLift(true)
+
+	Drag.Moved = UserInputService.InputChanged:Connect(function(Changed)
+		if Changed == Input or (Drag.Mouse and Changed.UserInputType == Enum.UserInputType.MouseMovement) then
+			Drag.Y = Changed.Position.Y
+		end
+	end)
+
+	Drag.Ended = UserInputService.InputEnded:Connect(function(Ended)
+		if Ended == Input or (Drag.Mouse and Ended.UserInputType == Enum.UserInputType.MouseButton1) then
+			Rail.Drop(Window)
+		end
+	end)
+
+	Drag.Beat = RunService.Heartbeat:Connect(function(Delta)
+		Rail.Step(Window, Delta)
+	end)
+end
+
+-- every frame while a tab is held: follow the pointer, auto-scroll at the edges, swap with neighbours
+function Rail.Step(Window, Delta)
+	local Drag = Window.RailDrag
+
+	if not Drag then
+		return
+	end
+
+	local List = Window.DockList
+	local Item = Drag.Item
+	local Scale = math.max(Window.Scale.Scale, 0.01)
+	local SlotH = Window.SlotH
+	local ViewH = List.AbsoluteSize.Y / Scale
+	local _, Total = Rail.Tops(Window)
+	local MaxScroll = math.max(Total - ViewH, 0)
+	local Moved = (Drag.Y - Drag.StartY) / Scale
+	local Canvas = List.CanvasPosition.Y
+
+	-- where the tab sits inside the visible part of the list decides the scroll push
+	local Seen = Drag.StartTop - Drag.StartCanvas + Moved
+	local Zone = Rail.EdgeZone
+	local Push = 0
+
+	if Seen < Zone then
+		Push = (Seen - Zone) / Zone
+	elseif Seen > ViewH - SlotH - Zone then
+		Push = (Seen - (ViewH - SlotH - Zone)) / Zone
+	end
+
+	if Push ~= 0 and MaxScroll > 0 then
+		Canvas = math.clamp(Canvas + math.clamp(Push, -1, 1) * Rail.EdgeSpeed * Delta, 0, MaxScroll)
+		List.CanvasPosition = Vector2.new(0, Canvas)
+	end
+
+	local Low = Rail.PadTop
+	local High = math.max(Total - Rail.PadBottom - SlotH, Low)
+	local Top = math.clamp(Drag.StartTop + Moved + (Canvas - Drag.StartCanvas), Low, High)
+	local Center = Top + SlotH * 0.5
+
+	local Order = Window.RailOrder
+	local Index = table.find(Order, Item)
+	local Tops = Window.RailTops
+	local Next, Prev = Order[Index + 1], Order[Index - 1]
+	local Step = 0
+
+	if Next and Center > Tops[Next] + SlotH * 0.5 then
+		Step = 1
+	elseif Prev and Center < Tops[Prev] + SlotH * 0.5 then
+		Step = -1
+	end
+
+	if Step ~= 0 then
+		table.remove(Order, Index)
+		table.insert(Order, Index + Step, Item)
+		Rail.Relayout(Window, Item)
+	end
+
+	Item.Body.Position = UDim2.new(0.5, 0, 0.5, Top - Window.RailTops[Item])
+end
+
+function Rail.Drop(Window)
+	local Drag = Window.RailDrag
+
+	if not Drag then
+		return
+	end
+
+	Window.RailDrag = nil
+
+	Drag.Moved:Disconnect()
+	Drag.Ended:Disconnect()
+	Drag.Beat:Disconnect()
+
+	local Item = Drag.Item
+
+	Window.DockList.ScrollingEnabled = true
+	Item.Slot.ZIndex = 1
+	Item.SetLift(false)
+	Tween(Item.Body, 0.32, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Back)
+
+	-- the release lands on the tab, so swallow the click it would otherwise send
+	task.delay(0.2, function()
+		Item.Suppress = false
+	end)
 end
 
 local function AddDockItem(Window, Tab)
-	local Order = Window.DockCount + 1
-	Window.DockCount = Order
+	local Compact = Window.Compact
+	local SlotH = Window.SlotH
+	local DiscSize = SlotH - 12
+	local TextX = 6 + DiscSize + 9
+	local Subtitle = (Tab.Desc ~= nil and Tab.Desc ~= "") and Tab.Desc or "Control panel"
 
-	if Tab.Group and Window.LastGroup and Tab.Group ~= Window.LastGroup then
-		New("Frame", {
-			Size = UDim2.fromOffset(26, 1),
-			BackgroundColor3 = C.White,
-			BackgroundTransparency = 0.85,
-			BorderSizePixel = 0,
-			LayoutOrder = Order * 2 - 1,
-		}, Window.DockList)
-	end
+	local Divider = New("Frame", {
+		Size = UDim2.new(1, 0, 0, Rail.DividerH),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, Window.DockList)
 
-	Window.LastGroup = Tab.Group or Window.LastGroup
+	local Line = New("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -16, 0, 1),
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+	}, Divider)
 
-	local Button = New("TextButton", {
+	New("UIGradient", {
+		Transparency = NumberSequence.new({ NP(0, 1), NP(0.5, 0.8), NP(1, 1) }),
+	}, Line)
+
+	-- the slot is the fixed cell the list lays out; the body inside it is what moves and scales
+	local Slot = New("TextButton", {
 		Name = Tab.PageName,
-		Size = UDim2.fromOffset(46, 46),
+		Size = UDim2.new(1, 0, 0, SlotH),
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
-		LayoutOrder = Order * 2,
 	}, Window.DockList)
 
-	Corner(Button, 16)
-
-	local Plate = New("Frame", {
+	local Body = New("Frame", {
+		Name = "Body",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = C.White,
-		BackgroundTransparency = 1,
+		BackgroundColor3 = C.Ink,
+		BackgroundTransparency = 0.4,
 		BorderSizePixel = 0,
-	}, Button)
+	}, Slot)
 
-	Corner(Plate, 16)
-	New("UIGradient", { Color = SilverFill, Rotation = 90 }, Plate)
+	Corner(Body, 999)
 
-	local PlateRim = Stroke(Plate, 1, 1.2)
-	local Scale = New("UIScale", { Scale = 1 }, Button)
+	local BodyScale = New("UIScale", { Scale = 1 }, Body)
 
-	local _, Fade = DrawIcon(Button, Tab.IconGiven, Tab.Glyph, UDim2.new(0.5, -10, 0.5, -10), false)
+	-- glow rings: two soft white halos that swell in around the active pill
+	local Rings = {}
 
-	local Active = false
+	for _, Info in ipairs({
+		{ Grow = 12, Thick = 4, Alpha = 0.9, Lift = 0.95 },
+		{ Grow = 6, Thick = 3, Alpha = 0.72, Lift = 0.84 },
+	}) do
+		local Frame = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 2, 1, 2),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		}, Body)
 
-	local function Paint(On, Instant)
-		Active = On
+		Corner(Frame, 999)
 
-		local Time = Instant and 0 or 0.3
-
-		if Time > 0 then
-			Tween(Plate, Time, { BackgroundTransparency = On and 0.84 or 1 })
-			Tween(PlateRim, Time, { Transparency = On and 0.4 or 1 })
-		else
-			Plate.BackgroundTransparency = On and 0.84 or 1
-			PlateRim.Transparency = On and 0.4 or 1
-		end
-
-		Fade(On and 0 or 0.45, Time)
+		table.insert(Rings, {
+			Frame = Frame,
+			Stroke = Stroke(Frame, 1, Info.Thick),
+			Grow = Info.Grow,
+			Alpha = Info.Alpha,
+			Lift = Info.Lift,
+		})
 	end
 
-	Button.MouseEnter:Connect(function()
-		if not Active then
-			Tween(Plate, 0.15, { BackgroundTransparency = 0.94 })
-			Fade(0.1, 0.15)
+	-- inactive: dark glass border that fades toward the bottom
+	local Rim = Stroke(Body, 0.86, 1)
+
+	New("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({ NP(0, 0), NP(1, 0.7) }),
+	}, Rim)
+
+	-- metallic sheen; its gradient glides sideways on hover
+	local Sheen = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.955,
+		BorderSizePixel = 0,
+	}, Body)
+
+	Corner(Sheen, 999)
+
+	local SheenGrad = New("UIGradient", {
+		Color = RailMetal,
+		Rotation = 18,
+		Offset = Vector2.new(-0.25, 0),
+	}, Sheen)
+
+	-- active: glowing silver-white outline whose highlight keeps circling
+	local Edge = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, Body)
+
+	Corner(Edge, 999)
+
+	local EdgeStroke = Stroke(Edge, 1, 1.5)
+	local EdgeSpin = New("UIGradient", { Color = RailRim }, EdgeStroke)
+
+	-- round icon on the left
+	local Disc = New("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 6, 0.5, 0),
+		Size = UDim2.fromOffset(DiscSize, DiscSize),
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.93,
+		BorderSizePixel = 0,
+	}, Body)
+
+	Corner(Disc, 999)
+	New("UIGradient", { Color = RailMetal, Rotation = 60 }, Disc)
+
+	local DiscRim = Stroke(Disc, 0.8, 1)
+	local DiscSpin = New("UIGradient", { Color = RailRim, Rotation = 45 }, DiscRim)
+
+	local Icon, Fade = DrawIcon(Disc, Tab.IconGiven, Tab.Glyph, UDim2.fromScale(0.5, 0.5), false)
+
+	Icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	New("UIScale", { Scale = Compact and 0.74 or 0.82 }, Icon)
+
+	-- title and subtitle beside the icon
+	local TitleLabel = New("TextLabel", {
+		Position = UDim2.new(0, TextX, 0.5, -13),
+		Size = UDim2.new(1, -TextX - 12, 0, 14),
+		BackgroundTransparency = 1,
+		FontFace = Settings.Fonts.Bold,
+		Text = Tab.Label,
+		TextSize = Compact and 11 or 12,
+		TextColor3 = C.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, Body)
+
+	New("UIGradient", { Color = SilverFill, Rotation = 90 }, TitleLabel)
+
+	local SubLabel = New("TextLabel", {
+		Position = UDim2.new(0, TextX, 0.5, 1),
+		Size = UDim2.new(1, -TextX - 12, 0, 12),
+		BackgroundTransparency = 1,
+		FontFace = Settings.Fonts.Medium,
+		Text = Subtitle,
+		TextSize = Compact and 9 or 10,
+		TextColor3 = C.Dim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, Body)
+
+	local Item = {
+		PageName = Tab.PageName,
+		Group = Tab.Group,
+		Slot = Slot,
+		Button = Slot,
+		Body = Body,
+		Divider = Divider,
+		ShowDivider = false,
+		Suppress = false,
+		Active = false,
+		Hover = false,
+		Lifted = false,
+		Spins = { EdgeSpin, DiscSpin },
+	}
+
+	local function Apply(Time)
+		local Active, Hover, Lifted = Item.Active, Item.Hover, Item.Lifted
+		local Lit = Active or Lifted
+		local Hot = Hover and not Lit
+
+		Ease(Body, Time, { BackgroundTransparency = Lit and 0.18 or (Hot and 0.28 or 0.4) })
+		Ease(Sheen, Time, { BackgroundTransparency = Lit and 0.8 or (Hot and 0.9 or 0.955) })
+		Ease(SheenGrad, Time * 1.6, { Offset = Vector2.new(Lit and 0 or (Hot and 0.25 or -0.25), 0) })
+		Ease(Rim, Time, { Transparency = Lit and 1 or (Hot and 0.72 or 0.86) })
+		Ease(EdgeStroke, Time, { Transparency = Active and 0.04 or (Lifted and 0.3 or 1) })
+		Ease(Disc, Time, { BackgroundTransparency = Lit and 0.8 or (Hot and 0.9 or 0.93) })
+		Ease(DiscRim, Time, { Transparency = Lit and 0.1 or (Hot and 0.55 or 0.8) })
+		Ease(TitleLabel, Time, { TextColor3 = Lit and C.White or (Hot and C.Silver or C.Muted) })
+		Ease(SubLabel, Time, { TextColor3 = Lit and C.Silver or (Hot and C.Muted or C.Dim) })
+
+		Fade(Lit and 0 or (Hot and 0.1 or 0.45), Time)
+
+		for _, Ring in ipairs(Rings) do
+			local Glow = Active and Ring.Alpha or (Lifted and Ring.Lift or 1)
+			local Grow = Lit and Ring.Grow or 2
+
+			Ease(Ring.Stroke, Time, { Transparency = Glow })
+			Ease(Ring.Frame, Time, { Size = UDim2.new(1, Grow, 1, Grow) }, Lit and Enum.EasingStyle.Back or Enum.EasingStyle.Quint)
+		end
+	end
+
+	function Item.Paint(On, Instant)
+		Item.Active = On
+		Apply(Instant and 0 or 0.3)
+	end
+
+	function Item.SetLift(On)
+		Item.Lifted = On
+		Apply(0.22)
+		Tween(BodyScale, 0.3, { Scale = On and 1.05 or 1 }, Enum.EasingStyle.Back)
+	end
+
+	local function Dragging()
+		local Drag = Window.RailDrag
+
+		return Drag ~= nil and Drag.Item == Item
+	end
+
+	Slot.MouseEnter:Connect(function()
+		Item.Hover = true
+
+		if not Dragging() then
+			Apply(0.18)
+		end
+	end)
+
+	Slot.MouseLeave:Connect(function()
+		Item.Hover = false
+
+		if Dragging() then
+			return
 		end
 
-		ShowTip(Window, Tab.Label, Button)
+		Item.HoldToken = (Item.HoldToken or 0) + 1
+		Apply(0.22)
+		Tween(BodyScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 	end)
 
-	Button.MouseLeave:Connect(function()
-		if not Active then
-			Tween(Plate, 0.2, { BackgroundTransparency = 1 })
-			Fade(0.45, 0.2)
+	Slot.MouseButton1Down:Connect(function()
+		if not Item.Lifted then
+			Tween(BodyScale, 0.1, { Scale = 0.96 })
+		end
+	end)
+
+	Slot.MouseButton1Up:Connect(function()
+		if not Item.Lifted then
+			Tween(BodyScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+	end)
+
+	Slot.InputBegan:Connect(function(Input)
+		if Press(Input) and not Window.RailDrag then
+			Rail.Hold(Window, Item, Input)
+		end
+	end)
+
+	Slot.Activated:Connect(function()
+		if Item.Suppress then
+			return
 		end
 
-		HideTip(Window)
-	end)
-
-	Button.MouseButton1Down:Connect(function()
-		Tween(Scale, 0.1, { Scale = 0.88 })
-	end)
-
-	Button.MouseButton1Up:Connect(function()
-		Tween(Scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-	end)
-
-	Button.MouseButton1Click:Connect(function()
 		Pages.Show(Window, Tab.PageName)
 	end)
 
-	Window.DockItems[Tab.PageName] = { Paint = Paint, Button = Button }
-	Paint(false, true)
+	table.insert(Window.RailOrder, Item)
+	Window.DockItems[Tab.PageName] = Item
+
+	Rail.Relayout(Window)
+	Item.Paint(false, true)
 end
 
 function Win.AddTab(Window, Config)
@@ -2998,7 +3945,10 @@ function Library.CreateWindow(Config, Extra)
 		Index = {},
 		Connections = {},
 		DockItems = {},
-		DockCount = 0,
+		RailOrder = {},
+		RailTops = {},
+		RailW = Compact and 144 or 176,
+		SlotH = Compact and 38 or 40,
 		Open = true,
 		FitScale = 1,
 		Language = Config.Language,
@@ -3127,25 +4077,27 @@ function Library.CreateWindow(Config, Extra)
 		end
 	end
 
-	------------------------------------------------------------ dock (floating icon pill on the left)
+	------------------------------------------------------------ side rail (logo, pill tab list, power)
 	local DockH = H - 28
+	local CX = 14 + Window.RailW + 12
 
 	Window.Dock = New("Frame", {
 		Position = UDim2.fromOffset(14, 14),
-		Size = UDim2.fromOffset(64, DockH),
+		Size = UDim2.fromOffset(Window.RailW, DockH),
 	}, Window.Main)
 
-	Glass(Window.Dock, 32, 0.2, 0.7)
+	Glass(Window.Dock, 28, 0.2, 0.7)
 
 	local LogoOrb = New("ImageLabel", {
-		Position = UDim2.fromOffset(10, 12),
-		Size = UDim2.fromOffset(44, 44),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 12),
+		Size = UDim2.fromOffset(40, 40),
 		BackgroundColor3 = C.Ink,
 		Image = Logo,
 		ScaleType = Enum.ScaleType.Crop,
 	}, Window.Dock)
 
-	Corner(LogoOrb, 22)
+	Corner(LogoOrb, 20)
 
 	local LogoRing = Stroke(LogoOrb, 0.15, 1.6)
 	local LogoSpin = New("UIGradient", { Color = Chrome }, LogoRing)
@@ -3156,31 +4108,53 @@ function Library.CreateWindow(Config, Extra)
 		end
 	end))
 
-	New("Frame", {
-		Position = UDim2.fromOffset(16, 66),
-		Size = UDim2.fromOffset(32, 1),
+	local RailLine = New("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 62),
+		Size = UDim2.new(1, -36, 0, 1),
 		BackgroundColor3 = C.White,
-		BackgroundTransparency = 0.85,
 		BorderSizePixel = 0,
 	}, Window.Dock)
 
+	New("UIGradient", {
+		Transparency = NumberSequence.new({ NP(0, 1), NP(0.5, 0.8), NP(1, 1) }),
+	}, RailLine)
+
 	Window.DockList = New("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 76),
-		Size = UDim2.new(1, 0, 1, -76 - 64),
+		Position = UDim2.fromOffset(0, 72),
+		Size = UDim2.new(1, 0, 1, -72 - 64),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 0,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
 	}, Window.Dock)
 
 	New("UIListLayout", {
-		Padding = UDim.new(0, 8),
+		Padding = UDim.new(0, Rail.Gap),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	}, Window.DockList)
 
-	Pad(Window.DockList, 0, 4, 0, 4)
+	Pad(Window.DockList, Rail.PadSide, Rail.PadTop, Rail.PadSide, Rail.PadBottom)
+
+	-- the highlight on every lit pill (active or held) keeps circling
+	table.insert(Window.Connections, RunService.Heartbeat:Connect(function()
+		if not Window.Open then
+			return
+		end
+
+		local Angle = (os.clock() * 70) % 360
+
+		for _, Item in ipairs(Window.RailOrder) do
+			if Item.Active or Item.Lifted then
+				for _, Spin in ipairs(Item.Spins) do
+					Spin.Rotation = Angle
+				end
+			end
+		end
+	end))
 
 	local Power = New("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -3213,42 +4187,13 @@ function Library.CreateWindow(Config, Extra)
 		SetOpen(Window, false)
 	end)
 
-	-- tooltip that floats beside the dock
-	Window.TipX = 14 + 64 + 10
-
-	Window.Tip = New("Frame", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Size = UDim2.fromOffset(0, 30),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = C.Glass,
-		BackgroundTransparency = 1,
-		Visible = false,
-		ZIndex = 60,
-	}, Window.Main)
-
-	Corner(Window.Tip, 15)
-	Window.TipRim = Stroke(Window.Tip, 1, 1)
-
-	Window.TipText = New("TextLabel", {
-		Size = UDim2.fromOffset(0, 30),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 1,
-		FontFace = Settings.Fonts.Bold,
-		Text = "",
-		TextSize = 12,
-		TextColor3 = C.White,
-		TextTransparency = 1,
-	}, Window.Tip)
-
-	Pad(Window.TipText, 14, 0, 14, 0)
-
 	------------------------------------------------------------ header (title, search, minimize, close)
-	local HeaderW = W - 14 - 82
+	local HeaderW = W - CX - 14
 	local SearchW = Compact and 120 or 190
 	local SearchFocusW = SearchW + (Compact and 40 or 60)
 
 	Window.Header = New("Frame", {
-		Position = UDim2.fromOffset(92, 14),
+		Position = UDim2.fromOffset(CX, 14),
 		Size = UDim2.fromOffset(HeaderW, 58),
 	}, Window.Main)
 
@@ -3414,8 +4359,8 @@ function Library.CreateWindow(Config, Extra)
 	end)
 
 	------------------------------------------------------------ content area
-	local CX, CY = 92, 84
-	local CW, CH = W - 92 - 14, H - 84 - 14
+	local CY = 84
+	local CW, CH = W - CX - 14, H - 84 - 14
 
 	Window.Content = New("Frame", {
 		Position = UDim2.fromOffset(CX, CY),
@@ -3745,6 +4690,7 @@ function Library.CreateWindow(Config, Extra)
 			Window.Blur = nil
 		end
 
+		Rail.Drop(Window)
 		Window.Key:Disconnect()
 		Window.DragEnd:Disconnect()
 		Window.DragMove:Disconnect()
