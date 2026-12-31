@@ -4122,7 +4122,7 @@ function Library.CreateWindow(Config, Extra)
 
 	Window.DockList = New("ScrollingFrame", {
 		Position = UDim2.fromOffset(0, 72),
-		Size = UDim2.new(1, 0, 1, -72 - 64),
+		Size = UDim2.new(1, 0, 1, -72 - 12),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 0,
@@ -4155,37 +4155,6 @@ function Library.CreateWindow(Config, Extra)
 			end
 		end
 	end))
-
-	local Power = New("TextButton", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -12),
-		Size = UDim2.fromOffset(40, 40),
-		BackgroundColor3 = C.White,
-		BackgroundTransparency = 0.94,
-		Text = "",
-		AutoButtonColor = false,
-	}, Window.Dock)
-
-	Corner(Power, 20)
-	Stroke(Power, 0.85, 1)
-
-	local _, _, PowerShines = DrawGlyph(Power, "power", UDim2.fromOffset(10, 10))
-
-	for _, Shine in ipairs(PowerShines) do
-		Glint(Shine, 4)
-	end
-
-	Power.MouseEnter:Connect(function()
-		Tween(Power, 0.15, { BackgroundTransparency = 0.86 })
-	end)
-
-	Power.MouseLeave:Connect(function()
-		Tween(Power, 0.2, { BackgroundTransparency = 0.94 })
-	end)
-
-	Power.MouseButton1Click:Connect(function()
-		SetOpen(Window, false)
-	end)
 
 	------------------------------------------------------------ header (title, search, minimize, close)
 	local HeaderW = W - CX - 14
